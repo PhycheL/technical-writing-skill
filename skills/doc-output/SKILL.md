@@ -78,7 +78,15 @@ N06（图表引用）、R02（章节引用）是命令判不清的地方：不�
 
 ## 图转 Visio
 
-这个命令还没有放进本技能。
+出稿时才转。`to_visio.py` 把图的 HTML 页面转成原生可编辑的 Visio，每张图一个 `.vsdx`，与图的 HTML 同名：
+
+```
+python3 <出稿工具>/scripts/to_visio.py <图目录> --out <vsdx 目录> --config <文档技能>/config/<文档>.json
+```
+
+- 画图技能（doc-figures）画的页面和旧的 Mermaid 页面都能转，命令按页面内容分开压平。画图技能要与本技能并排放着；运行环境与画图相同（Node、playwright-core、本机 Chrome），另要 Python 3.9 或更新。
+- 文件名以文档配置 `figures.source.exempt_prefixes` 里的前缀开头的页面（界面原型这类）跳过。多图的层次框图页面不转，由同一个图目录里 `gen-layers.mjs --split` 出的单图页面来转，缺了单图页面报不通过。
+- 做完：退出码 0，要转的图每张都是“通过”。没通过的图不写 `.vsdx`，`--out` 里以前转的同名 `.vsdx` 也删掉；提示的意思和处理见 [references/visio.md](references/visio.md) 第 5 节。
 
 ## Markdown 转 Word
 
@@ -90,3 +98,4 @@ N06（图表引用）、R02（章节引用）是命令判不清的地方：不�
 - [references/config.md](references/config.md)：配置的几层、合并和继承（`extends`）、全部字段和缺省值。
 - [references/checks.md](references/checks.md)：每个检查编号查什么、报在哪一行、参数，以及文档技能怎样加自己的检查。
 - [references/recognition.md](references/recognition.md)：跳过区、标题和章、图注表注、图表引用和章节引用怎样认，合稿时引用指哪个分稿。
+- [references/visio.md](references/visio.md)：图转 Visio 的参数、运行环境、转出的图什么样、哪些图不转、提示的意思和处理。

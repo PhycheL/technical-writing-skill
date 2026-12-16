@@ -1,0 +1,8 @@
+{
+  "type": "component",
+  "nodes": [
+    {"id": "a", "row": 1, "col": 1, "text": "导入\n数据集"},
+    {"id": "b", "row": 2, "col": 1, "text": "导入数据"}
+  ],
+  "edges": [{"from": "a", "to": "b"}]
+}

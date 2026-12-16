@@ -1,0 +1,19 @@
+{
+  "title": "两个合并页面互相以对方的文件名作图 id（甲）",
+  "diagrams": [
+    {
+      "id": "layers-pair-b",
+      "title": "甲页的第一张图",
+      "layers": [
+        { "name": "业务功能", "zones": [ { "cols": 2, "atoms": ["订单信息录入", "订单状态查询"] } ] }
+      ]
+    },
+    {
+      "id": "layers-pair-a-2",
+      "title": "甲页的第二张图",
+      "layers": [
+        { "name": "基础服务", "zones": [ { "cols": 2, "atoms": ["用户权限管理", "操作日志记录"] } ] }
+      ]
+    }
+  ]
+}

@@ -1,21 +1,28 @@
 #!/usr/bin/env node
 /**
  * 通用 HTML+CSS / SVG 图源 → 扁平静态 SVG 导出器（转 Visio 的第一段；第二段在 doc-output 技能，把静态 SVG 转为原生可编辑 Visio .vsdx）。
+ * 静态 SVG 里能写什么、怎样写，是与 doc-output 转换脚本的约定，见 ../../doc-output/references/static-svg.md；改这里的输出前先读它。
  *
  * 自动识别并无损导出三类 HTML 图源：
  * 1. 纯 HTML+CSS UML 图（.figure[data-type]：时序图、活动图、状态图、概念类图、组件图；gen-figure.mjs 输出）
  *    - 节点、圆角框、旋转菱形、实心圆/牛眼、圆柱、类分隔线、注释折角框
  *    - 按 data-edge 合并正交折线并识别 CSS border 箭头 / 斜线箭头（实心三角、开口箭头、空心三角、实心/空心菱形），
  *      延伸端点贴合目标框边并挂标准 marker，使 Visio 自动建立粘连动态连接线
- * 2. 纯 HTML+CSS 层次框图（.diagram 且不含 <svg>：gen-layers.mjs 输出；一个页面只导出第一张图，多图定义用 --split 的单图页面）
+ * 2. 纯 HTML+CSS 层次框图（.diagram 且不含 <svg>：gen-layers.mjs 输出）
  *    - 层框、竖排/横排层标题框、分区框与顶标题、原子框、数据源圆柱、层间支撑箭头、侧栏
  * 3. 内嵌 <svg> 图源（gen-composition.mjs 的组成图、gen_gantt.mjs 的甘特图、部署架构图、自定义矢量图、Mermaid 渲染 SVG）
  *    - 压平全部 transform 与路径判形，支持已知与自定义 marker 几何自动推断箭头类型
+ *
+ * 一个页面里有不止一张图（几个 .figure / .diagram，如 gen-layers.mjs 不加 --split 出的合并页面）时不导出：
+ * 每张图在这次输入里都有单图页面（以图 id 命名、只有这一张图、图 id 与文件名相同，gen-layers.mjs --split 出的
+ * <图 id>.html 就是）时打印一行“跳过”，由单图页面导出；缺任何一张、或同名页面对不上时按失败报，列出缺的 id。
  *
  * Playwright 的查找见 lib/launch-browser.mjs。
  *
  * 用法：
  *   node export-html-to-svg.mjs <输入.html或目录> <输出静态SVG目录> [文件名关键字]
+ * 每个页面一行：导出的写“<文件名> [方式] -> 宽x高 (N 图元)”，跳过的写“跳过 <文件名>: 原因”，
+ * 失败的写“失败 <文件名>: 原因”（stderr）。有失败时退出码 1，用法或输入路径不对时 2。
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -31,7 +38,7 @@ const PREVIEW_MARKER_DEFS = [
   '<marker id="filled-circle" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse"><circle cx="5" cy="5" r="5" fill="#000000"/></marker>',
 ].join('');
 
-const BASELINE_OFFSET = 0.31;
+const BASELINE_OFFSET = 0.31; // 基线在行中心下方 0.31 倍字号，见 ../../doc-output/references/static-svg.md 第 8 节
 
 /**
  * 在浏览器页面内收集图元（自包含函数，序列化传入 page.evaluate）。
@@ -1354,6 +1361,13 @@ function buildStaticHtml(title, data) {
 `;
 }
 
+/** 页面里各张图的 id：不互相嵌套的 .figure / .diagram，没有 id 的记空字符串（在浏览器里执行） */
+function diagramIdList() {
+  return [...document.querySelectorAll('.figure, .diagram')]
+    .filter((el) => !el.parentElement || !el.parentElement.closest('.figure, .diagram'))
+    .map((el) => el.id || '');
+}
+
 function collectInputFiles(inputPath, keyword) {
   const resolved = path.resolve(inputPath);
   if (!fs.existsSync(resolved)) {
@@ -1383,14 +1397,53 @@ async function main() {
 
   const browser = await launchBrowser();
   const failures = [];
+  const skipped = [];
   try {
     const context = await browser.newContext({ viewport: { width: 1600, height: 1200 }, deviceScaleFactor: 2 });
     const page = await context.newPage();
+    // 多图页面要核对它的单图页面：另开一个标签页读单图页面里有几张图、图 id 是什么，读过的记下
+    const probe = await context.newPage();
+    const idCache = new Map();
+    const idListOf = async (filePath) => {
+      if (!idCache.has(filePath)) {
+        await probe.goto(pathToFileURL(filePath).href, { waitUntil: 'load' });
+        idCache.set(filePath, await probe.evaluate(diagramIdList));
+      }
+      return idCache.get(filePath);
+    };
     for (const filePath of files) {
       const name = path.basename(filePath);
       try {
         await page.goto(pathToFileURL(filePath).href, { waitUntil: 'load' });
         await page.evaluate(() => document.fonts.ready);
+        const idList = await page.evaluate(diagramIdList);
+        idCache.set(filePath, idList);
+        if (idList.length > 1) {
+          // 单图页面：这次输入里以图 id 命名、只有一张图、那张图的 id 就是文件名的页面
+          const byStem = new Map(files.filter((f) => f !== filePath).map((f) => [path.basename(f, path.extname(f)), f]));
+          const missing = [];
+          const singles = [];
+          for (const [i, id] of idList.entries()) {
+            const single = id && byStem.get(id);
+            if (!single) {
+              missing.push(id || `第 ${i + 1} 张（没有 id）`);
+              continue;
+            }
+            const ids = await idListOf(single);
+            if (ids.length === 1 && ids[0] === id) {
+              singles.push(path.basename(single));
+            } else {
+              missing.push(`${id}（${path.basename(single)} ${ids.length === 1 ? `里的图 id 是 ${ids[0] || '空的'}` : `里有 ${ids.length} 张图`}）`);
+            }
+          }
+          if (missing.length) {
+            throw new Error(`多图页面，缺这些图的单图页面：${missing.join('、')}。`
+              + '每张图要有一个以图 id 命名、只放这张图的单图页面（层次框图用 gen-layers.mjs --split 出），与它一起压平');
+          }
+          skipped.push(name);
+          console.log(`跳过 ${name}: 多图页面，其中 ${idList.length} 张图都有同名的单图页面（${singles.join('、')}），由它们压平`);
+          continue;
+        }
         const title = (await page.title()) || path.basename(filePath, path.extname(filePath));
         const data = await page.evaluate(collectInBrowser);
         const outHtml = buildStaticHtml(title, data);
@@ -1410,7 +1463,8 @@ async function main() {
     console.error(`共 ${failures.length} 个文件导出失败`);
     process.exit(1);
   }
-  console.log(`导出完成：共 ${files.length} 个静态 SVG → ${outDir}`);
+  const skipNote = skipped.length ? `，跳过 ${skipped.length} 个多图页面` : '';
+  console.log(`导出完成：共 ${files.length - skipped.length} 个静态 SVG → ${outDir}${skipNote}`);
 }
 
 main();

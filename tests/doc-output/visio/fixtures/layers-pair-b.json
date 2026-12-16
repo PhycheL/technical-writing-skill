@@ -1,0 +1,19 @@
+{
+  "title": "两个合并页面互相以对方的文件名作图 id（乙）",
+  "diagrams": [
+    {
+      "id": "layers-pair-a",
+      "title": "乙页的第一张图",
+      "layers": [
+        { "name": "库存业务", "zones": [ { "cols": 2, "atoms": ["入库单据登记", "出库单据登记"] } ] }
+      ]
+    },
+    {
+      "id": "layers-pair-b-2",
+      "title": "乙页的第二张图",
+      "layers": [
+        { "name": "基础服务", "zones": [ { "cols": 2, "atoms": ["物料编码管理", "仓位信息管理"] } ] }
+      ]
+    }
+  ]
+}

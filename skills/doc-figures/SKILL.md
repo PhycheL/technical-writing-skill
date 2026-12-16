@@ -77,4 +77,8 @@ description: 画图：用 HTML+CSS 画技术文档里的黑白图，出 PNG 并�
 
 ## 压平成静态 SVG
 
-`<技能目录>/scripts/export-html-to-svg.mjs` 把出好的 HTML 图压平成静态 SVG，是转 Visio 的第一段。它只在出稿转 Visio 时由出稿工具（doc-output 技能）调用，画图、改图时不用跑。一个层次框图页面只压平第一张图，所以多图的层次框图定义要用 `gen-layers.mjs --split` 出单图页面。
+`<技能目录>/scripts/export-html-to-svg.mjs` 把出好的 HTML 图压平成静态 SVG，是转 Visio 的第一段。转 Visio 用出稿工具（doc-output 技能）的 `to_visio.py`，由它调用这个脚本；画图、改图时不用跑。
+
+静态 SVG 里能写什么、怎样写，是这个脚本与出稿工具转换脚本之间的约定，写在 [doc-output/references/static-svg.md](../doc-output/references/static-svg.md)。改这个脚本的输出，或给新的图种加压平办法，先读它。
+
+有几张图的页面不压平，由每张图的同名单图页面来转。单图页面只放这一张图，图 id 与文件名相同，对不上的算缺。所以多图的层次框图定义要用 `gen-layers.mjs --split` 出单图页面（出的就是这样），与合并页面放在同一个图目录里。

@@ -21,6 +21,8 @@
  *   改动 8：check-layers.mjs 按次序定位各张图，不拿 id 拼选择器，数字开头的图 id 也能截图
  *   改动 9：--split 的单图页面与合并页面是同一个文件时报错，一个文件也不写
  *   改动 10：shot.mjs 的 annotate 等两帧、标注画稳才返回；旧脚本不等，对照时由测试驱动给旧脚本补上同样的等待
+ *   改动 11：压平时多图页面不导出：每张图都有单图页面（同名、只放这张图、图 id 与文件名相同）一起压平时打印一行“跳过”，
+ *            缺了或对不上就报失败、列出这些图 id；旧脚本只导出第一张、不报。对不上的情形在 tests/doc-output/visio/run_visio.py 里测
  *
  * 技能里有三个 UML 样例照规定改过内容（见 CHANGED_SAMPLE_MAP），不再与原样例相同，改查它们能生成、自检没有问题；
  * 新旧对比仍用原样例作输入。
@@ -535,15 +537,49 @@ console.log('\n四、层次框图');
       );
     }
 
-    // 压平：合并页面新旧对比；单图页面各压一次
+    // 压平：合并页面新旧对比（多图的合并页面见改动 11）；单图页面各压一次
     const [svg_old, svg_new, svg_split] = [path.join(dir_old, 'svg'), path.join(dir_new, 'svg'), path.join(dir_new, 'svg-split')];
     const export_old = run(OLD.export, [page_old, svg_old], OLD_ENV);
     const export_new = run(path.join(NEW, 'export-html-to-svg.mjs'), [page_new, svg_new], NEW_ENV);
-    check(`${key} 压平合并页面：退出码与输出相同`, sameRun(export_old, export_new) && export_new.status === 0, lastLine(export_new));
-    compareDir(`${key} 静态 SVG`, svg_old, svg_new, '.html');
-    const export_split = run(path.join(NEW, 'export-html-to-svg.mjs'), [split_dir, svg_split], NEW_ENV);
     const shape_of = (text, name) => text.split('\n').find((line) => line.startsWith(name))?.replace(/^\S+ /, '') || '';
-    const first_shape = shape_of(export_new.stdout, 'page.html');
+    if (id_list.length === 1) {
+      check(`${key} 压平合并页面：退出码与输出相同`, sameRun(export_old, export_new) && export_new.status === 0, lastLine(export_new));
+      compareDir(`${key} 静态 SVG`, svg_old, svg_new, '.html');
+    } else {
+      // 改动 11：单独压平多图页面报失败；与全部单图页面一起压平时跳过它；缺一张单图页面时报出缺的那张
+      const lone_ok = check(
+        `${key} 单独压平多图页面：报失败、列出缺单图页面的图 id、退出码 1、不写文件`,
+        export_new.status === 1 && export_new.stderr.includes(`失败 page.html: 多图页面，缺这些图的单图页面：${id_list.join('、')}。`)
+          && !fs.existsSync(path.join(svg_new, 'page.html')),
+        export_new.stderr.trim().split('\n')[0],
+      );
+      if (lone_ok) expectDiff(11, `${key}：单独压平多图页面，旧脚本只导出第一张图（${shape_of(export_old.stdout, 'page.html')}）、退出码 ${export_old.status}；新脚本报失败、退出码 1`);
+      const [together_dir, svg_together, part_dir, svg_part] = ['together', 'svg-together', 'part', 'svg-part'].map((name) => path.join(dir_new, name));
+      for (const dir of [together_dir, part_dir]) {
+        fs.mkdirSync(dir, { recursive: true });
+        fs.copyFileSync(page_new, path.join(dir, 'page.html'));
+      }
+      for (const id of id_list) fs.copyFileSync(path.join(split_dir, `${id}.html`), path.join(together_dir, `${id}.html`));
+      fs.copyFileSync(path.join(split_dir, `${id_list[0]}.html`), path.join(part_dir, `${id_list[0]}.html`));
+      const together = run(path.join(NEW, 'export-html-to-svg.mjs'), [together_dir, svg_together], NEW_ENV);
+      const skip_line_list = together.stdout.split('\n').filter((line) => line.startsWith('跳过 '));
+      const together_ok = check(
+        `${key} 多图页面与它的全部单图页面一起压平：只为多图页面打一行“跳过”，各单图页面都导出，退出码 0`,
+        together.status === 0 && skip_line_list.length === 1 && skip_line_list[0].startsWith('跳过 page.html: 多图页面')
+          && !fs.existsSync(path.join(svg_together, 'page.html')) && id_list.every((id) => fs.existsSync(path.join(svg_together, `${id}.html`))),
+        skip_line_list[0] || lastLine(together),
+      );
+      if (together_ok) expectDiff(11, `${key}：多图页面与单图页面一起压平，新脚本多一行“${skip_line_list[0]}”，末行加“跳过 1 个多图页面”`);
+      const part = run(path.join(NEW, 'export-html-to-svg.mjs'), [part_dir, svg_part], NEW_ENV);
+      check(
+        `${key} 缺一张单图页面时报失败，只列缺的那张，有的那张照常导出，退出码 1`,
+        part.status === 1 && part.stderr.includes(`缺这些图的单图页面：${id_list.slice(1).join('、')}。`)
+          && fs.existsSync(path.join(svg_part, `${id_list[0]}.html`)) && !fs.existsSync(path.join(svg_part, 'page.html')),
+        part.stderr.trim().split('\n')[0],
+      );
+    }
+    const export_split = run(path.join(NEW, 'export-html-to-svg.mjs'), [split_dir, svg_split], NEW_ENV);
+    const first_shape = shape_of(export_old.stdout, 'page.html');
     const split_ok = id_list.every((id) => fs.existsSync(path.join(svg_split, `${id}.html`)) && shape_of(export_split.stdout, `${id}.html`).startsWith('[layer-diagram]'));
     check(
       `${key} 压平单图页面：每张图都压平了，第一张的尺寸与图元数同合并页面`,
@@ -815,7 +851,7 @@ console.log('\n九、规定文件里的定义例子');
 
 const fail_list = result_list.filter(({ ok }) => !ok);
 console.log('\n与旧脚本的差别，按改动归类：');
-for (const change of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]) {
+for (const change of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]) {
   for (const { what } of diff_list.filter((item) => item.change === change)) console.log(`  改动 ${change}：${what}`);
 }
 console.log(`样例：${Object.keys(CHANGED_SAMPLE_MAP).length} 个 UML 样例照规定改过内容，查的是能生成、自检没有问题：${Object.keys(CHANGED_SAMPLE_MAP).join('、')}`);
