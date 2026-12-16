@@ -1,0 +1,12 @@
+{
+  "_说明": "改版式的项目配置：页边距、标题字号、固定行距、图框显示框线。测试把 word 一节原样写成旧生成脚本的 --style 文件，两边比较输出。",
+  "word": {
+    "page": {"margin_left_cm": 2.5, "margin_right_cm": 2.5},
+    "headings": {
+      "1": {"size_pt": 16.0, "bold": true},
+      "2": {"size_pt": 14.0, "bold": true}
+    },
+    "line_spacing": {"rule": "exact", "value_pt": 22.0},
+    "figure_table": {"show_borders": true}
+  }
+}

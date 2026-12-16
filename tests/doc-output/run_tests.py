@@ -465,7 +465,8 @@ def test_extends(f, work):
         where = f'配置继承（{name}.json 展开后和拆之前相同）'
         now = config_mod.build(str(ROOT / 'skills' / 'software-project-docs' / 'config' / f'{name}.json'))
         before = config_mod.build(str(FIXTURES / 'configs' / f'{name}-展开前.json'))
-        fields = diff_fields(now.data, before.data)
+        # 转 Word 的版式（word 一节）是拆分之后从 word.json 继承来的，三份文档共用，不在比较之列
+        fields = [p for p in diff_fields(now.data, before.data) if p.split('.')[0] != 'word']
         f.check(not fields, where, f'不同的字段：{fields[:10]}')
         f.check(now.files[0].endswith('common.json'), where, f'没有读到 common.json：{now.files}')
     d = work / 'extends'

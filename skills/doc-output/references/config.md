@@ -1,6 +1,6 @@
 # 配置：怎样写、怎样合并、有哪些字段
 
-三个命令都读同样的配置。检查项的编号、参数见 [checks.md](checks.md)；认法见 [recognition.md](recognition.md)。
+本技能的五个命令都读同样的配置：合稿、统一图表编号、检查格式读第 3 节的各项，图转 Visio 只读 `figures.source.exempt_prefixes`，Markdown 转 Word 读 3.12 列的各项。检查项的编号、参数见 [checks.md](checks.md)；认法见 [recognition.md](recognition.md)。
 
 ## 1 几层配置
 
@@ -15,7 +15,7 @@
 - 都是 JSON。文档配置和项目配置的字段完全相同，项目配置通常只写几项。
 - 键以“_”开头的是注释，程序不读。
 - 出现没有定义的键、未知的检查编号或参数名、取值不合规，命令报出是哪一项，退出码 2。
-- 一次任务的三个命令给同一份文档配置、同一份项目配置。
+- 一次任务里每个命令都给同一份文档配置、同一份项目配置。
 - 配置里的相对路径（`extensions`，含“/”的 `checks.M11.params.command`）相对写它的那份文件。
 
 ### 1.1 先后
@@ -211,6 +211,99 @@
 ```
 
 - 路径相对配置文件。登记的检查和共用检查一样由 `checks` 定级别和参数，结果在同一次输出里。写法见 checks.md 最后一节。
+
+### 3.12 word：转 Word 的版式和做法
+
+转 Word（to_word.py，见 [word.md](word.md)）读这一节。这一节的缺省值合起来叫“缺省版式”，不给配置时就用它。下面几项也用，取自已有的字段，不在 `word` 里重写：`structure.chapter_level`（哪一级是标题 1）、`structure.front_sections` 和 `toc.title`（排成前置标题）、`toc.depth`（目录收几级）、`numbering.kinds` 和 `placeholder`（认表注、图注）、`figures.caption_gap`（图片和图注之间的空行）、`figures.source.exempt_prefixes`（只嵌 PNG 的图）。
+
+单位看字段名的结尾：`_cm` 厘米，`_pt` 磅，`_twips` 缇（1/1440 英寸，1 厘米约 567 缇），`_chars` 字符。字体写字体名，如“宋体”。对齐取 `"left"`、`"center"`、`"right"`、`"both"`（两端对齐）。颜色写六位十六进制，如 `"8C9BB0"`。取值栏空着的，类型照缺省值。合并后版心（纸张减去页边距）的宽、高要大于 0，不然按配置错，退出码 2。
+
+| 字段 | 含义 | 取值 | 缺省 |
+|---|---|---|---|
+| `page.width_cm`、`height_cm` | 纸张 | 数 | 21.0、29.7 |
+| `page.margin_top_cm`、`margin_bottom_cm`、`margin_left_cm`、`margin_right_cm` | 页边距 | 数 | 2.5、2.5、2.0、2.0 |
+| `page.header_distance_cm`、`footer_distance_cm` | 页眉、页脚到纸边 | 数 | 1.5、1.5 |
+| `fonts.latin` | 西文和数字的字体，各处共用 | 字体名 | `"Times New Roman"` |
+| `line_spacing.rule` | 正文、标题、目录、列表的行距方式 | `"auto"` 倍数；`"exact"` 固定值 | `"auto"` |
+| `line_spacing.multiple`、`value_pt` | `auto` 时的倍数、`exact` 时的磅值 | 数 | 1.5、22.0 |
+| `body.east_asia`、`size_pt`、`bold` | 正文的中文字体、字号、加粗 | | `"宋体"`、12.0、`false` |
+| `body.left_indent_chars`、`right_indent_chars`、`first_line_indent_chars` | 正文的左缩进、右缩进、首行缩进 | 数 | 0、0、2.0 |
+| `body.align`、`space_before_pt`、`space_after_pt` | 正文的对齐、段前、段后 | | `"both"`、0、0 |
+| `doc_title.east_asia`、`size_pt`、`bold`、`align`、`space_before_pt`、`space_after_pt` | 文档名 | | `"黑体"`、18.0、`true`、`"center"`、12.0、18.0 |
+| `doc_title.line_multiple` | 文档名的行距倍数；null 时按 `line_spacing` | 数或 null | null |
+| `doc_title.exclude` | 第一行是这些一级标题时不当文档名 | 标题列表 | `[]` |
+| `doc_title.fallback` | 没有文档名时文档属性的标题；null 时取 Markdown 的文件名 | 字符串或 null | null |
+| `headings."1"`～`"6"` | 标题 1～6：`east_asia`、`size_pt`、`bold`、`space_before_pt`、`space_after_pt`、`page_break_before`（段前分页） | | 见下表 |
+| `front_heading.east_asia`、`size_pt` | 前置标题（修订记录、目录这类）的字体、字号；null 时同标题 1 | 字体名、数或 null | null、null |
+| `front_heading.bold`、`space_before_pt`、`space_after_pt` | 前置标题的加粗、段前、段后 | | `true`、6.0、6.0 |
+| `toc.separate_section` | 目录单独成节：目录页不显示页码，正文从第 1 页起编 | 真假 | `true` |
+| `toc.page_break_after` | 目录不单独成节时，目录后面第一个正文标题另起一页，不管它是几级 | 真假 | `true` |
+| `toc.break_before_title` | 目录标题另起一页 | `"auto"` 紧跟文档名或在开头时不另起；`"always"` 总是另起 | `"auto"` |
+| `toc.entries` | 目录条目怎样预先写 | `"headings"` 按正文标题写，文字去掉加粗记号、公式写成去掉定界符的式子，带估算页码；`"markdown"` 照 Markdown 目录里的条目写，层级照缩进，深过 `toc.depth` 的不写，不带页码 | `"headings"` |
+| `toc.indent_step_chars`、`indent_step_twips` | 目录每深一级多缩进多少；前者不为 0 时按字符算。目录 1 到目录 `toc.depth`（至少到目录 3）各有样式 | 数 | 0、0 |
+| `toc.leader` | 页码前的前导符 | `"dot"`、`"hyphen"`、`"underscore"`、`"middleDot"`、`"heavy"`、`"none"` | `"dot"` |
+| `toc.east_asia`、`size_pt`、`bold` | 目录条目 | | `"宋体"`、12.0、`false` |
+| `page_number.east_asia`、`size_pt`、`align` | 页脚的页码；对齐不能取 `"both"` | | `"宋体"`、10.5、`"center"` |
+| `page_number.prefix`、`suffix` | 页码前后的字，如 `"— "`、`" —"` | 字符串 | `""`、`""` |
+| `caption_style` | 表注、图注用的样式 | `"separate"` 自定义的“表题”“图题”；`"builtin"` 都用 Word 内置的“题注”，格式取 `figure_caption`，`table_caption` 不起作用 | `"separate"` |
+| `table_caption`、`figure_caption` | 表注（在表格上方）、图注（在图下方）：`east_asia`、`size_pt`、`bold`、`align`、`space_before_pt`、`space_after_pt`、`line_multiple`（null 时按 `line_spacing`） | | 都是 `"黑体"`、12.0、`false`、`"center"`、null；段前段后表注 4.0、2.0，图注 2.0、4.0 |
+| `table.show_all_borders`、`border_color`、`border_size_pt` | 表格框线：画不画、颜色、粗细 | | `true`、`"000000"`、0.5 |
+| `table.header_east_asia`、`header_size_pt`、`header_bold`、`header_align` | 表头行 | | `"黑体"`、10.5、`false`、`"center"` |
+| `table.header_fill` | 表头底纹；空串不加 | 颜色或 `""` | `""` |
+| `table.body_east_asia`、`body_size_pt`、`body_align` | 表头以下的格 | | `"宋体"`、10.5、`"left"` |
+| `table.cell_space_before_pt`、`cell_space_after_pt` | 表格里的段前、段后 | 数 | 0、0 |
+| `table.cell_line_spacing_rule`、`cell_line_spacing_multiple`、`cell_line_spacing_pt` | 表格里的行距，写法同 `line_spacing` | | `"auto"`、1.0、18.0 |
+| `table.cell_margin_top_twips`、`cell_margin_side_twips` | 单元格的上下、左右边距 | 整数 | 50、90 |
+| `table.col_char_twips`、`col_base_twips` | 列宽：最长的格不超过 8 个字的列，宽为字数 × `col_char_twips` + `col_base_twips`；其余的列按内容长短分剩下的宽度；都是这种短列时剩下的宽度平分。页码引用表另算 | 整数 | 210、360 |
+| `table.col_min_twips`、`col_too_narrow` | 最窄的列宽；不够时 `"widen"` 加宽到它，`"error"` 报错不生成 | 整数；`"widen"` 或 `"error"` | 450、`"widen"` |
+| `figure.embed_mode` | 缺 `.vsdx` 的图：`"auto"` 嵌 PNG；`"visio"` 报错不生成；`"png"` 一律嵌 PNG。命令行 `--embed-mode` 盖过它 | | `"auto"` |
+| `figure.space_before_pt`、`space_after_pt` | 图所在段落的段前、段后 | 数 | 3.0、3.0 |
+| `figure.max_height_cm`、`width_reserve_twips` | 图最高多少；最宽为版心宽减 `width_reserve_twips` | 数、整数 | 21.0、200 |
+| `figure.aspect_tolerance`、`aspect_mismatch` | 预览图与 Visio 页面宽高比的容差（0.03 即 3%）；超了 `"warning"` 预警，`"error"` 报错不生成 | | 0.03、`"warning"` |
+| `figure_table.enabled` | 图和图注放进 1 列 2 行的图框表；`false` 时是图段落加图注段落 | 真假 | `true` |
+| `figure_table.show_borders`、`border_color`、`border_size_pt` | 图框表的框线 | | `false`、`"000000"`、0.5 |
+| `lists.mode` | 编号条目和无序列表 | `"text"` 与正文同格式，无序列表项前写“•”；`"hanging"` 编号写成“N.”加制表符、悬挂缩进，无序列表用 Word 的项目符号 | `"text"` |
+| `lists.indent_twips`、`hanging_twips`、`space_after_pt` | `hanging` 时的左缩进、悬挂缩进、段后 | | 840、360、2.0 |
+| `lists.bullet`、`bullet_font`、`bullet_size_pt` | `hanging` 时的项目符号和它的字体、字号 | | `"●"`、`"宋体"`、8.0 |
+| `after_table_space_pt` | 紧跟在表格后面的段落（标题除外）的段前 | 数 | 0 |
+| `default_tab_stop_twips` | 默认制表位；null 时不改 | 整数或 null | null |
+| `explicit_zero_indent` | 样式里为 0 的缩进也写出来 | 真假 | `true` |
+| `explicit_char_spacing` | 各样式写明字符间距为 0、不调整字距（文档默认写成 1 磅以上的字调整字距） | 真假 | `false` |
+| `unsupported` | 排不了的写法（word.md 第 4 节） | `"warning"` 照原文排并预警；`"error"` 报错不生成 | `"warning"` |
+| `page_refs.enabled` | 页码引用表，见本节末尾 | 真假 | `false` |
+| `page_refs.page_columns` | 页码列的表头 | 列表 | `[]` |
+| `page_refs.heading_keywords`、`header_keywords` | 所在标题含前者之一、或表头含后者之一的表格才算 | 列表 | `[]`、`[]` |
+| `page_refs.prefix` | 页码单元格开头的字，如 `"详见："`。原稿里整串比，可以不写；生成时写在第一行 | 字符串 | `""` |
+| `page_refs.cite` | 原稿里一处引用的写法，`{section}` 是节号，如 `"{section}节"`、`"第{section}节"` | 字符串，正好一个 `{section}` | `"{section}节"` |
+| `page_refs.item` | 生成时每节一行的写法：`{section}` 节号，`{start}`、`{end}` 起止页码 | 字符串，`{start}` 在 `{end}` 前面 | `"{section}节，p{start} - p{end}"` |
+
+标题 1～6 的缺省：
+
+| 级 | `east_asia` | `size_pt` | `bold` | `space_before_pt` | `space_after_pt` | `page_break_before` |
+|---|---|---|---|---|---|---|
+| 1 | `"黑体"` | 12.0 | `false` | 6.0 | 3.0 | `true` |
+| 2 | `"黑体"` | 12.0 | `false` | 4.0 | 2.0 | `false` |
+| 3 | `"黑体"` | 12.0 | `false` | 3.0 | 1.0 | `false` |
+| 4 | `"黑体"` | 12.0 | `false` | 2.0 | 0 | `false` |
+| 5 | `"宋体"` | 12.0 | `true` | 1.0 | 0 | `false` |
+| 6 | `"宋体"` | 12.0 | `true` | 0 | 0 | `false` |
+
+- 标题 1 段前分页时，紧跟文档名、在文档开头或在目录那一节之后的第一个标题 1 不再分页。前置标题的样式基于标题 1，标题 1 段前分页时它们也各自另起一页。
+- 页码引用表：`page_refs.enabled` 为真时，有一格表头正好是 `page_columns` 之一、并且所在标题含 `heading_keywords` 之一或表头含 `header_keywords` 之一的表格算页码引用表。它的页码列里，写成“可有可无的 `prefix`，接一处或几处按 `cite` 写的引用”的单元格（缺省配置下如“3.2节”“2.1节、3.4节”，引用之间用顿号、逗号、分号或空白隔开）改写成：第一行 `prefix`，下面每节一行，按 `item` 写，`{start}`、`{end}` 是指向这一节起止处的页码域。没有节号或夹着别的说明的单元格（如“—”“3.2节附近”）照原文。
+- 全文没有编号的节时（单独成文、引用另一份文档的对照表），页码列照原文排并预警；有编号的节而引用了正文里没有的节时报错，不生成。
+
+项目配置改版式，只写要改的几项：
+
+```json
+{
+  "word": {
+    "page": {"margin_left_cm": 2.5, "margin_right_cm": 2.5},
+    "headings": {"1": {"size_pt": 16.0, "bold": true}, "2": {"size_pt": 14.0, "bold": true}},
+    "line_spacing": {"rule": "exact", "value_pt": 22.0},
+    "figure_table": {"show_borders": true}
+  }
+}
+```
 
 ## 4 命令行里的等价写法
 

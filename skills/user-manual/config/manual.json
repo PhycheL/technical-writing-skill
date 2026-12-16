@@ -1,6 +1,6 @@
 {
   "_说明": [
-    "用户手册的文档配置，给出稿工具 doc-output 的 assemble.py、renumber.py、check.py 用。",
+    "用户手册的文档配置，给出稿工具 doc-output 的 assemble.py、renumber.py、check.py、to_word.py 用。",
     "字段和检查项的含义见 doc-output 的 references/config.md、references/checks.md。",
     "单独编写的手册（user-manual）和软件项目文档里的成套手册（software-project-docs）各有一份这样的配置，起初内容相同，此后各自修改。",
     "项目自己的词、放行的词写在那次任务的项目配置里（--project），不改本文件。"
@@ -29,6 +29,10 @@
   "toc": {
     "insert": "never",
     "refresh": false
+  },
+  "word": {
+    "figure": {"embed_mode": "png"},
+    "_说明": "版式用缺省版式；手册的图是截图，一律嵌 PNG。"
   },
   "assemble": {
     "unnumbered_headings": "below_numbered",

@@ -1,14 +1,15 @@
 {
   "_说明": [
-    "用户手册的文档配置，给出稿工具 doc-output 的 assemble.py、renumber.py、check.py 用。",
+    "用户手册的文档配置，给出稿工具 doc-output 的 assemble.py、renumber.py、check.py、to_word.py 用。",
     "字段和检查项的含义见 doc-output 的 references/config.md、references/checks.md。",
     "单独编写的手册（user-manual）和软件项目文档里的成套手册（software-project-docs）各有一份这样的配置，起初内容相同，此后各自修改。",
-    "项目自己的词、放行的词写在那次任务的项目配置里（--project），不改本文件。"
+    "项目自己的词、放行的词写在那次任务的项目配置里（--project），不改本文件。",
+    "Word 版式继承 word.json，与需求规格说明、设计方案相同；前置部分的标题、目录的标题和写到几级也在 word.json。"
   ],
+  "extends": "word.json",
   "structure": {
     "chapter_level": 2,
     "start_chapter": 1,
-    "front_sections": [],
     "verbatim_sections": []
   },
   "numbering": {
@@ -29,6 +30,10 @@
   "toc": {
     "insert": "never",
     "refresh": false
+  },
+  "word": {
+    "figure": {"embed_mode": "png"},
+    "_figure": "手册的图是截图，一律嵌 PNG；版式其余部分照 word.json。"
   },
   "assemble": {
     "unnumbered_headings": "below_numbered",

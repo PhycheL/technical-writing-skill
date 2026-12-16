@@ -5,17 +5,19 @@ description: 出稿工具：技术文档的合稿、统一图表编号、检查�
 
 # 出稿工具
 
-三个命令照一份文档配置执行：合稿 `assemble.py`、统一图表编号 `renumber.py`、检查格式 `check.py`，都在本技能的 `scripts/` 下，只用 Python 标准库。
+五个命令照一份文档配置执行，都在本技能的 `scripts/` 下：合稿 `assemble.py`、统一图表编号 `renumber.py`、检查格式 `check.py`、图转 Visio `to_visio.py`、Markdown 转 Word `to_word.py`。前三个只用 Python 标准库；后两个另要的运行环境写在各自的一节。
 下文 `<出稿工具>` 指本技能的目录，`<文档技能>` 指那份文档所属技能的目录。
 
 ## 开工前备齐
 
 - 文档配置：`<文档技能>/config/` 下这种文档的那份，用 `--config` 给。文档技能的步骤里写明用哪份；找不到对应的配置时问用户。
 - 项目配置（需要时）：这次任务自己的增删，如照录区的标题（`structure.verbatim_sections`）、项目里的禁用词、放行的词、误判的复合词，写成一个 JSON 放在任务目录，用 `--project` 给。写法见 [references/config.md](references/config.md) 第 2 节。文档配置不为一次任务改动。
-- 一次任务的三个命令给同一份 `--config`、同一份 `--project`。配置不同，认出的跳过区和引用就不同，分稿自检、合稿、检查成稿的结论对不上。
+- 一次任务里每个命令都给同一份 `--config`、同一份 `--project`。配置不同，认出的跳过区和引用就不同，分稿自检、合稿、检查成稿的结论对不上；转 Visio 跳过哪些图、转 Word 用什么版式也取自它。
 - Pandoc：配置开着 M11（用 Pandoc 实测）时要能运行 `pandoc`，没有就请用户装上。
 
 ## 次序
+
+先把 Markdown 定稿：照下面两种走法之一，走到检查通过。出稿时再转 Visio（“图转 Visio”一节），最后转 Word（“Markdown 转 Word”一节）。
 
 ### 分章写、再合成一本的文档
 
@@ -90,12 +92,23 @@ python3 <出稿工具>/scripts/to_visio.py <图目录> --out <vsdx 目录> --con
 
 ## Markdown 转 Word
 
-这个命令还没有放进本技能。
+出稿最后一步。`to_word.py` 把定稿的 Markdown 转成 Word，`.docx` 与 Markdown 同名、在同一个目录，生成后接着检查，检查通过才换掉同名的旧文件：
+
+```
+<工具目录>/venv/bin/python <出稿工具>/scripts/to_word.py 文档.md --config <文档技能>/config/<文档>.json
+```
+
+- 运行环境：Python 3.9 或更新，加 python-docx 1.2.0，有公式时另要 latex2mathml。`<工具目录>/venv` 是装着它们的虚拟环境，装法见 [references/word.md](references/word.md) 第 2 节。
+- 版式取自配置的 `word` 一节；这次任务要改的写进项目配置，用 `--project` 给。
+- 有同名 `.vsdx` 的图嵌成可编辑的 Visio 对象，所以先做上一节的图转 Visio，图改过就重转：转 Word 只按文件名找 `.vsdx`，不管它是不是这一次转的。缺 `.vsdx` 时怎样办由配置定（references/word.md 第 5 节）。
+- 交稿时告诉用户：在 Word 里打开时选更新域，目录和页码引用的页码才准；装了 Visio 的电脑上双击图能编辑。
+- 做完：退出码 0，每份都是“检查通过”，预警逐条看过。没生成或检查不通过时，提示的意思和处理见 references/word.md 第 7 节。
 
 ## 参考
 
-- [references/commands.md](references/commands.md)：三个命令的全部参数、合稿清单、输出和退出码。
+- [references/commands.md](references/commands.md)：合稿、统一图表编号、检查格式三个命令的全部参数、合稿清单、输出和退出码。
 - [references/config.md](references/config.md)：配置的几层、合并和继承（`extends`）、全部字段和缺省值。
 - [references/checks.md](references/checks.md)：每个检查编号查什么、报在哪一行、参数，以及文档技能怎样加自己的检查。
 - [references/recognition.md](references/recognition.md)：跳过区、标题和章、图注表注、图表引用和章节引用怎样认，合稿时引用指哪个分稿。
 - [references/visio.md](references/visio.md)：图转 Visio 的参数、运行环境、转出的图什么样、哪些图不转、提示的意思和处理。
+- [references/word.md](references/word.md)：Markdown 转 Word 的参数、运行环境、认哪些写法、图怎样嵌、版式、检查查什么和提示的处理、导出。

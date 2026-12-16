@@ -87,6 +87,80 @@ DEFAULTS = {
     'checks': {'F14': {'level': 'warning'}},
     'scopes': {},
     'extensions': [],
+    # 转 Word 的版式和做法（to_word.py）。这里的取值就是“缺省版式”，字段的意思见 references/config.md 3.12。
+    'word': {
+        'page': {
+            'width_cm': 21.0, 'height_cm': 29.7,
+            'margin_top_cm': 2.5, 'margin_bottom_cm': 2.5, 'margin_left_cm': 2.0, 'margin_right_cm': 2.0,
+            'header_distance_cm': 1.5, 'footer_distance_cm': 1.5,
+        },
+        'fonts': {'latin': 'Times New Roman'},
+        'line_spacing': {'rule': 'auto', 'multiple': 1.5, 'value_pt': 22.0},
+        'body': {
+            'east_asia': '宋体', 'size_pt': 12.0, 'bold': False,
+            'left_indent_chars': 0.0, 'right_indent_chars': 0.0, 'first_line_indent_chars': 2.0,
+            'align': 'both', 'space_before_pt': 0.0, 'space_after_pt': 0.0,
+        },
+        'doc_title': {
+            'east_asia': '黑体', 'size_pt': 18.0, 'bold': True, 'align': 'center',
+            'space_before_pt': 12.0, 'space_after_pt': 18.0, 'line_multiple': None,
+            'exclude': [], 'fallback': None,
+        },
+        'headings': {
+            '1': {'east_asia': '黑体', 'size_pt': 12.0, 'bold': False, 'space_before_pt': 6.0, 'space_after_pt': 3.0,
+                  'page_break_before': True},
+            '2': {'east_asia': '黑体', 'size_pt': 12.0, 'bold': False, 'space_before_pt': 4.0, 'space_after_pt': 2.0,
+                  'page_break_before': False},
+            '3': {'east_asia': '黑体', 'size_pt': 12.0, 'bold': False, 'space_before_pt': 3.0, 'space_after_pt': 1.0,
+                  'page_break_before': False},
+            '4': {'east_asia': '黑体', 'size_pt': 12.0, 'bold': False, 'space_before_pt': 2.0, 'space_after_pt': 0.0,
+                  'page_break_before': False},
+            '5': {'east_asia': '宋体', 'size_pt': 12.0, 'bold': True, 'space_before_pt': 1.0, 'space_after_pt': 0.0,
+                  'page_break_before': False},
+            '6': {'east_asia': '宋体', 'size_pt': 12.0, 'bold': True, 'space_before_pt': 0.0, 'space_after_pt': 0.0,
+                  'page_break_before': False},
+        },
+        'front_heading': {'east_asia': None, 'size_pt': None, 'bold': True, 'space_before_pt': 6.0,
+                          'space_after_pt': 6.0},
+        'toc': {
+            'separate_section': True, 'page_break_after': True, 'break_before_title': 'auto', 'entries': 'headings',
+            'indent_step_twips': 0, 'indent_step_chars': 0.0, 'leader': 'dot',
+            'east_asia': '宋体', 'size_pt': 12.0, 'bold': False,
+        },
+        'page_number': {'east_asia': '宋体', 'size_pt': 10.5, 'align': 'center', 'prefix': '', 'suffix': ''},
+        'caption_style': 'separate',
+        'table_caption': {'east_asia': '黑体', 'size_pt': 12.0, 'bold': False, 'align': 'center',
+                          'space_before_pt': 4.0, 'space_after_pt': 2.0, 'line_multiple': None},
+        'figure_caption': {'east_asia': '黑体', 'size_pt': 12.0, 'bold': False, 'align': 'center',
+                           'space_before_pt': 2.0, 'space_after_pt': 4.0, 'line_multiple': None},
+        'table': {
+            'show_all_borders': True, 'border_color': '000000', 'border_size_pt': 0.5,
+            'header_east_asia': '黑体', 'header_size_pt': 10.5, 'header_bold': False, 'header_align': 'center',
+            'header_fill': '',
+            'body_east_asia': '宋体', 'body_size_pt': 10.5, 'body_align': 'left',
+            'cell_space_before_pt': 0.0, 'cell_space_after_pt': 0.0,
+            'cell_line_spacing_rule': 'auto', 'cell_line_spacing_multiple': 1.0, 'cell_line_spacing_pt': 18.0,
+            'cell_margin_top_twips': 50, 'cell_margin_side_twips': 90,
+            'col_char_twips': 210, 'col_base_twips': 360, 'col_min_twips': 450, 'col_too_narrow': 'widen',
+        },
+        'figure': {
+            'embed_mode': 'auto', 'space_before_pt': 3.0, 'space_after_pt': 3.0,
+            'max_height_cm': 21.0, 'width_reserve_twips': 200,
+            'aspect_tolerance': 0.03, 'aspect_mismatch': 'warning',
+        },
+        'figure_table': {'enabled': True, 'show_borders': False, 'border_color': '000000', 'border_size_pt': 0.5},
+        'lists': {'mode': 'text', 'indent_twips': 840, 'hanging_twips': 360, 'space_after_pt': 2.0,
+                  'bullet': '●', 'bullet_font': '宋体', 'bullet_size_pt': 8.0},
+        'after_table_space_pt': 0.0,
+        'default_tab_stop_twips': None,
+        'explicit_zero_indent': True,
+        'explicit_char_spacing': False,
+        'unsupported': 'warning',
+        'page_refs': {
+            'enabled': False, 'heading_keywords': [], 'page_columns': [], 'header_keywords': [],
+            'prefix': '', 'cite': '{section}节', 'item': '{section}节，p{start} - p{end}',
+        },
+    },
 }
 
 LEVELS = ('off', 'info', 'warning', 'error')
@@ -331,6 +405,81 @@ def _validate_words(path, words, partial=False):
             _fail(f'{path}.order_pairs', '应写成 [["甲", "乙"], ...]')
 
 
+_ALIGNS = ('left', 'center', 'right', 'both')
+# word 一节：取值只能是几种之一的字段
+WORD_CHOICES = {
+    'line_spacing.rule': ('auto', 'exact'),
+    'body.align': _ALIGNS,
+    'doc_title.align': _ALIGNS,
+    'toc.break_before_title': ('auto', 'always'),
+    'toc.entries': ('headings', 'markdown'),
+    'toc.leader': ('dot', 'hyphen', 'underscore', 'middleDot', 'heavy', 'none'),
+    'page_number.align': ('left', 'center', 'right'),
+    'caption_style': ('separate', 'builtin'),
+    'table_caption.align': _ALIGNS,
+    'figure_caption.align': _ALIGNS,
+    'table.header_align': _ALIGNS,
+    'table.body_align': _ALIGNS,
+    'table.cell_line_spacing_rule': ('auto', 'exact'),
+    'table.col_too_narrow': ('widen', 'error'),
+    'figure.embed_mode': ('auto', 'visio', 'png'),
+    'figure.aspect_mismatch': ('warning', 'error'),
+    'lists.mode': ('text', 'hanging'),
+    'unsupported': ('warning', 'error'),
+}
+# word 一节：可以写 null 的字段和不是 null 时的类型
+WORD_NULLABLE = {
+    'doc_title.line_multiple': 'number',
+    'doc_title.fallback': 'str',
+    'front_heading.east_asia': 'str',
+    'front_heading.size_pt': 'number',
+    'table_caption.line_multiple': 'number',
+    'figure_caption.line_multiple': 'number',
+    'default_tab_stop_twips': 'int',
+}
+
+
+def _number(path, value):
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        _fail(path, f'应是数，现在是 {value!r}')
+    if value < 0:
+        _fail(path, f'不能是负数，现在是 {value}')
+
+
+def _validate_word(path, value, default):
+    """word 一节按缺省值的样子查：对象逐键走，键要在缺省里；类型照缺省值，另见 WORD_CHOICES、WORD_NULLABLE。"""
+    key = path[len('word.'):]
+    if isinstance(default, dict):
+        _check_keys(path, value, default)
+        for k, v in value.items():
+            if not str(k).startswith('_'):
+                _validate_word(f'{path}.{k}', v, default[k])
+        return
+    if key in WORD_NULLABLE:
+        if value is None:
+            return
+        kind = WORD_NULLABLE[key]
+        if kind == 'str':
+            _str(path, value)
+        elif kind == 'int':
+            _int(path, value, 0)
+        else:
+            _number(path, value)
+        return
+    if key in WORD_CHOICES:
+        _choice(path, value, WORD_CHOICES[key])
+    elif isinstance(default, bool):
+        _bool(path, value)
+    elif isinstance(default, int):
+        _int(path, value, 0)
+    elif isinstance(default, float):
+        _number(path, value)
+    elif isinstance(default, str):
+        _str(path, value)
+    elif isinstance(default, list):
+        _str_list(path, value)
+
+
 def _validate_check_entry(path, cid, entry, registry, in_scope=False):
     if cid not in registry:
         raise UsageError(f'配置项 {path}：没有编号为 {cid} 的检查')
@@ -500,6 +649,29 @@ def validate(cfg, registry):
                 continue
             _validate_check_entry(f'{spath}.checks.{cid}', cid, entry, registry, in_scope=True)
     _str_list('extensions', cfg['extensions'])
+    _validate_word('word', cfg['word'], DEFAULTS['word'])
+    item = cfg['word']['page_refs']['item']
+    try:
+        item.format(section='1', start='1', end='1')
+    except (KeyError, IndexError, ValueError):
+        _fail('word.page_refs.item', '只能用 {section}、{start}、{end} 三个占位')
+    if item.find('{start}') < 0 or item.find('{end}') < item.find('{start}'):
+        _fail('word.page_refs.item', '要依次含 {start} 和 {end}')
+    cite = cfg['word']['page_refs']['cite']
+    try:
+        cite.format(section='1')
+    except (KeyError, IndexError, ValueError):
+        _fail('word.page_refs.cite', '只能用 {section} 一个占位')
+    if cite.count('{section}') != 1:
+        _fail('word.page_refs.cite', '要正好含一个 {section}')
+    page = cfg['word']['page']
+    width = page['width_cm'] - page['margin_left_cm'] - page['margin_right_cm']
+    height = page['height_cm'] - page['margin_top_cm'] - page['margin_bottom_cm']
+    if width <= 0 or height <= 0:
+        _fail('word.page', f'版心的宽、高要大于 0：纸张 {page["width_cm"]}x{page["height_cm"]} cm，'
+                           f'页边距上 {page["margin_top_cm"]}、下 {page["margin_bottom_cm"]}、'
+                           f'左 {page["margin_left_cm"]}、右 {page["margin_right_cm"]} cm，'
+                           f'版心 {width:g}x{height:g} cm')
 
 
 # ---------------------------------------------------------------- 合并后的配置
@@ -570,13 +742,15 @@ def load_layer(path, what, stack=()):
     return merged, files + [str(path)]
 
 
-def build(config_path, project_path=None, extra_layers=(), registry=None, load_extensions=None):
+def build(config_path, project_path=None, extra_layers=(), registry=None, load_extensions=None,
+          require_config=True):
     """读文档配置和项目配置（各自先展开 extends），合并上额外的层（清单、命令行），载入扩展，校验。
 
     先后：内置缺省 < 被继承的配置 < 文档配置 < 项目配置 < 额外的层。
+    require_config 为假时可以不给文档配置（转 Word 不给配置时用缺省版式）。
     """
     registry = registry or Registry()
-    if not config_path:
+    if not config_path and require_config:
         raise UsageError('缺少 --config：要给出文档配置')
     files = []
     data = copy.deepcopy(DEFAULTS)

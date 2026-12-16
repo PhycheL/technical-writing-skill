@@ -1,0 +1,86 @@
+{
+  "_说明": [
+    "软件项目文档三份文档（需求规格说明、设计方案、用户手册）共用的 Word 版式，给出稿工具 doc-output 的 to_word.py 用。",
+    "srs.json、design.json、manual.json 用 extends 继承本文件；改版式改这里，三份文档一起变。",
+    "本文件还管三份文档共用的三项：前置部分的标题（structure.front_sections）、目录的标题（toc.title）、目录写到几级（toc.depth）。这三项 assemble.py、renumber.py、check.py 也读；目录的其余字段写在各文档的配置里。",
+    "字段的含义见 doc-output 的 references/config.md；没写的字段取缺省值。"
+  ],
+  "structure": {
+    "front_sections": ["修订记录", "目录"],
+    "_front_sections": "修订记录、目录两节不编号，转 Word 时按前置部分的样式排。"
+  },
+  "toc": {
+    "title": "目录",
+    "depth": 2
+  },
+  "word": {
+    "page": {
+      "margin_top_cm": 2.54,
+      "margin_bottom_cm": 2.54,
+      "margin_left_cm": 2.8,
+      "margin_right_cm": 2.8,
+      "header_distance_cm": 1.501,
+      "footer_distance_cm": 1.75
+    },
+    "body": {
+      "space_after_pt": 3.0
+    },
+    "doc_title": {
+      "line_multiple": 1.0
+    },
+    "headings": {
+      "1": {"east_asia": "黑体", "size_pt": 16.0, "bold": false, "space_before_pt": 18.0, "space_after_pt": 9.0,
+            "page_break_before": false},
+      "2": {"east_asia": "黑体", "size_pt": 14.0, "bold": false, "space_before_pt": 12.0, "space_after_pt": 6.0},
+      "3": {"east_asia": "黑体", "size_pt": 12.0, "bold": false, "space_before_pt": 9.0, "space_after_pt": 3.0},
+      "4": {"east_asia": "宋体", "size_pt": 12.0, "bold": true, "space_before_pt": 6.0, "space_after_pt": 3.0}
+    },
+    "_headings": "黑体三号、黑体四号、黑体小四、宋体小四加粗；正文第一个标题另起一页由 toc.page_break_after 管。",
+    "front_heading": {"bold": false, "space_before_pt": 12.0, "space_after_pt": 12.0},
+    "toc": {
+      "separate_section": false,
+      "page_break_after": true,
+      "break_before_title": "always",
+      "entries": "markdown",
+      "indent_step_chars": 2.0
+    },
+    "_toc": "目录不单独成节，目录页另起一页；目录条目照 Markdown 里写好的条目预先写入，打开文档更新域后换成带页码的目录。",
+    "page_number": {"size_pt": 9.0, "prefix": "— ", "suffix": " —"},
+    "caption_style": "builtin",
+    "figure_caption": {"east_asia": "黑体", "size_pt": 10.5, "bold": false, "align": "center",
+                       "space_before_pt": 0.0, "space_after_pt": 10.0, "line_multiple": 1.0},
+    "_caption_style": "图注、表注都用 Word 内置的“题注”样式，格式取 figure_caption；caption_style 为 builtin 时 table_caption 不起作用，所以不写。",
+    "table": {
+      "border_color": "8C9BB0",
+      "header_bold": true,
+      "header_fill": "DCE6F4",
+      "cell_space_before_pt": 1.0,
+      "cell_space_after_pt": 1.0,
+      "cell_line_spacing_multiple": 1.25,
+      "cell_margin_top_twips": 60,
+      "cell_margin_side_twips": 100,
+      "col_char_twips": 220,
+      "col_base_twips": 400,
+      "col_min_twips": 600,
+      "col_too_narrow": "error"
+    },
+    "figure": {
+      "embed_mode": "visio",
+      "space_before_pt": 6.0,
+      "space_after_pt": 3.0,
+      "max_height_cm": 22.0,
+      "width_reserve_twips": 0,
+      "aspect_tolerance": 0.01,
+      "aspect_mismatch": "error"
+    },
+    "_figure": "每张图都嵌成可编辑的 Visio 对象，缺 .vsdx、预览图和 Visio 页面宽高比相差超过 1% 都不出文档。",
+    "figure_table": {"enabled": false},
+    "lists": {"mode": "hanging"},
+    "after_table_space_pt": 6.0,
+    "default_tab_stop_twips": 420,
+    "explicit_zero_indent": false,
+    "explicit_char_spacing": true,
+    "unsupported": "error",
+    "_unsupported": "代码块、引用、HTML、链接这类排不了的写法报错，不出文档。"
+  }
+}

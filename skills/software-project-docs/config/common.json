@@ -2,15 +2,12 @@
   "_说明": [
     "软件项目文档里需求规格说明、设计方案两份文档配置的公共部分，给出稿工具 doc-output 的 renumber.py、check.py 用。",
     "srs.json、design.json 用 extends 继承本文件，各自只写和对方不同的字段。改公共的规定改这里。",
+    "前置部分的标题、目录的标题和写到几级三项与成套手册共用，写在 word.json。",
     "字段和检查项的含义见 doc-output 的 references/config.md、references/checks.md。"
   ],
   "structure": {
     "chapter_level": 2,
     "start_chapter": 1,
-    "front_sections": [
-      "修订记录",
-      "目录"
-    ],
     "verbatim_sections": []
   },
   "numbering": {
@@ -38,9 +35,7 @@
     }
   },
   "toc": {
-    "title": "目录",
     "level": 2,
-    "depth": 2,
     "include_unnumbered": false,
     "insert": "before_first_chapter",
     "refresh": true

@@ -1,5 +1,6 @@
-# 三个命令的参数和输出
+# 合稿、统一图表编号、检查格式三个命令的参数和输出
 
+本文讲 assemble.py、renumber.py、check.py 三个命令，下文的“三个命令”都指它们；图转 Visio、Markdown 转 Word 的参数见 [visio.md](visio.md)、[word.md](word.md)。
 `<出稿工具>` 指 doc-output 技能的目录，`<文档技能>` 指那份文档所属技能的目录。三个命令只用 Python 标准库，Python 3.9 以上都能跑。
 配置的写法见 [config.md](config.md)；检查项见 [checks.md](checks.md)。
 
