@@ -1,0 +1,33 @@
+{
+  "_说明": "照旧：叠在 bid.json 上，让 check.py 按投标旧检查脚本的范围报。只关掉旧脚本没有的检查，标题里的禁用词照旧不查。",
+  "checks": {
+    "F12": {
+      "level": "off"
+    },
+    "N03": {
+      "level": "off"
+    },
+    "N05": {
+      "level": "off"
+    },
+    "N06": {
+      "level": "off"
+    },
+    "R02": {
+      "level": "off"
+    },
+    "M13": {
+      "level": "off"
+    },
+    "V01": {
+      "params": {
+        "include_headings": false
+      }
+    },
+    "M11": {
+      "params": {
+        "command": "../../fixtures/bin/pandoc_stub.py"
+      }
+    }
+  }
+}

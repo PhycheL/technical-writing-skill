@@ -1,0 +1,6 @@
+{
+  "_说明": "照旧：同 renumber_all.json，图表号全书单级（旧脚本的 --mode flat）。",
+  "numbering": {
+    "style": "flat"
+  }
+}

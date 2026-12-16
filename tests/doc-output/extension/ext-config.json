@@ -1,0 +1,13 @@
+{
+  "_说明": "扩展检查测试用的文档配置：登记 TS01，定为预警；“接口”一节里定为错误；V01 照常查，结果在同一次输出里。",
+  "structure": {"chapter_level": 2},
+  "extensions": ["marks_check.py"],
+  "words": {"forbid": ["已实现"]},
+  "checks": {
+    "TS01": {"level": "warning", "params": {"marks": ["待补"]}},
+    "V01": {"level": "error"}
+  },
+  "scopes": {
+    "interface": {"match": {"title": "接口"}, "checks": {"TS01": {"level": "error"}}}
+  }
+}

@@ -1,0 +1,167 @@
+{
+  "_说明": [
+    "投标技术方案（含分系统设计）的文档配置，给出稿工具 doc-output 的 assemble.py、renumber.py、check.py 用。",
+    "字段和检查项的含义见 doc-output 的 references/config.md、references/checks.md。",
+    "项目自己的词、放行的词、改过的章名写在那次任务的项目配置里（--project），不改本文件。"
+  ],
+  "structure": {
+    "chapter_level": "auto",
+    "start_chapter": 1,
+    "front_sections": ["修订记录", "目录"],
+    "verbatim_sections": ["技术要求", "技术响应偏离表"],
+    "_verbatim_sections": "照抄招标文件的小节，三个命令都不改、不查。"
+  },
+  "numbering": {
+    "style": "chapter",
+    "kinds": ["图", "表"],
+    "placeholder": null,
+    "ref_space": "one"
+  },
+  "references": {
+    "section_forms": ["chapter", "section"],
+    "clause_words": {"add": ["技术要求", "招标文件"]},
+    "_clause_words": "“招标文件第 3 章”“技术要求 3.2 节”指招标文件，不核对。"
+  },
+  "figures": {
+    "caption_gap": 0,
+    "source": {"ext": ".html", "dir": null, "exempt_prefixes": ["ui-"]},
+    "definition": {
+      "ext": ".json",
+      "text_keys": [
+        "title", "name", "text", "label", "guard", "note", "activity", "attributes",
+        "atoms", "sources", "support", "side", "root", "modules", "children",
+        "gantt_label", "node_label", "project_name"
+      ],
+      "_text_keys": "图定义里放文字的键：UML 各图、层次框图、组成图、甘特图。"
+    },
+    "_source": "每张图在同目录有同名的 .html 图源，转 Visio 要用；界面原型（ui- 开头）是截图，没有图源。"
+  },
+  "toc": {
+    "title": "目录",
+    "level": 2,
+    "depth": 3,
+    "include_unnumbered": true,
+    "insert": "never",
+    "refresh": true
+  },
+  "assemble": {
+    "unnumbered_headings": "keep",
+    "image_base": "part",
+    "collect_assets": false,
+    "assets_dir": "images",
+    "asset_prefix": "c{chapter}-{index}",
+    "asset_siblings": [".html", ".json"],
+    "keep_first_prefixes": ["ui-"],
+    "collapse_blank_lines": false
+  },
+  "words": {
+    "forbid": [
+      "现有系统", "现有界面", "已实现", "已经实现", "待开发", "尚未实现", "系统截图",
+      "Mermaid", "功能框", "原子框",
+      "环形缓冲", "环形缓存", "异步队列", "防抖", "深拷贝", "乐观锁",
+      "赋能", "抓手", "唯一真源", "零歧义", "撑爆", "胶水代码", "一刀切",
+      "带病发布", "人工心算", "死胡同", "稳稳控制", "稳低于", "轻松支撑",
+      "上旬", "中旬", "下旬",
+      "单测", "抢跑", "扎堆", "压茬", "收口", "盯控", "改口", "封板", "出包", "快反"
+    ],
+    "_forbid": "依次是：实现状态和绘图用语；实现细节；营销腔和口头语；旬（进度按真实周次写）；开发黑话。"
+  },
+  "part": {"checks_off": ["N02", "F13"]},
+  "checks": {
+    "L01": {"level": "error"},
+    "L02": {"level": "error"},
+    "L03": {"level": "error"},
+    "L04": {"level": "error"},
+    "F01": {"level": "error"},
+    "F02": {"level": "error", "params": {"compare": "full"}},
+    "F03": {"level": "error"},
+    "F04": {"level": "error"},
+    "F05": {"level": "error", "params": {"mode": "above", "window": 4, "nearest_only": true, "phrases": ["{ref}"]},
+            "_依据": "图前紧挨着一句引出本图的话。"},
+    "F06": {"level": "warning", "params": {"mode": "phrase", "window": 4, "phrases": ["{ref}中，"]},
+            "_依据": "图后说明以“图 X-Y 中，”开头。"},
+    "F08": {"level": "warning", "params": {"max_width": 2200, "page_width": 620, "scale": 2, "max_height": 850}},
+    "F09": {"level": "warning", "params": {"max_chars": 28}},
+    "F10": {"level": "error"},
+    "F11": {"level": "error"},
+    "F12": {"level": "error",
+            "params": {"unit": "subtree", "targets": "children_of", "parent_titles": ["功能设计"], "min": 2},
+            "_依据": "分系统的每个功能小节至少两张图。"},
+    "T01": {"level": "error", "params": {"blank_line": true}},
+    "T02": {"level": "error"},
+    "T03": {"level": "error", "params": {"mode": "above", "window": 9}},
+    "T04": {"level": "error", "_依据": "表注上一段以“表 X-Y”开头时，转 Word 会被当成表注。"},
+    "T05": {"level": "warning", "params": {"words": ["汇总表", "总表", "一览表", "措施汇总", "映射表"]}},
+    "T06": {"level": "warning", "params": {"max_chars": 28}},
+    "N01": {"level": "error"},
+    "N02": {"level": "error"},
+    "N03": {"level": "error"},
+    "N04": {"level": "error"},
+    "N05": {"level": "error"},
+    "N06": {"level": "warning"},
+    "R01": {"level": "error"},
+    "R02": {"level": "warning"},
+    "M01": {"level": "error", "params": {"allow": false}},
+    "M02": {"level": "error", "params": {"include_headings": true}},
+    "M03": {"level": "error",
+            "params": {"match": "marker", "include_headings": true, "allow_standalone_item_title": true},
+            "_依据": "正文不加粗；单独一行的“1. **标题**”下接“（1）”是允许的条目写法。"},
+    "M04": {"level": "error"},
+    "M05": {"level": "error"},
+    "M06": {"level": "error"},
+    "M07": {"level": "error", "_依据": "不用 HTML，也不留注释。"},
+    "M08": {"level": "error"},
+    "M09": {"level": "error", "params": {"forbid": ["unordered", "circled", "half_paren", "dun_hao", "level4"]},
+            "_依据": "条目用“1.”“（1）”“a.”三级，不用无序列表。"},
+    "M10": {"level": "error", "params": {"max_indent": 3, "blank_above": true}},
+    "M11": {"level": "error", "params": {"command": "pandoc", "missing": "error", "forbid": ["ul", "pre", "folded_paren"]},
+            "_依据": "转 Word 之前用 Pandoc 实测没有无序列表、代码块和并段。"},
+    "M12": {"level": "error", "_依据": "不留工作底稿的本机路径。"},
+    "M13": {"level": "error"},
+    "V01": {"level": "error", "params": {"include_headings": true}},
+    "V02": {"level": "error", "params": {"patterns": [
+      "待后续(?:专项)?评审(?:进一步)?(?:明确|确定|细化)",
+      "待后续(?:进一步)?(?:明确|确定|补充|完善)",
+      "后续专项评审", "评审接口细化", "后续通过评审(?:进一步)?确定",
+      "随.{0,4}评审确定", "适配后续评审",
+      "待定（?TBD）?", "\\bTBD\\b", "\\bTBS\\b", "\\bTBR\\b"
+    ]}, "_依据": "设计不留白。"},
+    "V03": {"level": "error", "params": {"words": [
+      "自检清单", "不构成任何法律", "教学示例",
+      "bid-technical-proposal", "software-project-docs", "user-manual",
+      "doc-writing-principles", "doc-figures", "doc-output"
+    ]}, "_依据": "正文不留写作过程的注记和技能名。"},
+    "V04": {"level": "off", "params": {"patterns": ["\\bMECE\\b", "Scope\\s*In", "Scope\\s*Out"]},
+            "_依据": "只在需求理解分析章查，见 scopes.requirements。"},
+    "V05": {"level": "error", "params": {"patterns": [
+      "下文将(?:从|进一步|依次|围绕)", "将进一步剖析", "将在下一节", "下面将依次", "下文进一步"
+    ]}, "_依据": "全书不写节尾预告。"},
+    "V06": {"level": "error", "params": {"words": ["上图", "下图", "上表", "下表"]}},
+    "V07": {"level": "error", "params": {"distance": 8}},
+    "V08": {"level": "warning", "params": {"max_chars": 450}},
+    "I02": {"params": {"page_estimate": {"chars_per_page": 750, "per_figure": 0.42, "per_table": 0.25}}}
+  },
+  "scopes": {
+    "requirements": {
+      "label": "需求理解分析章",
+      "match": {"title": "需求理解分析"},
+      "words": {"forbid": {"add": [
+        "痛点", "双态", "双模", "内生", "收敛", "契约", "门禁",
+        "能力落地", "横切", "打回", "跑通", "守住底线", "筑牢防线"
+      ]}},
+      "checks": {"V04": {"level": "error"}}
+    },
+    "schedule": {
+      "label": "项目实施计划章",
+      "match": {"title": "项目实施计划"},
+      "words": {"forbid": {"remove": ["上旬", "中旬", "下旬"], "add": ["旬", "收敛"]}}
+    },
+    "perf": {
+      "label": "系统性能设计节",
+      "match": {"title_contains": "系统性能设计"},
+      "checks": {"M03": {"params": {"allow_top_level_item_bold": true}}},
+      "_依据": "性能节照录的要求原文“**1. ……**”和顶层条目“1. **标题**”可以加粗。"
+    },
+    "_说明": "章名用投标框架的缺省名称；项目改了章名时，在项目配置里改 match，单章自检时用 --scope。"
+  }
+}

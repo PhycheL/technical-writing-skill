@@ -1,0 +1,68 @@
+{
+  "_说明": [
+    "软件项目文档里“设计方案”的文档配置，给出稿工具 doc-output 的 renumber.py、check.py 用。",
+    "字段和检查项的含义见 doc-output 的 references/config.md、references/checks.md。",
+    "项目自己的词、放行的词写在那次任务的项目配置里（--project），不改本文件。"
+  ],
+  "extends": "common.json",
+  "references": {
+    "sibling_docs": [
+      "需求规格说明",
+      "用户手册"
+    ]
+  },
+  "figures": {
+    "_source": "图片放在 images/，图源放在 diagrams/，文件名都以 design- 开头。"
+  },
+  "words": {
+    "forbid": [
+      "未实现",
+      "待实现",
+      "待开发",
+      "技术要求",
+      "用户手册"
+    ]
+  },
+  "checks": {
+    "F07": {
+      "params": {
+        "name_pattern": "^design-"
+      }
+    },
+    "F13": {
+      "params": {
+        "dirs": [
+          {
+            "dir": "images",
+            "pattern": "^design-.*\\.png$",
+            "match": "name"
+          },
+          {
+            "dir": "diagrams",
+            "pattern": "^design-.*\\.html$",
+            "match": "stem"
+          }
+        ]
+      }
+    },
+    "V02": {
+      "level": "error",
+      "params": {
+        "patterns": [
+          "待后续(?:专项)?评审(?:进一步)?(?:明确|确定|细化)",
+          "待后续(?:进一步)?(?:明确|确定|补充|完善)",
+          "后续专项评审",
+          "评审接口细化",
+          "后续通过评审(?:进一步)?确定",
+          "随.{0,4}评审确定",
+          "适配后续评审",
+          "待定（?TBD）?",
+          "\\bTBD\\b",
+          "\\bTBS\\b",
+          "\\bTBR\\b"
+        ]
+      },
+      "_依据": "设计不留白。"
+    }
+  }
+}

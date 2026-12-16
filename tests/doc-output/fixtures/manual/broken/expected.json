@@ -1,0 +1,40 @@
+{
+  "_说明": [
+    "单独手册带错样稿：一本已合好的手册。issues 逐条比对检查编号、行号、级别；line 为 null 的不落在某一行。",
+    "第 71 行起的代码块到文末没有闭合：报 M13，它后面的内容按代码块跳过。",
+    "第 65 行的代码块没写语言，报 M01；第 71 行的写了 text，不报 M01。",
+    "F13：images/9-unused.png 没被引用。"
+  ],
+  "config": "skills/user-manual/config/manual.json",
+  "runs": [
+    {
+      "command": "check",
+      "file": "用户手册.md",
+      "args": [],
+      "issues": [
+        {"check": "F02", "line": 17, "level": "error"},
+        {"check": "N07", "line": 27, "level": "error"},
+        {"check": "M03", "line": 37, "level": "error"},
+        {"check": "F07", "line": 43, "level": "error"},
+        {"check": "V01", "line": 47, "level": "error"},
+        {"check": "M07", "line": 49, "level": "error"},
+        {"check": "F12", "line": 51, "level": "warning"},
+        {"check": "R01", "line": 53, "level": "error"},
+        {"check": "M12", "line": 63, "level": "error"},
+        {"check": "M01", "line": 65, "level": "error"},
+        {"check": "M13", "line": 71, "level": "error"},
+        {"check": "F13", "line": null, "level": "error"}
+      ]
+    },
+    {
+      "command": "renumber",
+      "file": "用户手册.md",
+      "args": [],
+      "issues": [
+        {"check": "N07", "line": 27, "level": "error"},
+        {"check": "M13", "line": 71, "level": "error"}
+      ],
+      "written": false
+    }
+  ]
+}

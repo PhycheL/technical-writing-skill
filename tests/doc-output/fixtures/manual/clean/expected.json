@@ -1,0 +1,42 @@
+{
+  "_说明": [
+    "单独手册干净样稿：三份分稿按命令行次序合成一本，图号写占位号“图 N”，图片路径以成稿目录为准（image_base 为 output）。",
+    "{tmp} 指测试时新建的临时目录；setup 是跑命令前要做的准备，这里把 images/ 复制到成稿目录下。",
+    "合稿要做到：分稿去掉首尾空行后以一个空行相接；“##### 时段冲突时”比前面最近的编号标题“### 2.1”低一级，成为“####”；",
+    "占位号按出现次序给号，替代文字和图注同号；连续空行并成一个，代码块里的两个空行不动；文末一个换行。",
+    "issues 为空表示没有任何错误、预警和提示。"
+  ],
+  "config": "skills/user-manual/config/manual.json",
+  "runs": [
+    {
+      "command": "assemble",
+      "setup": {"copy": {"images": "{tmp}/images"}},
+      "args": ["parts/1-overview.md", "parts/2-booking.md", "parts/3-admin.md", "--out", "{tmp}/用户手册.md"],
+      "issues": [],
+      "written": true,
+      "output": "expected/用户手册.md"
+    },
+    {
+      "command": "check",
+      "file": "{tmp}/用户手册.md",
+      "args": [],
+      "issues": [],
+      "stats": {"figures": 5, "tables": 0}
+    },
+    {
+      "command": "renumber",
+      "file": "{tmp}/用户手册.md",
+      "args": ["--dry-run"],
+      "issues": [],
+      "written": false,
+      "unchanged": true
+    },
+    {
+      "command": "check",
+      "file": "parts/2-booking.md",
+      "args": ["--part", "--image-base", "."],
+      "issues": [],
+      "_说明": "分稿自检：图片按本目录找；占位号不报 N07，不查 N02、F13。"
+    }
+  ]
+}

@@ -1,0 +1,24 @@
+{
+  "_说明": [
+    "成套手册干净样稿：软件项目文档里的手册，配置交付时和单独手册逐字相同。",
+    "issues 为空表示没有任何错误、预警和提示。"
+  ],
+  "config": "skills/software-project-docs/config/manual.json",
+  "runs": [
+    {
+      "command": "check",
+      "file": "用户手册.md",
+      "args": [],
+      "issues": [],
+      "stats": {"figures": 3, "tables": 0}
+    },
+    {
+      "command": "renumber",
+      "file": "用户手册.md",
+      "args": ["--dry-run"],
+      "issues": [],
+      "written": false,
+      "unchanged": true
+    }
+  ]
+}

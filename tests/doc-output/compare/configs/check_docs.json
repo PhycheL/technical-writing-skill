@@ -1,0 +1,52 @@
+{
+  "_说明": "照旧：叠在 srs.json 或 design.json 上，让 check.py 按软件文档旧检查脚本的范围报。关掉旧脚本没有的检查。",
+  "checks": {
+    "L01": {
+      "level": "off"
+    },
+    "L02": {
+      "level": "off"
+    },
+    "L03": {
+      "level": "off"
+    },
+    "L04": {
+      "level": "off"
+    },
+    "T01": {
+      "params": {
+        "blank_line": false
+      }
+    },
+    "T03": {
+      "level": "off"
+    },
+    "N03": {
+      "level": "off"
+    },
+    "N06": {
+      "level": "off"
+    },
+    "R01": {
+      "level": "off"
+    },
+    "R02": {
+      "level": "off"
+    },
+    "M06": {
+      "level": "off"
+    },
+    "M07": {
+      "level": "off"
+    },
+    "M09": {
+      "level": "off"
+    },
+    "M13": {
+      "level": "off"
+    },
+    "V02": {
+      "level": "off"
+    }
+  }
+}

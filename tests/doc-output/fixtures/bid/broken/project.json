@@ -1,0 +1,9 @@
+{
+  "_说明": "样稿用的项目配置：M11 改用测试用的假 Pandoc；加一个语序对，触发 V07。",
+  "words": {
+    "order_pairs": [["申请", "审批"]]
+  },
+  "checks": {
+    "M11": {"params": {"command": "../../bin/pandoc_stub.py"}}
+  }
+}

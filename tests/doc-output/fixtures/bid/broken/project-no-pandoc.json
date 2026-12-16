@@ -1,0 +1,9 @@
+{
+  "_说明": "和 project.json 相同，只是 M11 指向一个不存在的程序，用来看找不到 Pandoc 时的处理（清点 E10）。",
+  "words": {
+    "order_pairs": [["申请", "审批"]]
+  },
+  "checks": {
+    "M11": {"params": {"command": "./no-such-pandoc"}}
+  }
+}

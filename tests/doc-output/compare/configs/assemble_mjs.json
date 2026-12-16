@@ -1,0 +1,53 @@
+{
+  "_说明": "照旧：叠在手册配置上，让 check.py 只查旧手册合稿脚本查的几项。",
+  "checks": {
+    "L01": {
+      "level": "off"
+    },
+    "L02": {
+      "level": "off"
+    },
+    "L03": {
+      "level": "off"
+    },
+    "L04": {
+      "level": "off"
+    },
+    "F03": {
+      "level": "off"
+    },
+    "F07": {
+      "level": "off"
+    },
+    "F12": {
+      "level": "off"
+    },
+    "N01": {
+      "level": "off"
+    },
+    "N02": {
+      "level": "off"
+    },
+    "N04": {
+      "level": "off"
+    },
+    "N05": {
+      "level": "off"
+    },
+    "N06": {
+      "level": "off"
+    },
+    "R02": {
+      "level": "off"
+    },
+    "M01": {
+      "level": "off"
+    },
+    "M09": {
+      "level": "off"
+    },
+    "M13": {
+      "level": "off"
+    }
+  }
+}

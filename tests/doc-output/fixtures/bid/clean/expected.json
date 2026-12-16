@@ -1,0 +1,61 @@
+{
+  "_说明": [
+    "投标干净样稿：三个分稿加一个标题项合成全书，图片汇集到 images/。",
+    "{tmp} 指测试时新建的临时目录。路径除 config 外都相对本目录。",
+    "issues 为空表示没有任何错误、预警和提示；check 一项另核对统计里的图数、表数。"
+  ],
+  "config": "skills/bid-technical-proposal/config/bid.json",
+  "project": "project.json",
+  "runs": [
+    {
+      "command": "assemble",
+      "args": ["--manifest", "manifest.json", "--out", "{tmp}/会议室预约系统技术方案.md"],
+      "issues": [],
+      "written": true,
+      "output": "expected/会议室预约系统技术方案.md",
+      "assets": [
+        "c2-2-flow-booking.png", "c2-2-flow-booking.html",
+        "c3-4-layers-booking.png", "c3-4-layers-booking.html",
+        "c3-4-flow-register.png", "c3-4-flow-register.html", "c3-4-flow-register.json",
+        "ui-c3-4-register.png",
+        "c3-4-flow-conflict.png", "c3-4-flow-conflict.html",
+        "c3-4-state-booking.png", "c3-4-state-booking.html"
+      ]
+    },
+    {
+      "command": "check",
+      "file": "{tmp}/会议室预约系统技术方案.md",
+      "args": [],
+      "issues": [],
+      "stats": {"figures": 6, "tables": 2}
+    },
+    {
+      "command": "renumber",
+      "file": "{tmp}/会议室预约系统技术方案.md",
+      "args": [],
+      "issues": [],
+      "written": true,
+      "unchanged": true
+    },
+    {
+      "command": "check",
+      "file": "chapters/01-概述.md",
+      "args": ["--part"],
+      "issues": [],
+      "unchecked_refs": ["3.1 节"]
+    },
+    {
+      "command": "check",
+      "file": "chapters/02-需求理解分析.md",
+      "args": ["--part"],
+      "issues": [],
+      "unchecked_refs": ["图 3-12", "3.1.3 节"]
+    },
+    {
+      "command": "check",
+      "file": "chapters/03-1-预约分系统.md",
+      "args": ["--part"],
+      "issues": []
+    }
+  ]
+}

@@ -1,0 +1,12 @@
+{
+  "title": "会议室预约系统技术方案",
+  "include_toc": true,
+  "collect_assets": true,
+  "assets_dir": "images",
+  "sections": [
+    {"file": "chapters/01-概述.md"},
+    {"file": "chapters/02-需求理解分析.md"},
+    {"heading": "## 3 分系统设计方案", "intro": "本章说明预约分系统的设计。"},
+    {"file": "chapters/03-1-预约分系统.md", "heading_shift": 1}
+  ]
+}

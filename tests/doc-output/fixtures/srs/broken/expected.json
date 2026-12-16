@@ -1,0 +1,44 @@
+{
+  "_说明": [
+    "需求规格说明带错样稿。issues 逐条比对检查编号、行号、级别；line 为 null 的不落在某一行。",
+    "第 42 行图注之后紧跟第 44 行的表注：图后没有说明段落（F06），本节在表注前也没引用表 2-1（T03），一处写法触发两项。",
+    "第 50 行一行三个实现标识，各报一条 V10。",
+    "images/booking-extra.png 不以 srs- 开头，只报 F07；diagrams/ 里有它的图源，所以不报 F04。",
+    "F13 两条：images/srs-unused.png 没被引用；diagrams/srs-orphan.html 没有同名的图片被引用。"
+  ],
+  "config": "skills/software-project-docs/config/srs.json",
+  "runs": [
+    {
+      "command": "check",
+      "file": "需求规格说明.md",
+      "args": [],
+      "issues": [
+        {"check": "F05", "line": 30, "level": "error"},
+        {"check": "F06", "line": 42, "level": "error"},
+        {"check": "T03", "line": 44, "level": "error"},
+        {"check": "V10", "line": 50, "level": "error", "_说明": "/api/"},
+        {"check": "V10", "line": 50, "level": "error", "_说明": "book_room"},
+        {"check": "V10", "line": 50, "level": "error", "_说明": "roomList"},
+        {"check": "F07", "line": 56, "level": "error"},
+        {"check": "M05", "line": 59, "level": "error"},
+        {"check": "V09", "line": 61, "level": "error"},
+        {"check": "M06", "line": 63, "level": "error"},
+        {"check": "F12", "line": 65, "level": "error"},
+        {"check": "M09", "line": 69, "level": "error"},
+        {"check": "T01", "line": 74, "level": "error"},
+        {"check": "R01", "line": 78, "level": "error"},
+        {"check": "V01", "line": 80, "level": "error"},
+        {"check": "F13", "line": null, "level": "error", "_说明": "images/srs-unused.png"},
+        {"check": "F13", "line": null, "level": "error", "_说明": "diagrams/srs-orphan.html"}
+      ]
+    },
+    {
+      "command": "renumber",
+      "file": "需求规格说明.md",
+      "args": ["--dry-run"],
+      "issues": [],
+      "written": false,
+      "unchanged": true
+    }
+  ]
+}

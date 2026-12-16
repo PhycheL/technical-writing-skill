@@ -1,0 +1,1 @@
+{"title": "预约登记流程", "nodes": [{"id": "a", "text": "填写预约信息"}, {"id": "b", "text": "校验时段"}, {"id": "c", "text": "保存预约"}], "edges": [{"from": "a", "to": "b"}, {"from": "b", "to": "c", "label": "时段空闲"}]}

@@ -1,0 +1,27 @@
+{
+  "_说明": [
+    "需求规格说明干净样稿：图片在 images/，图源在 diagrams/，都以 srs- 开头。",
+    "修订记录表在前置部分，不要求表注（清点 E01）。需求编号以 XQ 开头，不进英文词表（I01）。",
+    "issues 为空表示没有任何错误、预警和提示。"
+  ],
+  "config": "skills/software-project-docs/config/srs.json",
+  "runs": [
+    {
+      "command": "check",
+      "file": "需求规格说明.md",
+      "args": [],
+      "issues": [],
+      "stats": {"figures": 4, "tables": 1},
+      "english_words": []
+    },
+    {
+      "command": "renumber",
+      "file": "需求规格说明.md",
+      "args": ["--dry-run"],
+      "issues": [],
+      "written": false,
+      "unchanged": true,
+      "_说明": "号已连续、目录已是重建后的样子，所以统一编号不改任何一处。"
+    }
+  ]
+}

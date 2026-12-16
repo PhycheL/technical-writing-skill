@@ -1,0 +1,238 @@
+{
+  "_说明": "照旧：叠在 bid.json 上，让 check.py 按分系统旧检查脚本的范围报：只查加粗、反引号和代码块、禁用词、图、表注、图表号；不给照抄技术要求的参数时，旧脚本把“技术要求”一节也当正文查。",
+  "structure": {
+    "chapter_level": 2,
+    "verbatim_sections": []
+  },
+  "words": {
+    "forbid": [
+      "现有系统",
+      "现有界面",
+      "已实现",
+      "已经实现",
+      "待开发",
+      "尚未实现",
+      "延展",
+      "系统截图",
+      "Mermaid"
+    ]
+  },
+  "scopes": {
+    "requirements": {
+      "match": {
+        "title": "（照旧时不用）"
+      }
+    },
+    "schedule": {
+      "match": {
+        "title": "（照旧时不用）"
+      }
+    },
+    "perf": {
+      "match": {
+        "title_contains": "（照旧时不用）"
+      }
+    }
+  },
+  "checks": {
+    "L01": {
+      "level": "off"
+    },
+    "L02": {
+      "level": "off"
+    },
+    "L03": {
+      "level": "off"
+    },
+    "L04": {
+      "level": "off"
+    },
+    "F07": {
+      "level": "off"
+    },
+    "F08": {
+      "level": "off"
+    },
+    "F09": {
+      "level": "off"
+    },
+    "F10": {
+      "level": "off"
+    },
+    "F11": {
+      "level": "off"
+    },
+    "F12": {
+      "level": "off"
+    },
+    "F13": {
+      "level": "off"
+    },
+    "T01": {
+      "level": "error",
+      "params": {
+        "blank_line": false
+      }
+    },
+    "T04": {
+      "level": "off"
+    },
+    "T05": {
+      "level": "off"
+    },
+    "T06": {
+      "level": "off"
+    },
+    "N01": {
+      "level": "off"
+    },
+    "N03": {
+      "level": "off"
+    },
+    "N04": {
+      "level": "off"
+    },
+    "N06": {
+      "level": "off"
+    },
+    "N07": {
+      "level": "off"
+    },
+    "N08": {
+      "level": "off"
+    },
+    "R01": {
+      "level": "off"
+    },
+    "R02": {
+      "level": "off"
+    },
+    "M04": {
+      "level": "off"
+    },
+    "M05": {
+      "level": "off"
+    },
+    "M06": {
+      "level": "off"
+    },
+    "M07": {
+      "level": "off"
+    },
+    "M08": {
+      "level": "off"
+    },
+    "M09": {
+      "level": "off"
+    },
+    "M10": {
+      "level": "off"
+    },
+    "M11": {
+      "level": "off"
+    },
+    "M12": {
+      "level": "off"
+    },
+    "M13": {
+      "level": "off"
+    },
+    "V02": {
+      "level": "off"
+    },
+    "V03": {
+      "level": "off"
+    },
+    "V04": {
+      "level": "off"
+    },
+    "V05": {
+      "level": "off"
+    },
+    "V06": {
+      "level": "off"
+    },
+    "V07": {
+      "level": "off"
+    },
+    "V08": {
+      "level": "off"
+    },
+    "V09": {
+      "level": "off"
+    },
+    "V10": {
+      "level": "off"
+    },
+    "F05": {
+      "level": "error",
+      "params": {
+        "mode": "above",
+        "window": 4,
+        "nearest_only": false,
+        "phrases": [
+          "{ref}所示"
+        ]
+      }
+    },
+    "F06": {
+      "level": "error",
+      "params": {
+        "mode": "phrase",
+        "window": 3,
+        "phrases": [
+          "{ref}中"
+        ]
+      }
+    },
+    "T03": {
+      "level": "error",
+      "params": {
+        "mode": "before"
+      }
+    },
+    "M03": {
+      "level": "error",
+      "params": {
+        "match": "marker",
+        "underscore": true,
+        "include_headings": true,
+        "allow_standalone_item_title": false,
+        "allow_top_level_item_bold": false
+      }
+    },
+    "V01": {
+      "level": "error",
+      "params": {
+        "include_headings": true
+      }
+    },
+    "F02": {
+      "level": "error"
+    },
+    "F03": {
+      "level": "error"
+    },
+    "F01": {
+      "level": "error"
+    },
+    "F04": {
+      "level": "error"
+    },
+    "T02": {
+      "level": "error"
+    },
+    "N02": {
+      "level": "error"
+    },
+    "N05": {
+      "level": "error"
+    },
+    "M01": {
+      "level": "error"
+    },
+    "M02": {
+      "level": "error"
+    }
+  }
+}

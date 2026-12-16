@@ -1,0 +1,92 @@
+---
+name: doc-output
+description: 出稿工具：技术文档的合稿、统一图表编号、检查格式、图转 Visio、Markdown 转 Word，照文档技能给的配置执行。要把分稿合成一本，要给图注表注和正文引用统一编号，要按某种文档的规定查格式，要把图转成 Visio 或把 Markdown 转成 Word 时使用。
+---
+
+# 出稿工具
+
+三个命令照一份文档配置执行：合稿 `assemble.py`、统一图表编号 `renumber.py`、检查格式 `check.py`，都在本技能的 `scripts/` 下，只用 Python 标准库。
+下文 `<出稿工具>` 指本技能的目录，`<文档技能>` 指那份文档所属技能的目录。
+
+## 开工前备齐
+
+- 文档配置：`<文档技能>/config/` 下这种文档的那份，用 `--config` 给。文档技能的步骤里写明用哪份；找不到对应的配置时问用户。
+- 项目配置（需要时）：这次任务自己的增删，如照录区的标题（`structure.verbatim_sections`）、项目里的禁用词、放行的词、误判的复合词，写成一个 JSON 放在任务目录，用 `--project` 给。写法见 [references/config.md](references/config.md) 第 2 节。文档配置不为一次任务改动。
+- 一次任务的三个命令给同一份 `--config`、同一份 `--project`。配置不同，认出的跳过区和引用就不同，分稿自检、合稿、检查成稿的结论对不上。
+- Pandoc：配置开着 M11（用 Pandoc 实测）时要能运行 `pandoc`，没有就请用户装上。
+
+## 次序
+
+### 分章写、再合成一本的文档
+
+1. 分稿自检：每个分稿各跑一次，`--part` 表示它只是全书的一部分。
+
+   ```
+   python3 <出稿工具>/scripts/check.py chapters/02-需求分析.md --part --config <文档技能>/config/<文档>.json
+   ```
+
+   图片和图源有两种放法，看文档配置的 `assemble.image_base`（[references/commands.md](references/commands.md) 4.2）：
+
+   - `part`：随分稿放，路径相对分稿所在目录。自检不另给参数；合稿时能把图片汇集到成稿目录。
+   - `output`：放在成稿所在目录的 `images/`、`diagrams/` 下，路径相对成稿目录，分稿放在哪里都行。自检时加 `--image-base <成稿目录>`；合稿不汇集。
+
+   做完：每个分稿退出码 0。输出里“没有核对的引用”（JSON 里是 `unchecked_refs`）指向这个分稿以外，合稿时核对。
+
+2. 合稿：按清单把分稿合成一本，统一图表编号，按分稿改引用，处理图片路径。清单的写法见 [references/commands.md](references/commands.md) 4.1。
+
+   ```
+   python3 <出稿工具>/scripts/assemble.py --manifest manifest.json --out 全书.md --config <文档技能>/config/<文档>.json
+   ```
+
+   做完：退出码 0，成稿已写出；报出的 N06、N08 预警逐条到分稿里处理完，再合一次（见下面“拿不准的引用”）。
+
+3. 检查成稿：
+
+   ```
+   python3 <出稿工具>/scripts/check.py 全书.md --config <文档技能>/config/<文档>.json
+   ```
+
+   做完：退出码 0，预警逐条看过，该改的改完。
+
+### 一个文件写成的文档
+
+1. 统一编号：`python3 <出稿工具>/scripts/renumber.py 文档.md --config <文档技能>/config/<文档>.json`。做完：退出码 0；N06、N08 处理完。
+2. 检查：`python3 <出稿工具>/scripts/check.py 文档.md --config <文档技能>/config/<文档>.json`。做完：退出码 0，预警逐条看过。
+
+先编号再检查：图表号不连续这类问题，统一编号就改掉了。改了正文以后，从统一编号（或合稿）重跑。
+
+## 读结果
+
+- 每个问题一行：`文件:行: [检查编号 级别] 说明`，最后一行是错误、预警、提示的个数。检查编号的含义查 [references/checks.md](references/checks.md)。
+- 合稿和统一编号有错误时不写文件；照说明改完再跑。退出码 2 是命令行、配置、输入或路径有错，说明里写了是哪一项。
+- 要逐项处理时加 `--json`，问题在 `issues` 里，每个候选引用的判定在 `refs` 里。
+
+### 拿不准的引用
+
+N06（图表引用）、R02（章节引用）是命令判不清的地方：不改号，也不核对。
+
+- 统一编号时，N06 的号这次要改成别的号就是错误，不写文件：留着旧号，改完以后它会被当成新号。号不变时是预警，照常写文件。
+- 合稿不改分稿，N06 是预警：到分稿里处理，再合一次。
+
+逐条处理：
+
+- 是本文档的引用：改写这一句，让号前面是“见”“如”这类词或标点、空格，如“签到流程见表 2”。
+- 不是引用（“签到表 1 份”）：把前面的词追加进项目配置的 `references.not_ref_words`；词表管不到的个别说法写进 `references.exclude_patterns`。
+- 指别的文档：写明文档名，同套的文档写章节号或图表名称，不写对方的图表号（N08）。
+
+判定的规则见 [references/recognition.md](references/recognition.md)。
+
+## 图转 Visio
+
+这个命令还没有放进本技能。
+
+## Markdown 转 Word
+
+这个命令还没有放进本技能。
+
+## 参考
+
+- [references/commands.md](references/commands.md)：三个命令的全部参数、合稿清单、输出和退出码。
+- [references/config.md](references/config.md)：配置的几层、合并和继承（`extends`）、全部字段和缺省值。
+- [references/checks.md](references/checks.md)：每个检查编号查什么、报在哪一行、参数，以及文档技能怎样加自己的检查。
+- [references/recognition.md](references/recognition.md)：跳过区、标题和章、图注表注、图表引用和章节引用怎样认，合稿时引用指哪个分稿。

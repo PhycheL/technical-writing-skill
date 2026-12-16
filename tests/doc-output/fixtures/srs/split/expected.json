@@ -1,0 +1,88 @@
+{
+  "_说明": [
+    "分稿和成稿分目录：分稿在 parts/，图片和图源放在成稿所在目录的 images/、diagrams/ 下（这里的 book/ 代表成稿目录）。",
+    "配置的 assemble.image_base 为 output：分稿里的图片路径以成稿目录为准，单章自检用 --image-base 给出成稿目录；不汇集图片。",
+    "两份分稿是 srs/clean 的那份干净样稿从中间拆开的，合出来的成稿和它逐字相同。"
+  ],
+  "config": "skills/software-project-docs/config/srs.json",
+  "runs": [
+    {
+      "command": "check",
+      "file": "parts/1-范围.md",
+      "args": [
+        "--part",
+        "--image-base",
+        "book"
+      ],
+      "issues": []
+    },
+    {
+      "command": "check",
+      "file": "parts/2-功能需求.md",
+      "args": [
+        "--part",
+        "--image-base",
+        "book"
+      ],
+      "issues": []
+    },
+    {
+      "command": "check",
+      "file": "parts/2-功能需求.md",
+      "args": [
+        "--part"
+      ],
+      "issues": [
+        {
+          "check": "F01",
+          "line": 7,
+          "level": "error"
+        },
+        {
+          "check": "F01",
+          "line": 23,
+          "level": "error"
+        },
+        {
+          "check": "F01",
+          "line": 32,
+          "level": "error"
+        }
+      ],
+      "messages": [
+        {
+          "check": "F01",
+          "contains": "单章自检时用 --image-base 给出成稿目录"
+        }
+      ],
+      "_说明": "没给 --image-base 时按分稿所在目录找图，找不到；F01 的说明提示要给成稿目录。"
+    },
+    {
+      "command": "assemble",
+      "setup": {
+        "copy": {
+          "book": "{tmp}"
+        }
+      },
+      "args": [
+        "parts/1-范围.md",
+        "parts/2-功能需求.md",
+        "--out",
+        "{tmp}/需求规格说明.md"
+      ],
+      "issues": [],
+      "written": true,
+      "output": "../clean/需求规格说明.md"
+    },
+    {
+      "command": "check",
+      "file": "{tmp}/需求规格说明.md",
+      "args": [],
+      "issues": [],
+      "stats": {
+        "figures": 4,
+        "tables": 1
+      }
+    }
+  ]
+}

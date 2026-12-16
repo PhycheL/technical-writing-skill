@@ -1,0 +1,26 @@
+{
+  "_说明": [
+    "设计方案干净样稿：图片在 images/，图源在 diagrams/，都以 design- 开头；最后一章是映射表。",
+    "第 4 章提到“需求规格说明”的句子里不带图表号，所以不报 N08，也不使拿不准。",
+    "issues 为空表示没有任何错误、预警和提示。"
+  ],
+  "config": "skills/software-project-docs/config/design.json",
+  "runs": [
+    {
+      "command": "check",
+      "file": "设计方案.md",
+      "args": [],
+      "issues": [],
+      "stats": {"figures": 4, "tables": 2},
+      "english_words": []
+    },
+    {
+      "command": "renumber",
+      "file": "设计方案.md",
+      "args": ["--dry-run"],
+      "issues": [],
+      "written": false,
+      "unchanged": true
+    }
+  ]
+}

@@ -1,0 +1,344 @@
+{
+  "_说明": [
+    "软件项目文档里“设计方案”的文档配置，给出稿工具 doc-output 的 renumber.py、check.py 用。",
+    "字段和检查项的含义见 doc-output 的 references/config.md、references/checks.md。",
+    "项目自己的词、放行的词写在那次任务的项目配置里（--project），不改本文件。"
+  ],
+  "structure": {
+    "chapter_level": 2,
+    "start_chapter": 1,
+    "front_sections": [
+      "修订记录",
+      "目录"
+    ],
+    "verbatim_sections": []
+  },
+  "numbering": {
+    "style": "chapter",
+    "kinds": [
+      "图",
+      "表"
+    ],
+    "placeholder": null,
+    "ref_space": "keep"
+  },
+  "references": {
+    "section_forms": [
+      "chapter",
+      "section"
+    ],
+    "sibling_docs": [
+      "需求规格说明",
+      "用户手册"
+    ],
+    "_sibling_docs": "同套文档互相引用时写章节号或图表名称，不写对方的图表号（N08）。"
+  },
+  "figures": {
+    "caption_gap": 0,
+    "source": {
+      "ext": ".html",
+      "dir": "diagrams",
+      "exempt_prefixes": []
+    },
+    "_source": "图片放在 images/，图源放在 diagrams/，文件名都以 design- 开头。"
+  },
+  "toc": {
+    "title": "目录",
+    "level": 2,
+    "depth": 2,
+    "include_unnumbered": false,
+    "insert": "before_first_chapter",
+    "refresh": true
+  },
+  "assemble": {
+    "image_base": "output",
+    "_image_base": "图片和图源放在成稿所在目录的 images/、diagrams/ 下，分稿放在哪里都行；单章自检时用 --image-base 给出成稿目录。"
+  },
+  "words": {
+    "forbid": [
+      "未实现",
+      "待实现",
+      "待开发",
+      "技术要求",
+      "用户手册"
+    ],
+    "_forbid": "正文不标实现状态，不提同套里的别的文档名称（引用写章节号）。",
+    "products": [
+      "vue",
+      "typescript",
+      "javascript",
+      "vite",
+      "node.js",
+      "nodejs",
+      "express",
+      "sqlite",
+      "socket.io",
+      "websocket",
+      "swagger",
+      "openapi",
+      "cmake",
+      "makefile",
+      "clang",
+      "tailwind",
+      "axios",
+      "playwright",
+      "mermaid",
+      "jwt",
+      "bcrypt",
+      "pnpm",
+      "npm",
+      "eslint",
+      "prettier",
+      "uuid",
+      "sha-256",
+      "gcc",
+      "glibc"
+    ],
+    "_products": "需求和设计写到概念、功能一级，不写技术产品名。",
+    "allow": [
+      "x86_64",
+      "MiB",
+      "GiB",
+      "macOS",
+      "IPv4",
+      "IPv6",
+      "aarch64"
+    ]
+  },
+  "checks": {
+    "L01": {
+      "level": "error"
+    },
+    "L02": {
+      "level": "error"
+    },
+    "L03": {
+      "level": "error"
+    },
+    "L04": {
+      "level": "error",
+      "_依据": "章节标题写成“## N 标题”，编号连续。"
+    },
+    "F01": {
+      "level": "error"
+    },
+    "F02": {
+      "level": "error",
+      "params": {
+        "compare": "full"
+      }
+    },
+    "F03": {
+      "level": "error"
+    },
+    "F04": {
+      "level": "error"
+    },
+    "F05": {
+      "level": "error",
+      "params": {
+        "mode": "section"
+      },
+      "_依据": "本节正文在图片之前引出这张图。"
+    },
+    "F06": {
+      "level": "error",
+      "params": {
+        "mode": "paragraph",
+        "window": null
+      },
+      "_依据": "图注之后紧接说明段落。"
+    },
+    "F07": {
+      "level": "error",
+      "params": {
+        "dir": "images",
+        "name_pattern": "^design-"
+      }
+    },
+    "F12": {
+      "level": "error",
+      "params": {
+        "unit": "own",
+        "targets": "numbered",
+        "skip_with_children": "chapters",
+        "min": 1,
+        "exempt_titles": [
+          "标识",
+          "文档概述",
+          "术语",
+          "引用文档",
+          "修订记录",
+          "目录",
+          "映射表",
+          "追踪表"
+        ]
+      },
+      "_依据": "每个编号小节至少一张图；登记性的小节和只有下级的章除外。"
+    },
+    "F14": {
+      "level": "error",
+      "_依据": "图片独占一行，下面紧接图注。"
+    },
+    "F13": {
+      "level": "error",
+      "params": {
+        "dirs": [
+          {
+            "dir": "images",
+            "pattern": "^design-.*\\.png$",
+            "match": "name"
+          },
+          {
+            "dir": "diagrams",
+            "pattern": "^design-.*\\.html$",
+            "match": "stem"
+          }
+        ]
+      },
+      "_依据": "没有没被引用的截图和图源。"
+    },
+    "T01": {
+      "level": "error",
+      "params": {
+        "blank_line": true
+      },
+      "_依据": "表注在表格上方，后面空一行。"
+    },
+    "T02": {
+      "level": "error"
+    },
+    "T03": {
+      "level": "error",
+      "params": {
+        "mode": "section"
+      },
+      "_依据": "先引用再出表。"
+    },
+    "N01": {
+      "level": "error"
+    },
+    "N02": {
+      "level": "error"
+    },
+    "N03": {
+      "level": "error"
+    },
+    "N04": {
+      "level": "error"
+    },
+    "N05": {
+      "level": "error"
+    },
+    "N06": {
+      "level": "warning"
+    },
+    "N08": {
+      "level": "error"
+    },
+    "R01": {
+      "level": "error"
+    },
+    "R02": {
+      "level": "warning"
+    },
+    "M01": {
+      "level": "error",
+      "params": {
+        "allow": false
+      },
+      "_依据": "文档里不出现代码。"
+    },
+    "M02": {
+      "level": "error"
+    },
+    "M03": {
+      "level": "error",
+      "params": {
+        "match": "marker"
+      }
+    },
+    "M05": {
+      "level": "error"
+    },
+    "M06": {
+      "level": "error",
+      "_依据": "转 Word 时行内 HTML 会出错。"
+    },
+    "M07": {
+      "level": "error"
+    },
+    "M09": {
+      "level": "error",
+      "params": {
+        "forbid": [
+          "star_plus_bullets"
+        ]
+      },
+      "_依据": "列表用“- ”；“*”“+”开头的列表转 Word 时出错。"
+    },
+    "M13": {
+      "level": "error"
+    },
+    "V01": {
+      "level": "error",
+      "params": {
+        "include_headings": true
+      }
+    },
+    "V02": {
+      "level": "error",
+      "params": {
+        "patterns": [
+          "待后续(?:专项)?评审(?:进一步)?(?:明确|确定|细化)",
+          "待后续(?:进一步)?(?:明确|确定|补充|完善)",
+          "后续专项评审",
+          "评审接口细化",
+          "后续通过评审(?:进一步)?确定",
+          "随.{0,4}评审确定",
+          "适配后续评审",
+          "待定（?TBD）?",
+          "\\bTBD\\b",
+          "\\bTBS\\b",
+          "\\bTBR\\b"
+        ]
+      },
+      "_依据": "设计不留白。"
+    },
+    "V09": {
+      "level": "error"
+    },
+    "V10": {
+      "level": "error",
+      "params": {
+        "file_exts": [
+          "js",
+          "mjs",
+          "ts",
+          "vue",
+          "h",
+          "hpp",
+          "cpp",
+          "cc",
+          "py",
+          "yaml",
+          "yml",
+          "sh",
+          "sql",
+          "html",
+          "css",
+          "bin"
+        ]
+      },
+      "_依据": "不写接口路径、代码文件名和代码里的标识符。"
+    },
+    "I01": {
+      "params": {
+        "skip_prefixes": [
+          "XQ"
+        ]
+      },
+      "_依据": "XQ 开头的是需求编号，不算英文词。"
+    }
+  }
+}

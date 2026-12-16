@@ -1,0 +1,6 @@
+{
+  "_说明": "样稿用的项目配置：M11 改用测试用的假 Pandoc，不依赖本机装没装 Pandoc。",
+  "checks": {
+    "M11": {"params": {"command": "../../bin/pandoc_stub.py"}}
+  }
+}
