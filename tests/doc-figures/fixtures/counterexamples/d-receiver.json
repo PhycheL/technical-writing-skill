@@ -1,0 +1,17 @@
+{
+  "type": "deployment",
+  "nodes": [
+    {"id": "a", "text": "归档主机", "row": 2, "col": 2, "kind": "node", "stereotype": "device"},
+    {"id": "b", "text": "申请终端", "row": 1, "col": 1, "kind": "node", "stereotype": "device"},
+    {"id": "c", "text": "管理终端", "row": 2, "col": 1, "kind": "node", "stereotype": "device"},
+    {"id": "d", "text": "签发终端", "row": 3, "col": 1, "kind": "node", "stereotype": "device"},
+    {"id": "e", "text": "核对终端", "row": 4, "col": 1, "kind": "node", "stereotype": "device"}
+  ],
+  "groups": [],
+  "edges": [
+    {"from": "b", "to": "a", "label": "清单", "line": "dashed", "arrow": "end", "to_side": "left"},
+    {"from": "c", "to": "a", "label": "凭证", "line": "dashed", "arrow": "end", "to_side": "left"},
+    {"from": "d", "to": "a", "label": "票据", "line": "dashed", "arrow": "end", "to_side": "left"},
+    {"from": "e", "to": "a", "label": "单据", "line": "dashed", "arrow": "end", "to_side": "left"}
+  ]
+}

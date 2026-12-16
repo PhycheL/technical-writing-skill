@@ -27,6 +27,12 @@
  * 技能里有三个 UML 样例照规定改过内容（见 CHANGED_SAMPLE_MAP），不再与原样例相同，改查它们能生成、自检没有问题；
  * 新旧对比仍用原样例作输入。
  *
+ * 用例图、部署图是新图种，旧脚本画不了，不作对照（第十节）：两份重现旧样例的定义（fixtures/）、技能里的两个样例和
+ * fixtures/counterexamples/ 里该画出来的反例要能生成、自检没有问题，四张图的尺寸和压平后各种图元的个数是定下的数；
+ * 静态 SVG 里逐条线核对两端落在哪个形状的轮廓上、方向、虚实和两端的符号；该拦住的反例和定义写错的各种情形要报错、
+ * 不生成，报错的字段和说明是定下的；把画对的 HTML 改坏，自检要报得出。
+ * 第十一节是组件图的两个反例（也在 fixtures/counterexamples/）：挤在一起的箭头压平后各归各的线；线和标签不进无关的分组框。
+ *
  * 运行要求：Node、本机 Chrome；playwright-core 装在系统临时目录下的 figure-playwright，或用 FIGURE_PLAYWRIGHT_DIR 指明。
  * 旧脚本用各自的环境变量（FIGURE_*、LAYER_*、SHOT_*）找它；新脚本只在装在别处时才给 FIGURE_PLAYWRIGHT_DIR。
  * 退出码：全部通过为 0，有不通过的为 1，缺运行环境为 2。
@@ -332,6 +338,253 @@ function walk(dir) {
     if (entry.isDirectory()) return walk(full);
     return [full];
   });
+}
+
+/**
+ * 数静态 SVG 页面里的图元：椭圆、方框（其中虚线的）、折线（其中虚线的）、圆柱、文字。
+ * @param {string} page 静态 SVG 页面
+ * @returns {object} 各种图元的个数
+ */
+function svgCount(page) {
+  const svg = page.slice(page.indexOf('<svg'));
+  const tagsOf = (name) => svg.match(new RegExp(`<${name}\\s[^>]*>`, 'g')) || [];
+  const [rect_list, polyline_list] = [tagsOf('rect'), tagsOf('polyline')];
+  return {
+    ellipse: tagsOf('ellipse').length,
+    rect: rect_list.length,
+    rect_dashed: rect_list.filter((tag) => tag.includes('stroke-dasharray')).length,
+    polyline: polyline_list.length,
+    polyline_dashed: polyline_list.filter((tag) => tag.includes('stroke-dasharray')).length,
+    cylinder: (svg.match(/data-shape="cylinder"/g) || []).length,
+    text: tagsOf('text').length,
+  };
+}
+
+/**
+ * 读静态 SVG 页面里的图元：方框、椭圆、圆柱、折线（各点、虚实、两端的符号）、文字（各行的字、坐标、字号、粗细）。
+ * @param {string} page 静态 SVG 页面
+ * @returns {object} 各种图元
+ */
+function svgParts(page) {
+  const svg = page.slice(page.indexOf('<svg'));
+  const valueOf = (tag, name) => tag.match(new RegExp(`\\s${name}="([^"]*)"`))?.[1];
+  const numberOf = (tag, name) => Number(valueOf(tag, name));
+  const markerOf = (tag, name) => valueOf(tag, name)?.match(/#([\w-]+)/)?.[1] || 'none';
+  return {
+    rect_list: (svg.match(/<rect\s[^>]*>/g) || []).map((tag) => {
+      const [x, y] = [numberOf(tag, 'x'), numberOf(tag, 'y')];
+      return { x1: x, y1: y, x2: x + numberOf(tag, 'width'), y2: y + numberOf(tag, 'height'), filled: valueOf(tag, 'fill') !== 'none', dashed: tag.includes('stroke-dasharray') };
+    }),
+    ellipse_list: (svg.match(/<ellipse\s[^>]*>/g) || []).map((tag) => ({ cx: numberOf(tag, 'cx'), cy: numberOf(tag, 'cy'), rx: numberOf(tag, 'rx'), ry: numberOf(tag, 'ry') })),
+    cylinder_list: (svg.match(/<g data-shape="cylinder"[^>]*>/g) || []).map((tag) => {
+      const [x, y, w, h, cap] = ['data-x', 'data-y', 'data-w', 'data-h', 'data-cap-h'].map((name) => numberOf(tag, name));
+      return { x1: x, y1: y, x2: x + w, y2: y + h, cap };
+    }),
+    polyline_list: (svg.match(/<polyline\s[^>]*>/g) || []).map((tag) => ({
+      point_list: valueOf(tag, 'points').trim().split(/\s+/).map((pair) => pair.split(',').map(Number)),
+      dashed: tag.includes('stroke-dasharray'),
+      start: markerOf(tag, 'marker-start'),
+      end: markerOf(tag, 'marker-end'),
+    })),
+    text_list: (svg.match(/<text\s[^>]*>[\s\S]*?<\/text>/g) || []).map((tag) => {
+      const span_list = [...tag.matchAll(/<tspan(\s[^>]*)>([^<]*)<\/tspan>/g)].map(([, attr, text]) => ({
+        x: numberOf(attr, 'x'), y: numberOf(attr, 'y'), size: numberOf(attr, 'font-size'), bold: attr.includes('font-weight="bold"'), text,
+      }));
+      return { x: span_list[0]?.x, y: span_list[0]?.y, span_list, text: span_list.map((span) => span.text).join('') };
+    }),
+  };
+}
+
+/** 人形（与 grid-figures.mjs 一致）：宽 34、高 66，连线停在人形外侧 6 像素处，从下方来的线停在名字下面 */
+const ACTOR = { half_w: 17, height: 66, gap: 6 };
+
+/**
+ * 定义里每个节点在静态 SVG 里的形状：按节点的字（去掉前面的构造型）找到文字；用例取圈住它的椭圆，参与者取它正上方的人形，
+ * 数据存储取圈住它的圆柱，其余节点取圈住它的方框。
+ * @param {object} definition 定义
+ * @param {object} parts 静态 SVG 的图元
+ * @returns {Map<string, object>} 节点 id 到形状（kind 为 ellipse、actor、cylinder、box）
+ */
+function svgNodes(definition, parts) {
+  const map = new Map();
+  const areaOf = (box) => (box.x2 - box.x1) * (box.y2 - box.y1);
+  for (const node of definition.nodes) {
+    const kind = node.kind || (definition.type === 'usecase' ? 'usecase' : 'component');
+    const text = node.text.replace(/\n/g, '');
+    const label = parts.text_list.find((item) => item.text.replace(/^«[^»]*»/, '') === text);
+    if (!label) continue;
+    const [x, y] = [label.x, label.y];
+    const within = (box) => x > box.x1 && x < box.x2 && y > box.y1 && y < box.y2;
+    if (kind === 'actor') {
+      const head = parts.ellipse_list.filter((item) => item.rx === item.ry && Math.abs(item.cx - x) < 1 && item.cy < y).sort((a, b) => b.cy - a.cy)[0];
+      if (head) map.set(node.id, { kind: 'actor', cx: head.cx, top: head.cy - head.ry, bottom: label.span_list.at(-1).y });
+    } else if (kind === 'usecase') {
+      const ellipse = parts.ellipse_list.filter((item) => ((x - item.cx) / item.rx) ** 2 + ((y - item.cy) / item.ry) ** 2 < 1).sort((a, b) => a.rx * a.ry - b.rx * b.ry)[0];
+      if (ellipse) map.set(node.id, { kind: 'ellipse', ...ellipse });
+    } else if (kind === 'database') {
+      const cylinder = parts.cylinder_list.filter(within).sort((a, b) => areaOf(a) - areaOf(b))[0];
+      if (cylinder) map.set(node.id, { kind: 'cylinder', ...cylinder });
+    } else {
+      const box = parts.rect_list.filter((item) => item.filled && within(item)).sort((a, b) => areaOf(a) - areaOf(b))[0];
+      if (box) map.set(node.id, { kind: 'box', ...box });
+    }
+  }
+  return map;
+}
+
+/**
+ * 沿进线方向，线端离形状的轮廓还差多远：正数是没碰到，负数是穿进去；偏到形状以外（沿线碰不到它）时为 null。
+ * 参与者一端停在人形外侧 6 像素的边上，从下方来的停在名字下面。
+ * @param {object} shape 形状（svgNodes 的一项）
+ * @param {number[]} point 线端
+ * @param {number[]} before 线端前面的那个折点
+ * @returns {number|null} 像素
+ */
+function contourGap(shape, point, before) {
+  const horizontal = Math.abs(point[0] - before[0]) >= Math.abs(point[1] - before[1]);
+  const sign = horizontal ? Math.sign(point[0] - before[0]) : Math.sign(point[1] - before[1]);
+  const [along, across] = horizontal ? point : [point[1], point[0]];
+  let low;
+  let high;
+  if (shape.kind === 'ellipse') {
+    const [center, half, center_across, half_across] = horizontal ? [shape.cx, shape.rx, shape.cy, shape.ry] : [shape.cy, shape.ry, shape.cx, shape.rx];
+    const ratio = (across - center_across) / half_across;
+    if (Math.abs(ratio) >= 1) return null;
+    const reach = half * Math.sqrt(1 - ratio * ratio);
+    [low, high] = [center - reach, center + reach];
+  } else if (shape.kind === 'actor') {
+    if (horizontal) {
+      if (across < shape.top || across > shape.top + ACTOR.height) return null;
+      [low, high] = [shape.cx - ACTOR.half_w - ACTOR.gap, shape.cx + ACTOR.half_w + ACTOR.gap];
+    } else {
+      if (Math.abs(across - shape.cx) > ACTOR.half_w) return null;
+      if (sign < 0) {
+        // 从下方来：停在名字最后一行的基线往下 8 像素以内
+        if (along > shape.bottom + 8) return along - shape.bottom - 8;
+        return along < shape.bottom - 1 ? along - shape.bottom + 1 : 0;
+      }
+      [low, high] = [shape.top - ACTOR.gap, shape.top + ACTOR.height];
+    }
+  } else if (shape.kind === 'cylinder') {
+    const radius = shape.cap / 2;
+    if (horizontal) {
+      if (across < shape.y1 + radius || across > shape.y2 - radius) return null;
+      [low, high] = [shape.x1, shape.x2];
+    } else {
+      const ratio = (across - (shape.x1 + shape.x2) / 2) / ((shape.x2 - shape.x1) / 2);
+      if (Math.abs(ratio) >= 1) return null;
+      const bulge = radius * Math.sqrt(1 - ratio * ratio);
+      [low, high] = [shape.y1 + radius - bulge, shape.y2 - radius + bulge];
+    }
+  } else {
+    const [from, to] = horizontal ? [shape.y1, shape.y2] : [shape.x1, shape.x2];
+    if (across < from || across > to) return null;
+    [low, high] = horizontal ? [shape.x1, shape.x2] : [shape.y1, shape.y2];
+  }
+  return sign > 0 ? low - along : along - high;
+}
+
+/**
+ * 定义里一条线该是虚线还是实线、两端是什么符号（静态 SVG 的 marker 名，没有为 none），照 usecase.md、deployment.md 与 component.md。
+ * @param {object} definition 定义
+ * @param {object} edge 连线
+ * @returns {{ dashed: boolean, start: string, end: string }} 线型与两端
+ */
+function expectedEnds(definition, edge) {
+  if (definition.type === 'usecase') {
+    const rel = edge.rel || 'association';
+    const end = { association: 'none', include: 'open-arrow', extend: 'open-arrow', generalization: 'hollow-triangle' }[rel];
+    return { dashed: rel === 'include' || rel === 'extend', start: 'none', end };
+  }
+  const dashed = edge.line === 'dashed';
+  const head = dashed ? 'open-arrow' : 'filled-triangle';
+  const arrow = edge.arrow || (definition.type === 'deployment' ? 'none' : 'end');
+  return { dashed, start: ['start', 'both'].includes(arrow) ? head : 'none', end: ['end', 'both'].includes(arrow) ? head : 'none' };
+}
+
+/**
+ * 逐条核对静态 SVG 里的线：两端各落在哪个形状的轮廓上（差 1.5 像素以内）、方向、虚实、两端的符号，都与定义对照。
+ * oriented 为 true 时（用例图、部署图）线要从 from 画到 to；为 false 时（组件图）方向不论，符号要在定义说的那一端。
+ * 人形的几笔不算线；多出来的线（如没认成箭头的散笔）也报。
+ * @param {object} definition 定义
+ * @param {string} page 静态 SVG 页面
+ * @param {boolean} oriented 线是否按 from → to 画
+ * @returns {{ problem_list: string[], count: number }} 对不上的地方与核对过的线数
+ */
+function edgeProblems(definition, page, oriented) {
+  const parts = svgParts(page);
+  const node_map = svgNodes(definition, parts);
+  const problem_list = definition.nodes.filter((node) => !node_map.has(node.id)).map((node) => `找不到节点“${node.id}”的形状`);
+  const actor_list = [...node_map.values()].filter((shape) => shape.kind === 'actor');
+  const inFigure = ([x, y]) => actor_list.some((shape) => Math.abs(x - shape.cx) <= ACTOR.half_w + 0.5 && y >= shape.top - 0.5 && y <= shape.top + ACTOR.height + 0.5);
+  const touch = (point, before) => {
+    let best = null;
+    for (const [id, shape] of node_map) {
+      const gap = contourGap(shape, point, before);
+      if (gap !== null && (!best || Math.abs(gap) < Math.abs(best.gap))) best = { id, gap };
+    }
+    return best;
+  };
+  const found_list = parts.polyline_list
+    .filter((line) => !line.point_list.every(inFigure))
+    .map((line) => ({ line, start: touch(line.point_list[0], line.point_list[1]), end: touch(line.point_list.at(-1), line.point_list.at(-2)) }));
+  const used = new Set();
+  let count = 0;
+  definition.edges.forEach((edge, index) => {
+    const name = `edges[${index}]（${edge.from} → ${edge.to}）`;
+    const expect = expectedEnds(definition, edge);
+    const free = found_list.filter((item) => !used.has(item));
+    let match = free.find((item) => item.start?.id === edge.from && item.end?.id === edge.to);
+    let flipped = false;
+    if (!match) {
+      match = free.find((item) => item.start?.id === edge.to && item.end?.id === edge.from);
+      flipped = Boolean(match);
+    }
+    if (!match) {
+      problem_list.push(`${name}：找不到两端分别落在这两个节点上的线`);
+      return;
+    }
+    used.add(match);
+    count += 1;
+    if (flipped && oriented) problem_list.push(`${name}：线是从 ${edge.to} 画到 ${edge.from} 的，方向反了`);
+    const [start, end] = flipped ? [match.end, match.start] : [match.start, match.end];
+    const [start_marker, end_marker] = flipped ? [match.line.end, match.line.start] : [match.line.start, match.line.end];
+    for (const [what, gap] of [['起点', start.gap], ['终点', end.gap]]) {
+      if (gap > 1.5) problem_list.push(`${name}：${what}离轮廓还有 ${gap.toFixed(1)} 像素`);
+      if (gap < -1.5) problem_list.push(`${name}：${what}穿进形状 ${(-gap).toFixed(1)} 像素`);
+    }
+    if (match.line.dashed !== expect.dashed) problem_list.push(`${name}：应为${expect.dashed ? '虚线' : '实线'}`);
+    if (start_marker !== expect.start || end_marker !== expect.end) problem_list.push(`${name}：两端的符号是 ${start_marker}、${end_marker}，应为 ${expect.start}、${expect.end}`);
+  });
+  const extra_list = found_list.filter((item) => !used.has(item));
+  if (extra_list.length) problem_list.push(`多出 ${extra_list.length} 条线：${extra_list.map((item) => item.line.point_list.map((point) => point.join(',')).join(' ')).join('；')}`);
+  return { problem_list, count };
+}
+
+/**
+ * 静态 SVG 里一条折线有没有哪一段进了方框的内部（框线本身不算）。
+ * @param {number[][]} point_list 折线的点
+ * @param {object} box 方框
+ * @returns {boolean} 是否进了
+ */
+function polylineEnters(point_list, box) {
+  const [x1, y1, x2, y2] = [box.x1 + 1.5, box.y1 + 1.5, box.x2 - 1.5, box.y2 - 1.5];
+  return point_list.slice(1).some(([bx, by], index) => {
+    const [ax, ay] = point_list[index];
+    return Math.max(ax, bx) > x1 && Math.min(ax, bx) < x2 && Math.max(ay, by) > y1 && Math.min(ay, by) < y2;
+  });
+}
+
+/**
+ * 静态 SVG 里一段文字大致占的矩形：字号乘字数（英文字母算半个）作宽，基线往上一个字号、往下 4 像素作高。
+ * @param {object} text 文字（svgParts 的一项）
+ * @param {string} anchor 对齐：middle 或 start
+ * @returns {object} 矩形
+ */
+function textBox(text, anchor = 'middle') {
+  const width = Math.max(...text.span_list.map((span) => [...span.text].reduce((sum, char) => sum + (/[\x20-\x7e]/.test(char) ? 0.55 : 1), 0) * span.size));
+  const x1 = anchor === 'middle' ? text.x - width / 2 : text.x;
+  return { x1, y1: text.span_list[0].y - text.span_list[0].size, x2: x1 + width, y2: text.span_list.at(-1).y + 4 };
 }
 
 // ---------- 一、UML 五种图：生成、截图自检、压平 ----------
@@ -845,6 +1098,258 @@ console.log('\n九、规定文件里的定义例子');
     const composition_run = run(path.join(NEW, 'gen-composition.mjs'), [json_path, path.join(out_dir, name.replace(/\.json$/, '.html'))], NEW_ENV);
     check(`组成图定义例子 ${name} 能生成、自检没有告警`, composition_run.status === 0, lastLine(composition_run));
   }
+}
+
+// ---------- 十、用例图与部署图：没有旧脚本可对照，查固定的结果 ----------
+
+console.log('\n十、用例图与部署图');
+const COUNTER = path.join(FIXTURES, 'counterexamples');
+{
+  // 两份重现旧样例的定义与技能里的两个样例：生成的尺寸，压平后各种图元的个数（人形是头部椭圆加三条折线）
+  const figure_list = [
+    { name: 'usecase-old-sample', file: path.join(FIXTURES, 'usecase-old-sample.json'), size: '871×966', count: { ellipse: 13, rect: 1, rect_dashed: 0, polyline: 25, polyline_dashed: 4, cylinder: 0, text: 18 } },
+    { name: 'usecase-form-version', file: path.join(ASSETS, 'usecase-form-version.json'), size: '715×670', count: { ellipse: 11, rect: 1, rect_dashed: 0, polyline: 22, polyline_dashed: 2, cylinder: 0, text: 14 } },
+    { name: 'deployment-old-sample', file: path.join(FIXTURES, 'deployment-old-sample.json'), size: '604×704', count: { ellipse: 0, rect: 13, rect_dashed: 0, polyline: 9, polyline_dashed: 1, cylinder: 2, text: 21 } },
+    { name: 'deployment-form-version', file: path.join(ASSETS, 'deployment-form-version.json'), size: '677×372', count: { ellipse: 0, rect: 9, rect_dashed: 1, polyline: 4, polyline_dashed: 2, cylinder: 1, text: 14 } },
+  ];
+  // 审计报告里改对以后该画出来的反例，及另加的几张：参与者在用例正上方、参与者之间的泛化、圆柱带说明
+  const drawn_list = ['u-fan-4', 'd-receiver', 'd-through-5', 'u-top-auto', 'u-actor-gen', 'd-full'];
+  const in_dir = path.join(IN_ROOT, 'new-kinds');
+  const [out_dir, svg_dir] = [path.join(NEW_ROOT, 'new-kinds'), path.join(NEW_ROOT, 'new-kinds-svg')];
+  fs.mkdirSync(in_dir, { recursive: true });
+  for (const item of figure_list) fs.copyFileSync(item.file, path.join(in_dir, `${item.name}.json`));
+  for (const name of drawn_list) fs.copyFileSync(path.join(COUNTER, `${name}.json`), path.join(in_dir, `${name}.json`));
+  const definition_map = new Map(fs.readdirSync(in_dir).map((file) => [file.replace(/\.json$/, ''), JSON.parse(fs.readFileSync(path.join(in_dir, file), 'utf8'))]));
+  const gen = run(path.join(NEW, 'gen-figure.mjs'), [in_dir, out_dir], NEW_ENV);
+  // 旧部署图的设备名里有 Linux、x86_64，连线上有 DDS，照规定用 --allow 追加
+  const render = run(path.join(NEW, 'render-figures.mjs'), [out_dir, '--allow', 'Linux,x86_64,DDS'], NEW_ENV);
+  const flat = run(path.join(NEW, 'export-html-to-svg.mjs'), [out_dir, svg_dir], NEW_ENV);
+  const total = definition_map.size;
+  check(`${total} 张图都生成了，没有“需留意”`, gen.status === 0 && !gen.stdout.includes('需留意'), lastLine(gen));
+  check(`${total} 张图自检没有问题（线端落在轮廓上、箭头不互相压住、线和标签不进无关的框）`, render.status === 0, lastLine(render));
+  check(`${total} 张图都压平了`, flat.status === 0, lastLine(flat));
+  const pageOf = (name) => (fs.existsSync(path.join(svg_dir, `${name}.html`)) ? fs.readFileSync(path.join(svg_dir, `${name}.html`), 'utf8') : '');
+  for (const item of figure_list) {
+    const size = gen.stdout.match(new RegExp(`^${item.name}：\\w+，(\\d+×\\d+)`, 'm'))?.[1];
+    check(`${item.name} 生成的尺寸是 ${item.size}`, size === item.size, size || '没有生成');
+    const count = pageOf(item.name) ? svgCount(pageOf(item.name)) : null;
+    const note = count ? Object.entries(count).map(([key, value]) => `${key} ${value}${value === item.count[key] ? '' : `（应为 ${item.count[key]}）`}`).join('，') : '没有压平';
+    check(`${item.name} 压平后的图元个数`, Boolean(count) && JSON.stringify(count) === JSON.stringify(item.count), note);
+  }
+
+  // 逐条线核对静态 SVG：两端落在所连形状的轮廓上，从 from 画到 to，虚实与两端的符号照定义
+  for (const [name, definition] of definition_map) {
+    const page = pageOf(name);
+    const { problem_list, count } = page ? edgeProblems(definition, page, true) : { problem_list: ['没有压平'], count: 0 };
+    check(`${name} 逐条线：两端的形状、方向、虚实、符号与定义一致`, !problem_list.length && count === definition.edges.length, problem_list.join('；') || `${count} 条`);
+  }
+
+  // 同一侧的箭头按箭头的宽度隔开：四条开口箭头进归档主机的左边，相邻两条至少隔 11 像素
+  {
+    const tip_list = svgParts(pageOf('d-receiver')).polyline_list.filter((line) => line.end === 'open-arrow').map((line) => line.point_list.at(-1));
+    const y_list = tip_list.map((point) => point[1]).sort((a, b) => a - b);
+    const gap_list = y_list.slice(1).map((y, index) => y - y_list[index]);
+    check('d-receiver：四个开口箭头都在归档主机的左边，相邻两个至少隔 11 像素', tip_list.length === 4 && new Set(tip_list.map((point) => point[0])).size === 1 && Math.min(...gap_list) >= 11, `间距 ${gap_list.join('、')}`);
+  }
+
+  // 部署图的线不进无关的框：入口主机到出口主机的线和它的标签都在监控服务器的框外
+  {
+    const parts = svgParts(pageOf('d-through-5'));
+    const title = parts.text_list.find((text) => text.text === '«device»监控服务器');
+    const frame = title && parts.rect_list.find((rect) => !rect.filled && title.x > rect.x1 && title.x < rect.x2 && title.y > rect.y1 && title.y < rect.y1 + 40);
+    const line = parts.polyline_list.find((item) => item.end === 'filled-triangle' && item.point_list[0][0] < (frame?.x1 ?? 0));
+    const label = parts.text_list.find((text) => text.text === '请求');
+    const label_box = label && textBox(label);
+    const label_out = Boolean(label_box && frame) && (label_box.x2 <= frame.x1 || label_box.x1 >= frame.x2 || label_box.y2 <= frame.y1 || label_box.y1 >= frame.y2);
+    check('d-through-5：“请求”线绕开监控服务器的框，标签也在框外', Boolean(frame && line) && !polylineEnters(line.point_list, frame) && label_out, frame && line ? line.point_list.map((point) => point.join(',')).join(' ') : '找不到框或线');
+  }
+
+  // 参与者之间的泛化绕开系统边界
+  {
+    const parts = svgParts(pageOf('u-actor-gen'));
+    const boundary = parts.rect_list.find((rect) => !rect.filled);
+    const line = parts.polyline_list.find((item) => item.end === 'hollow-triangle');
+    check('u-actor-gen：两个参与者之间的泛化不进系统边界', Boolean(boundary && line) && !polylineEnters(line.point_list, boundary), line ? line.point_list.map((point) => point.join(',')).join(' ') : '找不到泛化线');
+  }
+
+  // 系统边界的名称在框内上方居中，没有线从名称上穿过
+  for (const [name, definition] of definition_map) {
+    if (definition.type !== 'usecase') continue;
+    const parts = svgParts(pageOf(name));
+    const boundary = parts.rect_list.find((rect) => !rect.filled);
+    const title = parts.text_list.find((text) => text.text === definition.boundary);
+    const box = title && textBox(title);
+    const crossed = box ? parts.polyline_list.filter((line) => polylineEnters(line.point_list, { x1: box.x1 - 1.5, y1: box.y1 - 1.5, x2: box.x2 + 1.5, y2: box.y2 + 1.5 })) : [];
+    const centered = Boolean(boundary && title) && Math.abs(title.x - (boundary.x1 + boundary.x2) / 2) <= 0.5 && title.y > boundary.y1 && title.y < boundary.y1 + 30;
+    check(`${name}：系统边界的名称在框内上方居中，没有线从名称上穿过`, centered && !crossed.length, title ? `名称 x ${title.x}，框 ${boundary?.x1}～${boundary?.x2}${crossed.length ? `，穿过的线 ${crossed.length} 条` : ''}` : '找不到名称');
+  }
+
+  // 部署图的圆柱：第二行起的说明比名称小一号（HTML 与静态 SVG）
+  {
+    const html = fs.readFileSync(path.join(out_dir, 'd-full.html'), 'utf8');
+    const cylinder = html.match(/<div class="node cyl" data-id="db"[^>]*>([\s\S]*?)<\/div><div class="cap"/)?.[1] || '';
+    const class_list = [...cylinder.matchAll(/class="tl ([^"]+)">([^<]*)</g)].map(([, name, text]) => `${text}：${name}`);
+    const span_list = svgParts(pageOf('d-full')).text_list.find((text) => text.text === '借阅记录历史数据')?.span_list || [];
+    const ok = class_list.join('；') === '借阅记录：t15 b；历史数据：t14' && span_list.map((span) => `${span.size}${span.bold ? 'b' : ''}`).join() === '15b,14';
+    check('d-full：圆柱的名称 15 号粗体，说明 14 号常规字', ok, `HTML ${class_list.join('；')}，静态 SVG ${span_list.map((span) => `${span.text} ${span.size}`).join('；')}`);
+  }
+
+  // 该拦住的：审计报告的反例与参与者构造型拼错，报错的字段和说明
+  const blocked_list = [
+    { name: 'include-four', expect: ['“common”的左边（left）接了 4 条线：edges[1]（a0 → common）、edges[2]（a1 → common）、edges[3]（a2 → common）、edges[4]（a3 → common）', '带箭头的线相邻两条至少要隔 11 像素，这一侧排不下：把其中几条的 to_side 改成 "top" 或 "bottom"'] },
+    { name: 'generalize-five', expect: ['“common”的左边（left）接了 5 条线：edges[1]（a0 → common）、edges[2]（a1 → common）、edges[3]（a2 → common）、edges[4]（a3 → common）、edges[5]（a4 → common）', '至少要隔 16 像素，这一侧排不下：把其中几条的 to_side 改成 "top" 或 "bottom"'] },
+    { name: 'u-top-normal', expect: ['edges[0]（a → b）的 from_side 为 right、to_side 为 top，只能从上边穿过系统边界“借阅系统”的名称：名称固定居中，改用别的侧'] },
+    { name: 'd-group-in-env', expect: ['错误：groups[1].members：“env”（groups[1].stereotype 为 execution environment）里放了运行节点“srv”（groups[0].stereotype 为 device）：两个运行节点相套时只能是设备（device）里放执行环境（execution environment）'] },
+    { name: 'd-host-in-env', expect: ['错误：groups[0].members：“vm”（groups[0].stereotype 为 execution environment）里放了运行节点“srv”（nodes[0].stereotype 为 device）'] },
+    { name: 'd-cycle', expect: ['错误：groups[0].members：分组互相包含，成了环：“env”包含“srv”，“srv”包含“env”'] },
+    { name: 'actor-stereo', expect: ['错误：nodes[0].stereotype：取值 "sysetm" 不对（可选：system、device）'] },
+  ];
+  for (const item of blocked_list) {
+    const case_out = path.join(NEW_ROOT, 'counterexamples', item.name);
+    const result = run(path.join(NEW, 'gen-figure.mjs'), [path.join(COUNTER, `${item.name}.json`), case_out], NEW_ENV);
+    const output = `${result.stdout}\n${result.stderr}`;
+    const missing = item.expect.filter((text) => !output.includes(text));
+    const line = output.split('\n').find((text) => text.includes('错误：') || text.includes('排版失败'))?.trim() || lastLine(result);
+    check(`${item.name}：报错，不生成`, result.status === 1 && !fs.existsSync(path.join(case_out, `${item.name}.html`)) && !missing.length, missing.length ? `少了：${missing.join('；')}` : line);
+  }
+
+  // 两个框互为成员：报出环，不卡住，目录里别的定义照常生成
+  {
+    const cycle_dir = path.join(IN_ROOT, 'cycle');
+    const cycle_out = path.join(NEW_ROOT, 'cycle');
+    fs.mkdirSync(cycle_dir, { recursive: true });
+    for (const name of ['d-cycle', 'd-full']) fs.copyFileSync(path.join(COUNTER, `${name}.json`), path.join(cycle_dir, `${name}.json`));
+    const started = Date.now();
+    const result = spawnSync(process.execPath, [path.join(NEW, 'gen-figure.mjs'), cycle_dir, cycle_out], { cwd: CWD, env: NEW_ENV, encoding: 'utf8', timeout: 20000 });
+    const seconds = (Date.now() - started) / 1000;
+    const made = (name) => fs.existsSync(path.join(cycle_out, `${name}.html`));
+    check('d-cycle 与别的定义放在一个目录：报出环、不卡住，别的定义照常生成', result.status === 1 && !made('d-cycle') && made('d-full') && seconds < 10 && (result.stdout || '').includes('成了环'), `退出码 ${result.status}，${seconds.toFixed(1)} 秒`);
+  }
+
+  // 自检要报的：把画对的 HTML 改坏，逐项报得出
+  {
+    const bad_dir = path.join(NEW_ROOT, 'self-check-bad');
+    fs.mkdirSync(bad_dir, { recursive: true });
+    const htmlOf = (name) => fs.readFileSync(path.join(out_dir, `${name}.html`), 'utf8');
+    // 找不到要改的地方时返回空串，这一项记为不通过
+    const replaceOnce = (text, from, to) => (text.includes(from) ? text.replace(from, to) : '');
+    // u-fan-4 的第一条线是一段横线：从人形右侧停线处画到用例椭圆的左边
+    const fan = htmlOf('u-fan-4');
+    const first = fan.match(/<div class="ln" data-edge="e0" data-from="u"[^>]*style="left:([\d.]+)px;top:([\d.]+)px;width:([\d.]+)px;height:1px">/);
+    const [left, width] = first ? [Number(first[1]), Number(first[3])] : [0, 0];
+    const widthStyle = (x, w) => `style="left:${x}px;top:${first?.[2]}px;width:${w}px;height:1px"`;
+    const receiver = htmlOf('d-receiver');
+    const raised = receiver.replace(/(data-edge="e1"[^>]*|data-head-of="e1:end"[^>]*)top:135\.5px/g, '$1top:128.5px');
+    const bad_list = [
+      { name: 'short', title: '线端没碰到用例的椭圆', expect: '连线没碰到节点：u → a0 的终点离', html: first ? replaceOnce(fan, widthStyle(left, width), widthStyle(left, Number((width - 4).toFixed(2)))) : '' },
+      { name: 'into', title: '线端穿进用例的椭圆', expect: '连线穿进节点：u → a0 的终点进了', html: first ? replaceOnce(fan, widthStyle(left, width), widthStyle(left, Number((width + 6).toFixed(2)))) : '' },
+      { name: 'actor', title: '线端越过人形外侧的留白', expect: '连线穿进节点：u → a0 的起点进了', html: first ? replaceOnce(fan, widthStyle(left, width), widthStyle(left - 4, Number((width + 4).toFixed(2)))) : '' },
+      // d-receiver 第二条线连同箭头上移 7 像素，与第一条的箭头叠在一起
+      { name: 'heads', title: '不同线的箭头互相压住', expect: '箭头互相压住：b → a 与 c → a', html: raised === receiver ? '' : raised },
+      // d-through-5：“请求”线下边那一段挪进监控服务器的框；标签挪进框里
+      { name: 'frame-line', title: '线进了无关的框', expect: '连线进了无关的框：n1 → n3 进了框“«device»监控服务器”', html: replaceOnce(htmlOf('d-through-5'), 'style="left:69.5px;top:487.5px;width:321px', 'style="left:69.5px;top:300.5px;width:321px') },
+      { name: 'frame-label', title: '标签进了无关的框', expect: '（n1 → n3）进了框“«device»监控服务器”', html: replaceOnce(htmlOf('d-through-5'), 'data-label-of="e0" style="left:119px;top:466px', 'data-label-of="e0" style="left:180px;top:300px') },
+    ];
+    for (const item of bad_list) if (item.html) fs.writeFileSync(path.join(bad_dir, `bad-${item.name}.html`), item.html);
+    const bad_render = run(path.join(NEW, 'render-figures.mjs'), [bad_dir], NEW_ENV);
+    const problemsOf = (name) => {
+      const block = bad_render.stdout.split(/\n(?=\S)/).find((text) => text.startsWith(`bad-${name}.html：`)) || '';
+      return block.split('\n').filter((line) => line.includes('问题：')).map((line) => line.replace(/^\s*问题：/, ''));
+    };
+    for (const item of bad_list) {
+      const problem_list = problemsOf(item.name);
+      const hit = problem_list.find((text) => text.includes(item.expect));
+      check(`自检报得出：${item.title}`, Boolean(item.html) && bad_render.status === 1 && Boolean(hit), item.html ? hit || problem_list.join('；') || '没报' : 'HTML 里找不到要改的地方');
+    }
+  }
+
+  // 定义检查：从两个样例各改出一处错，都要报错、不生成；用例名过长只报“需留意”
+  const [usecase, deployment] = ['usecase-form-version', 'deployment-form-version'].map((name) => fs.readFileSync(path.join(ASSETS, `${name}.json`), 'utf8'));
+  const nodeOf = (definition, id) => definition.nodes.find((node) => node.id === id);
+  const groupOf = (definition, id) => definition.groups.find((group) => group.id === id);
+  const nest_text = '两个运行节点相套时只能是设备（device）里放执行环境（execution environment）';
+  const case_list = [
+    { name: 'usecase-13', base: usecase, expect: '用例 13 个，超过 12 个', change: (d) => [1, 2, 3, 4, 5, 6].forEach((n) => d.nodes.push({ id: `more_${n}`, text: `用例${n}`, row: 5 + n, col: 2 })) },
+    { name: 'usecase-no-boundary', base: usecase, expect: '缺少“boundary”', change: (d) => delete d.boundary },
+    { name: 'usecase-actor-inside', base: usecase, expect: '“fill_sys”在系统边界的范围里', change: (d) => (nodeOf(d, 'fill_sys').col = 3) },
+    { name: 'usecase-association', base: usecase, expect: '这里两端都是用例', change: (d) => d.edges.push({ from: 'uc_create', to: 'uc_edit' }) },
+    { name: 'usecase-include-actor', base: usecase, expect: 'include 只用在用例之间', change: (d) => d.edges.push({ from: 'designer', to: 'uc_check', rel: 'include' }) },
+    { name: 'usecase-generalization', base: usecase, expect: '泛化只用在参与者之间或用例之间', change: (d) => d.edges.push({ from: 'uc_query', to: 'user', rel: 'generalization' }) },
+    { name: 'usecase-label', base: usecase, expect: '没有“label”这个字段', change: (d) => (d.edges[0].label = '使用') },
+    { name: 'deployment-edge-frame', base: deployment, expect: '“app_host”是框', change: (d) => d.edges.push({ from: 'page', to: 'app_host' }) },
+    { name: 'deployment-outside', base: deployment, expect: '“log”不在运行节点里', change: (d) => d.nodes.push({ id: 'log', text: '日志服务', row: 3, col: 1 }) },
+    { name: 'deployment-env-in-env', base: deployment, expect: `groups[1].members：“browser”（groups[1].stereotype 为 execution environment）里放了运行节点“plugin”（groups[5].stereotype 为 execution environment）：${nest_text}`, change: (d) => {
+      d.groups.push({ id: 'plugin', stereotype: 'execution environment', title: '插件环境', members: ['page'] });
+      groupOf(d, 'browser').members = ['plugin'];
+    } },
+    { name: 'deployment-node-in-env', base: deployment, expect: `groups[1].members：“browser”（groups[1].stereotype 为 execution environment）里放了运行节点“tool”（nodes[5].stereotype 为 execution environment）：${nest_text}`, change: (d) => {
+      d.nodes.push({ id: 'tool', kind: 'node', stereotype: 'execution environment', text: '插件', row: 2, col: 1 });
+      groupOf(d, 'browser').members.push('tool');
+    } },
+    { name: 'deployment-device-in-device', base: deployment, expect: `groups[0].members：“pc”（groups[0].stereotype 为 device）里放了运行节点“card”（nodes[5].stereotype 为 device）：${nest_text}`, change: (d) => {
+      d.nodes.push({ id: 'card', kind: 'node', stereotype: 'device', text: '加密卡', row: 2, col: 1 });
+      groupOf(d, 'pc').members.push('card');
+    } },
+    { name: 'deployment-external-inner', base: deployment, expect: '外部边界放在最外层', change: (d) => d.groups.push({ id: 'room', stereotype: 'device', title: '机房', members: ['fill_sys'] }) },
+    { name: 'deployment-external-stereotype', base: deployment, expect: '外部边界不写构造型', change: (d) => (groupOf(d, 'fill_sys').stereotype = 'device') },
+    { name: 'deployment-component-in-external', base: deployment, expect: '“fill_svc”直接放在外部边界里', change: (d) => {
+      d.nodes.push({ id: 'fill_svc', text: '填报服务', row: 3, col: 3 });
+      groupOf(d, 'fill_sys').members.push('fill_svc');
+    } },
+    { name: 'deployment-stereotype', base: deployment, expect: '取值 "server" 不对（可选：device、execution environment）', change: (d) => (groupOf(d, 'pc').stereotype = 'server') },
+    { name: 'deployment-node-stereotype', base: deployment, expect: '缺少“stereotype”（可选：device、execution environment）', change: (d) => delete nodeOf(d, 'fill_host').stereotype },
+    { name: 'deployment-env-node-in-device', base: deployment, allowed: true, change: (d) => {
+      d.nodes.push({ id: 'vm', kind: 'node', stereotype: 'execution environment', text: '虚拟机', row: 2, col: 1 });
+      groupOf(d, 'pc').members.push('vm');
+    } },
+    { name: 'usecase-long-name', base: usecase, warn: true, expect: '“新建一张空白的表单模板”超过 9 个字', change: (d) => (nodeOf(d, 'uc_create').text = '新建一张空白的表单模板') },
+  ];
+  const case_dir = path.join(IN_ROOT, 'new-kind-cases');
+  fs.mkdirSync(case_dir, { recursive: true });
+  for (const item of case_list) {
+    const definition = JSON.parse(item.base);
+    item.change(definition);
+    const file = path.join(case_dir, `${item.name}.json`);
+    fs.writeFileSync(file, JSON.stringify(definition, null, 2));
+    const case_out = path.join(NEW_ROOT, 'new-kind-cases', item.name);
+    const result = run(path.join(NEW, 'gen-figure.mjs'), [file, case_out], NEW_ENV);
+    const output = `${result.stdout}\n${result.stderr}`;
+    const html_made = fs.existsSync(path.join(case_out, `${item.name}.html`));
+    const line = (item.expect && output.split('\n').find((text) => text.includes(item.expect))?.trim()) || lastLine(result);
+    if (item.allowed) check(`${item.name}：设备里放执行环境的 node，照常生成`, result.status === 0 && html_made, line);
+    else if (item.warn) check(`${item.name}：报“需留意”，照常生成`, result.status === 0 && html_made && output.includes(item.expect), line);
+    else check(`${item.name}：报错，不生成`, result.status === 1 && !html_made && output.includes(item.expect), line);
+  }
+}
+
+// ---------- 十一、组件图的两个反例：挤在一起的箭头、线穿过无关的分组框 ----------
+
+console.log('\n十一、组件图的两个反例');
+{
+  const in_dir = path.join(IN_ROOT, 'component-cases');
+  const [out_dir, svg_dir] = [path.join(NEW_ROOT, 'component-cases'), path.join(NEW_ROOT, 'component-cases-svg')];
+  fs.mkdirSync(in_dir, { recursive: true });
+  for (const name of ['component-four-dashed', 'component-wall']) fs.copyFileSync(path.join(COUNTER, `${name}.json`), path.join(in_dir, `${name}.json`));
+  const gen = run(path.join(NEW, 'gen-figure.mjs'), [in_dir, out_dir], NEW_ENV);
+  const flat = run(path.join(NEW, 'export-html-to-svg.mjs'), [out_dir, svg_dir], NEW_ENV);
+  check('两张组件图都生成、压平了', gen.status === 0 && flat.status === 0, lastLine(flat));
+  const pageOf = (name) => (fs.existsSync(path.join(svg_dir, `${name}.html`)) ? fs.readFileSync(path.join(svg_dir, `${name}.html`), 'utf8') : '');
+
+  // 四条带开口箭头的虚线进同一个框的同一侧，箭头相距不到一个箭头宽：压平按每个箭头自己的几笔认，不按远近凑
+  const definition = JSON.parse(fs.readFileSync(path.join(in_dir, 'component-four-dashed.json'), 'utf8'));
+  const { problem_list, count } = edgeProblems(definition, pageOf('component-four-dashed'), false);
+  const polyline_count = svgParts(pageOf('component-four-dashed')).polyline_list.length;
+  check('component-four-dashed 逐条线：四条虚线各在“归档服务”一端有一个开口箭头，没有散笔', !problem_list.length && count === 4 && polyline_count === 4, problem_list.join('；') || `${count} 条线，折线 ${polyline_count} 条`);
+
+  // 组件图的分组框：线和标签不进与两端都无关的框
+  const parts = svgParts(pageOf('component-wall'));
+  const title = parts.text_list.find((text) => text.text === '审批分系统');
+  const frame = title && parts.rect_list.find((rect) => !rect.filled && title.x > rect.x1 && title.x < rect.x2 && title.y > rect.y1 && title.y < rect.y1 + 30);
+  const line = parts.polyline_list.find((item) => item.end === 'filled-triangle' || item.start === 'filled-triangle');
+  const label = parts.text_list.find((text) => text.text === '归档请求');
+  const label_box = label && textBox(label);
+  const label_out = Boolean(label_box && frame) && (label_box.x2 <= frame.x1 || label_box.x1 >= frame.x2 || label_box.y2 <= frame.y1 || label_box.y1 >= frame.y2);
+  check('component-wall：“归档请求”线绕开审批分系统的框，标签也在框外', Boolean(frame && line) && !polylineEnters(line.point_list, frame) && label_out, line ? line.point_list.map((point) => point.join(',')).join(' ') : '找不到线');
 }
 
 // ---------- 汇总 ----------

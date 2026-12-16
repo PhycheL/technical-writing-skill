@@ -1,0 +1,21 @@
+{
+  "type": "component",
+  "nodes": [
+    {"id": "a", "text": "申请模块", "row": 3, "col": 1},
+    {"id": "b0", "text": "审批模块", "row": 1, "col": 2},
+    {"id": "b1", "text": "签发模块", "row": 2, "col": 2},
+    {"id": "b2", "text": "核对模块", "row": 3, "col": 2},
+    {"id": "b3", "text": "登记模块", "row": 4, "col": 2},
+    {"id": "b4", "text": "查询模块", "row": 5, "col": 2},
+    {"id": "b5", "text": "统计模块", "row": 6, "col": 2},
+    {"id": "c", "text": "归档模块", "row": 3, "col": 3}
+  ],
+  "groups": [
+    {"id": "ga", "title": "申请分系统", "members": ["a"]},
+    {"id": "gb", "title": "审批分系统", "members": ["b0", "b1", "b2", "b3", "b4", "b5"]},
+    {"id": "gc", "title": "归档分系统", "members": ["c"]}
+  ],
+  "edges": [
+    {"from": "a", "to": "c", "label": "归档请求"}
+  ]
+}

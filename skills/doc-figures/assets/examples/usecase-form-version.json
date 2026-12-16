@@ -1,0 +1,30 @@
+{
+  "type": "usecase",
+  "title": "表单版本管理的用例",
+  "boundary": "表单管理分系统",
+  "nodes": [
+    { "id": "designer", "kind": "actor", "text": "表单设计人员", "row": 1, "col": 1 },
+    { "id": "user", "kind": "actor", "text": "用户", "row": 4, "col": 1 },
+    { "id": "reviewer", "kind": "actor", "text": "审核人员", "row": 5, "col": 1 },
+    { "id": "fill_sys", "kind": "actor", "stereotype": "system", "text": "数据填报系统", "row": 4, "col": 4 },
+    { "id": "uc_create", "text": "新建表单", "row": 1, "col": 2 },
+    { "id": "uc_edit", "text": "编辑表单字段", "row": 2, "col": 2 },
+    { "id": "uc_diff", "text": "预览版本差异", "row": 2, "col": 3 },
+    { "id": "uc_publish", "text": "发布新版本", "row": 3, "col": 2 },
+    { "id": "uc_check", "text": "校验字段规则", "row": 3, "col": 3 },
+    { "id": "uc_query", "text": "查询表单定义", "row": 4, "col": 2 },
+    { "id": "uc_review", "text": "审核发布申请", "row": 5, "col": 2 }
+  ],
+  "edges": [
+    { "from": "designer", "to": "uc_create", "from_side": "right" },
+    { "from": "designer", "to": "uc_edit", "from_side": "right" },
+    { "from": "designer", "to": "uc_publish", "from_side": "right" },
+    { "from": "designer", "to": "user", "rel": "generalization" },
+    { "from": "reviewer", "to": "user", "rel": "generalization" },
+    { "from": "user", "to": "uc_query" },
+    { "from": "reviewer", "to": "uc_review" },
+    { "from": "fill_sys", "to": "uc_query" },
+    { "from": "uc_publish", "to": "uc_check", "rel": "include" },
+    { "from": "uc_diff", "to": "uc_publish", "rel": "extend" }
+  ]
+}

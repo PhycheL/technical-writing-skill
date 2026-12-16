@@ -79,7 +79,7 @@ export function px(value) {
  * @param {number} x1 起点 x
  * @param {number} x2 终点 x
  * @param {number} y 线中心的 y
- * @param {{ dashed?: boolean, edge?: string, cls?: string }} [option] 虚线、所属连线、附加类名
+ * @param {{ dashed?: boolean, edge?: string, cls?: string, attrs?: string }} [option] 虚线、所属连线、附加类名、另加的属性（已转义的 HTML 属性串）
  * @returns {string} HTML 片段
  */
 export function hLine(x1, x2, y, option = {}) {
@@ -87,7 +87,7 @@ export function hLine(x1, x2, y, option = {}) {
   const width = Math.abs(x2 - x1);
   const cls = ['ln', option.dashed ? 'dh' : '', option.cls || ''].filter(Boolean).join(' ');
   const edge = option.edge ? ` data-edge="${escapeHtml(option.edge)}"` : '';
-  return `<div class="${cls}"${edge} style="left:${px(left)};top:${px(y - 0.5)};width:${px(width)};height:1px"></div>`;
+  return `<div class="${cls}"${edge}${extraAttrs(option.attrs)} style="left:${px(left)};top:${px(y - 0.5)};width:${px(width)};height:1px"></div>`;
 }
 
 /**
@@ -95,7 +95,7 @@ export function hLine(x1, x2, y, option = {}) {
  * @param {number} x 线中心的 x
  * @param {number} y1 起点 y
  * @param {number} y2 终点 y
- * @param {{ dashed?: boolean, edge?: string, cls?: string }} [option] 虚线、所属连线、附加类名
+ * @param {{ dashed?: boolean, edge?: string, cls?: string, attrs?: string }} [option] 虚线、所属连线、附加类名、另加的属性
  * @returns {string} HTML 片段
  */
 export function vLine(x, y1, y2, option = {}) {
@@ -103,7 +103,16 @@ export function vLine(x, y1, y2, option = {}) {
   const height = Math.abs(y2 - y1);
   const cls = ['ln', option.dashed ? 'dv' : '', option.cls || ''].filter(Boolean).join(' ');
   const edge = option.edge ? ` data-edge="${escapeHtml(option.edge)}"` : '';
-  return `<div class="${cls}"${edge} style="left:${px(x - 0.5)};top:${px(top)};width:1px;height:${px(height)}"></div>`;
+  return `<div class="${cls}"${edge}${extraAttrs(option.attrs)} style="left:${px(x - 0.5)};top:${px(top)};width:1px;height:${px(height)}"></div>`;
+}
+
+/**
+ * 另加的属性串：有时前面补一个空格，没有时为空。
+ * @param {string|undefined} attrs 已转义的 HTML 属性串
+ * @returns {string} 属性串
+ */
+function extraAttrs(attrs) {
+  return attrs ? ` ${attrs}` : '';
 }
 
 /**
@@ -112,18 +121,19 @@ export function vLine(x, y1, y2, option = {}) {
  * @param {number} y1 起点 y
  * @param {number} x2 终点 x
  * @param {number} y2 终点 y
+ * @param {string} [attrs] 另加的属性
  * @returns {string} HTML 片段
  */
-export function slantLine(x1, y1, x2, y2) {
+export function slantLine(x1, y1, x2, y2, attrs) {
   const length = Math.hypot(x2 - x1, y2 - y1);
   const angle = Math.atan2(y2 - y1, x2 - x1);
-  return `<div class="sl" style="left:${px(x1)};top:${px(y1 - 0.5)};width:${px(length)};transform:rotate(${Math.round(angle * 10000) / 10000}rad)"></div>`;
+  return `<div class="sl"${extraAttrs(attrs)} style="left:${px(x1)};top:${px(y1 - 0.5)};width:${px(length)};transform:rotate(${Math.round(angle * 10000) / 10000}rad)"></div>`;
 }
 
 /**
  * 正交折线：相邻两点要么同 x 要么同 y。拐角处两段各多画半像素，拐角不缺口；首尾两端不加长。
  * @param {Array<[number, number]>} point_list 折点
- * @param {{ dashed?: boolean, edge?: string, cls?: string }} [option] 虚线、所属连线、附加类名
+ * @param {{ dashed?: boolean, edge?: string, cls?: string, first_attrs?: string }} [option] 虚线、所属连线、附加类名、只加在第一段上的属性
  * @returns {string} HTML 片段
  */
 export function polyline(point_list, option = {}) {
@@ -133,12 +143,13 @@ export function polyline(point_list, option = {}) {
     const [x2, y2] = point_list[index + 1];
     const head_ext = index > 0 ? 0.5 : 0;
     const tail_ext = index + 2 < point_list.length ? 0.5 : 0;
+    const segment_option = index === 0 && option.first_attrs ? { ...option, attrs: option.first_attrs } : option;
     if (y1 === y2) {
       const sign = x2 >= x1 ? 1 : -1;
-      part_list.push(hLine(x1 - sign * head_ext, x2 + sign * tail_ext, y1, option));
+      part_list.push(hLine(x1 - sign * head_ext, x2 + sign * tail_ext, y1, segment_option));
     } else {
       const sign = y2 >= y1 ? 1 : -1;
-      part_list.push(vLine(x1, y1 - sign * head_ext, y2 + sign * tail_ext, option));
+      part_list.push(vLine(x1, y1 - sign * head_ext, y2 + sign * tail_ext, segment_option));
     }
   }
   return part_list.join('');
@@ -151,9 +162,10 @@ export function polyline(point_list, option = {}) {
  * @param {string} direction right、left、down、up
  * @param {number} length 沿线长度
  * @param {number} half 半宽
+ * @param {string} [attrs] 另加的属性
  * @returns {string} HTML 片段
  */
-function filledTriangle(tip_x, tip_y, direction, length, half) {
+function filledTriangle(tip_x, tip_y, direction, length, half, attrs) {
   const solid = `${px(length)} solid #000`;
   const clear = `${px(half)} solid transparent`;
   const style_map = {
@@ -162,7 +174,7 @@ function filledTriangle(tip_x, tip_y, direction, length, half) {
     down: `left:${px(tip_x - half)};top:${px(tip_y - length)};border-width:0;border-top:${solid};border-left:${clear};border-right:${clear}`,
     up: `left:${px(tip_x - half)};top:${px(tip_y)};border-width:0;border-bottom:${solid};border-left:${clear};border-right:${clear}`,
   };
-  return `<div class="ah" style="${style_map[direction]}"></div>`;
+  return `<div class="ah"${extraAttrs(attrs)} style="${style_map[direction]}"></div>`;
 }
 
 /**
@@ -171,35 +183,36 @@ function filledTriangle(tip_x, tip_y, direction, length, half) {
  * @param {number} tip_x 尖端 x（贴着节点边框或生命线）
  * @param {number} tip_y 尖端 y
  * @param {string} direction 符号指向：right、left、down、up
+ * @param {string} [attrs] 另加在符号每一笔上的属性（如标明它属于哪条线的哪一端）
  * @returns {{ html: string, stop: number }} HTML 片段；stop 是连线应在离尖端多远处停下
  */
-export function lineEnd(kind, tip_x, tip_y, direction) {
+export function lineEnd(kind, tip_x, tip_y, direction, attrs) {
   const { length, half } = HEAD_SIZE[kind];
   const [ux, uy] = DIRECTION_VECTOR[direction];
   const [nx, ny] = [-uy, ux];
   const at = (along, side) => [tip_x - ux * along + nx * side, tip_y - uy * along + ny * side];
-  if (kind === 'filled') return { html: filledTriangle(tip_x, tip_y, direction, length, half), stop: length - 1 };
+  if (kind === 'filled') return { html: filledTriangle(tip_x, tip_y, direction, length, half, attrs), stop: length - 1 };
   if (kind === 'open') {
     const [ax, ay] = at(length, half);
     const [bx, by] = at(length, -half);
-    return { html: slantLine(tip_x, tip_y, ax, ay) + slantLine(tip_x, tip_y, bx, by), stop: 0 };
+    return { html: slantLine(tip_x, tip_y, ax, ay, attrs) + slantLine(tip_x, tip_y, bx, by, attrs), stop: 0 };
   }
   if (kind === 'hollow') {
     const [ax, ay] = at(length, half);
     const [bx, by] = at(length, -half);
-    const base = ay === by ? hLine(Math.min(ax, bx) - 0.5, Math.max(ax, bx) + 0.5, ay) : vLine(ax, Math.min(ay, by) - 0.5, Math.max(ay, by) + 0.5);
-    return { html: slantLine(tip_x, tip_y, ax, ay) + slantLine(tip_x, tip_y, bx, by) + base, stop: length };
+    const base = ay === by ? hLine(Math.min(ax, bx) - 0.5, Math.max(ax, bx) + 0.5, ay, { attrs }) : vLine(ax, Math.min(ay, by) - 0.5, Math.max(ay, by) + 0.5, { attrs });
+    return { html: slantLine(tip_x, tip_y, ax, ay, attrs) + slantLine(tip_x, tip_y, bx, by, attrs) + base, stop: length };
   }
   const [mx, my] = at(length / 2, 0);
   const [backx, backy] = at(length, 0);
   if (kind === 'diamond-filled') {
     const opposite = { right: 'left', left: 'right', down: 'up', up: 'down' }[direction];
-    return { html: filledTriangle(tip_x, tip_y, direction, length / 2, half) + filledTriangle(backx, backy, opposite, length / 2, half), stop: length };
+    return { html: filledTriangle(tip_x, tip_y, direction, length / 2, half, attrs) + filledTriangle(backx, backy, opposite, length / 2, half, attrs), stop: length };
   }
   const [ax, ay] = [mx + nx * half, my + ny * half];
   const [bx, by] = [mx - nx * half, my - ny * half];
   return {
-    html: slantLine(tip_x, tip_y, ax, ay) + slantLine(ax, ay, backx, backy) + slantLine(backx, backy, bx, by) + slantLine(bx, by, tip_x, tip_y),
+    html: slantLine(tip_x, tip_y, ax, ay, attrs) + slantLine(ax, ay, backx, backy, attrs) + slantLine(backx, backy, bx, by, attrs) + slantLine(bx, by, tip_x, tip_y, attrs),
     stop: length,
   };
 }

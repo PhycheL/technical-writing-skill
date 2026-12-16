@@ -1,0 +1,34 @@
+{
+  "type": "deployment",
+  "title": "运行环境部署图",
+  "nodes": [
+    { "id": "agent", "text": "采集端", "row": 1, "col": 1 },
+    { "id": "target_sw", "text": "被监控软件", "row": 1, "col": 3 },
+    { "id": "api_svc", "text": "业务服务", "row": 2, "col": 2 },
+    { "id": "codegen", "text": "代码生成器", "row": 2, "col": 3 },
+    { "id": "web_ui", "text": "工作台界面", "row": 3, "col": 1 },
+    { "id": "page_svc", "text": "页面服务", "row": 3, "col": 2 },
+    { "id": "db", "kind": "database", "text": "建模数据库", "row": 3, "col": 3 },
+    { "id": "ws_svc", "text": "实时通信服务", "row": 4, "col": 2 },
+    { "id": "gen_project", "text": "生成的软件工程", "row": 5, "col": 1 },
+    { "id": "files", "kind": "database", "text": "数据目录\n构建产物、日志", "row": 5, "col": 3 }
+  ],
+  "groups": [
+    { "id": "capture_host", "stereotype": "device", "title": "采集主机", "members": ["agent"] },
+    { "id": "target_host", "stereotype": "device", "title": "被监控软件所在主机", "members": ["target_sw"] },
+    { "id": "server_host", "stereotype": "device", "title": "服务器（Linux x86_64）", "members": ["api_svc", "codegen", "page_svc", "db", "ws_svc", "files"] },
+    { "id": "browser", "stereotype": "execution environment", "title": "浏览器", "members": ["web_ui"] },
+    { "id": "build_env", "stereotype": "execution environment", "title": "编译环境", "members": ["gen_project"] }
+  ],
+  "edges": [
+    { "from": "web_ui", "to": "page_svc", "label": "HTTP", "arrow": "end" },
+    { "from": "web_ui", "to": "api_svc", "label": "HTTP", "arrow": "end" },
+    { "from": "web_ui", "to": "ws_svc", "label": "长连接", "arrow": "end" },
+    { "from": "agent", "to": "api_svc", "label": "采集任务、录取数据" },
+    { "from": "agent", "to": "target_sw", "label": "UDP、组播、DDS" },
+    { "from": "api_svc", "to": "codegen", "arrow": "end" },
+    { "from": "api_svc", "to": "db", "arrow": "end" },
+    { "from": "api_svc", "to": "files", "arrow": "end" },
+    { "from": "gen_project", "to": "files", "label": "下载构建产物", "line": "dashed" }
+  ]
+}

@@ -6,11 +6,18 @@ Python 部分要在 3.9 和 3.12 下都过：用 /usr/bin/python3（3.9）和 py
 它调用的 Python 脚本都用跑它的那个解释器。
 
 一条命令跑完：
-一 画图技能的图：用 doc-figures 的脚本从 skills/doc-figures/assets/examples/ 出 5 种 UML 图、组成图、甘特图、
-   层次框图，再加本目录 fixtures/layers-two.json（两张图，--split 出单图页面）。旧流程（ref/bid-technical-proposal
-   的压平、转换、检查三步）与新命令各转一遍：两边每张都通过；静态 SVG 逐字节相同，.vsdx 各部件逐字节相同
-   （docProps/core.xml 里的建档、修改时间每次都变，比之前去掉）。对不上的都要在 differences.md 的差别表里，
-   表里的每一行也都要真的出现。
+一 画图技能的图：用 doc-figures 的脚本从 skills/doc-figures/assets/examples/ 出时序图、活动图、状态图、类图、组件图
+   五种 UML 图、组成图、甘特图、层次框图，再加本目录 fixtures/layers-two.json（两张图，--split 出单图页面）。旧流程
+   （ref/bid-technical-proposal 的压平、转换、检查三步）与新命令各转一遍：两边每张都通过；静态 SVG 逐字节相同，.vsdx
+   各部件逐字节相同（docProps/core.xml 里的建档、修改时间每次都变，比之前去掉）。对不上的都要在 differences.md 的
+   差别表里，表里的每一行也都要真的出现。
+   用例图、部署图旧流程画不了，不进新旧对照：样例里的这两种图和 tests/doc-figures/fixtures/ 里重现旧 Mermaid 样例的
+   两份定义另出一个目录，只用新命令转。每张都通过，形状数、粘连连接线数等于 RECORDED_NEW 记下的数；用例名写在椭圆里，
+   用例之间的线是粘连的连接线，虚线转出来还是虚线（differences.md“旧流程画不了的图种”）；系统边界的名称是边框自己的字，
+   在框内顶部居中。每条线逐条对照定义：两端连的形状（粘连的看连到哪个形状，连参与者的不粘连、看端点落在哪里）、
+   方向（从 from 到 to）、虚实、两端的线端值。
+   tests/doc-figures/fixtures/counterexamples/ 里画得出来的反例（挤在一起的箭头、绕开无关框的线、参与者在用例上方、
+   组件图四条箭头进同一侧）也转一遍，每张都通过，逐条线照上面核对。
 二 旧的 Mermaid 页面：ref/software-project-docs/assets/examples/ 的 7 个页面。旧流程（ref/software-project-docs
    的三步）与新命令各转一遍：两边每张都通过，新命令的形状数、粘连连接线数不少于旧流程，且等于 RECORDED 记下的数；
    每条粘连连接线两端连着的形状（用形状里的字表示）与旧流程相同；静态 SVG 对不上的也要在差别表里。
@@ -60,6 +67,7 @@ VISIO = SCRIPTS / 'visio'
 TO_VISIO = SCRIPTS / 'to_visio.py'
 FIGURES = ROOT / 'skills' / 'doc-figures'
 EXAMPLES = FIGURES / 'assets' / 'examples'
+FIGURE_FIXTURES = ROOT / 'tests' / 'doc-figures' / 'fixtures'
 FIXTURES = HERE / 'fixtures'
 BID = ROOT / 'ref' / 'bid-technical-proposal' / 'scripts' / 'visio'
 SPD = ROOT / 'ref' / 'software-project-docs'
@@ -74,6 +82,10 @@ VNS = '{http://schemas.microsoft.com/office/visio/2012/main}'
 # 7 个 Mermaid 样例转出的形状数、粘连连接线数，与旧流程逐张相同
 RECORDED = {'activity.html': (32, 14), 'class.html': (67, 7), 'component.html': (35, 10), 'deployment.html': (32, 6),
             'sequence.html': (73, 0), 'state.html': (31, 8), 'usecase.html': (52, 4)}
+# 旧流程画不了的图种：技能里的样例和重现旧 Mermaid 样例的两份定义（tests/doc-figures/fixtures/）转出的形状数、粘连连接线数
+NEW_KINDS = ('usecase', 'deployment')
+RECORDED_NEW = {'deployment-form-version.html': (23, 4), 'deployment-old-sample.html': (35, 9),
+                'usecase-form-version.html': (40, 2), 'usecase-old-sample.html': (47, 4)}
 
 sys.path.insert(0, str(SCRIPTS))
 sys.path.insert(0, str(VISIO))
@@ -246,7 +258,8 @@ def make_figures(r, work):
     uml.mkdir()
     scripts = FIGURES / 'scripts'
     for path in sorted(EXAMPLES.glob('*.json')):
-        if 'type' in json.loads(path.read_text(encoding='utf-8')):
+        kind = json.loads(path.read_text(encoding='utf-8')).get('type')
+        if kind and kind not in NEW_KINDS:
             shutil.copyfile(path, uml / path.name)
     steps = [
         ('UML 图', node(scripts / 'gen-figure.mjs', uml, fig)),
@@ -287,6 +300,266 @@ def test_figures(r, work, diffs, table):
             table.append(('画图', page, old[1], old[2], new_res[page][1], new_res[page][2]))
     compare_dirs('画图', {'.html': old_static, '.vsdx': old_vsdx}, {'.html': new_static, '.vsdx': new_vsdx}, diffs, True)
     return fig, new_static, new_vsdx
+
+
+def shape_facts(path):
+    """.vsdx 第一页：椭圆形状里的字（去掉空白），以及粘连连接线里虚线的条数。"""
+    with zipfile.ZipFile(path) as z:
+        page = ET.fromstring(z.read('visio/pages/page1.xml'))
+    shapes = {s.get('ID'): s for s in page.iter(VNS + 'Shape')}
+
+    def text_of(shape):
+        text = shape.find(VNS + 'Text')
+        return re.sub(r'\s+', '', ''.join(text.itertext())) if text is not None else ''
+
+    ellipses = [text_of(s) for s in shapes.values() if any(row.get('T') == 'Ellipse' for row in s.iter(VNS + 'Row'))]
+    glued = {c.get('FromSheet') for c in page.iter(VNS + 'Connect')}
+    dashed = sum(1 for i in glued if any(c.get('N') == 'LinePattern' and c.get('V') == '2' for c in shapes[i].findall(VNS + 'Cell')))
+    return ellipses, dashed
+
+
+# 静态 SVG 的 marker 名在 Visio 里的线端值（skills/doc-output/scripts/visio/vsdx_writer.py 的 ARROWS）
+ARROW_VALUE = {'none': 0, 'open-arrow': 1, 'filled-triangle': 4, 'hollow-triangle': 16}
+PX = 1 / 96  # 1 像素合多少英寸
+# 人形（与 doc-figures 的 grid-figures.mjs 一致）：半宽 17、高 66 像素，线停在人形外侧 6 像素处
+ACTOR_HALF, ACTOR_HEIGHT, ACTOR_GAP = 17 * PX, 66 * PX, 6 * PX
+
+
+def expected_ends(definition, edge):
+    """定义里一条线该不该是虚线、两端的符号（静态 SVG 的 marker 名），照画图技能的 usecase.md、deployment.md、component.md。"""
+    if definition['type'] == 'usecase':
+        rel = edge.get('rel', 'association')
+        end = {'association': 'none', 'include': 'open-arrow', 'extend': 'open-arrow', 'generalization': 'hollow-triangle'}[rel]
+        return rel in ('include', 'extend'), 'none', end
+    dashed = edge.get('line') == 'dashed'
+    head = 'open-arrow' if dashed else 'filled-triangle'
+    arrow = edge.get('arrow', 'none' if definition['type'] == 'deployment' else 'end')
+    return dashed, head if arrow in ('start', 'both') else 'none', head if arrow in ('end', 'both') else 'none'
+
+
+def page_items(path):
+    """.vsdx 第一页的形状与线，坐标用英寸（y 向上）。
+    形状：{编号: {'text', 'ellipse', 'box': (x0, y0, x1, y1), 'cells', 'horz'}}，horz 是段落的水平对齐；
+    线：[{'id', 'points', 'begin', 'end'（线端值）, 'dashed', 'glue'（{'BeginX'|'EndX': 形状编号}）}]，
+    粘连的连接线、不粘连的直线（有 BeginX）、不粘连的折线（只有 MoveTo、LineTo）都算线。"""
+    with zipfile.ZipFile(path) as z:
+        page = ET.fromstring(z.read('visio/pages/page1.xml'))
+    glue = {}
+    for c in page.iter(VNS + 'Connect'):
+        glue.setdefault(c.get('FromSheet'), {})[c.get('FromCell')] = c.get('ToSheet')
+    shapes, lines = {}, []
+    for s in page.iter(VNS + 'Shape'):
+        cells = {c.get('N'): c.get('V') for c in s.findall(VNS + 'Cell')}
+
+        def num(name):
+            return float(cells.get(name) or 0)
+
+        text = s.find(VNS + 'Text')
+        text = re.sub(r'\s+', '', ''.join(text.itertext())) if text is not None else ''
+        rows = [row for row in s.iter(VNS + 'Row') if row.get('T')]
+        kinds = {row.get('T') for row in rows}
+        line = {'id': s.get('ID'), 'begin': int(num('BeginArrow')), 'end': int(num('EndArrow')),
+                'dashed': cells.get('LinePattern') == '2', 'glue': glue.get(s.get('ID'), {})}
+        x0, y0 = num('PinX') - num('LocPinX'), num('PinY') - num('LocPinY')
+        if 'BeginX' in cells:
+            line['points'] = [(num('BeginX'), num('BeginY')), (num('EndX'), num('EndY'))]
+            lines.append(line)
+        elif kinds and kinds <= {'MoveTo', 'LineTo'}:
+            line['points'] = [(x0 + float({c.get('N'): c.get('V') for c in row.findall(VNS + 'Cell')}['X']),
+                               y0 + float({c.get('N'): c.get('V') for c in row.findall(VNS + 'Cell')}['Y'])) for row in rows]
+            lines.append(line)
+        else:
+            horz = next((c.get('V') for c in s.iter(VNS + 'Cell') if c.get('N') == 'HorzAlign'), None)
+            shapes[s.get('ID')] = {'text': text, 'ellipse': 'Ellipse' in kinds, 'cells': cells, 'horz': horz,
+                                   'box': (x0, y0, x0 + num('Width'), y0 + num('Height'))}
+    return shapes, lines
+
+
+def node_shapes(definition, shapes):
+    """定义里每个节点在 Visio 页里的形状：{节点 id: (种类, 形状编号, 外框)}。用例是写着用例名的椭圆；参与者是名字所在的文字形状
+    加它正上方的头（没有字的小椭圆），外框取人形本身（头顶到脚、两臂之间）；别的节点是写着它的字的形状（字前可有构造型）。"""
+    out = {}
+    for n in definition['nodes']:
+        kind = n.get('kind', 'usecase' if definition['type'] == 'usecase' else 'component')
+        text = re.sub(r'\s+', '', n['text'])
+        found = [(i, s) for i, s in shapes.items() if re.sub(r'^«[^»]*»', '', s['text']) == text]
+        if kind == 'usecase':
+            found = [(i, s) for i, s in found if s['ellipse']]
+        if len(found) != 1:
+            continue
+        i, s = found[0]
+        if kind != 'actor':
+            out[n['id']] = (kind, i, s['box'])
+            continue
+        cx = (s['box'][0] + s['box'][2]) / 2
+        heads = [h for h in shapes.values() if h['ellipse'] and not h['text'] and abs((h['box'][0] + h['box'][2]) / 2 - cx) < 2 * PX
+                 and h['box'][1] > s['box'][3] - PX]
+        if heads:
+            top = min(heads, key=lambda h: h['box'][1])['box'][3]
+            out[n['id']] = ('actor', i, (cx - ACTOR_HALF, top - ACTOR_HEIGHT, cx + ACTOR_HALF, top, s['box'][1]))
+    return out
+
+
+def end_touches(kind, box, point, tol=2 * PX):
+    """不粘连的线端是否落在节点上：用例椭圆看是否在轮廓上；参与者看是否停在人形外侧的留白处（下方在名字下面），没进人形；方框看是否在边上。"""
+    x, y = point
+    if kind == 'usecase':
+        cx, cy, rx, ry = (box[0] + box[2]) / 2, (box[1] + box[3]) / 2, (box[2] - box[0]) / 2, (box[3] - box[1]) / 2
+        return abs((((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2) ** 0.5 - 1) * min(rx, ry) <= tol
+    if kind == 'actor':
+        x0, y0, x1, y1, name_bottom = box
+        side = abs(abs(x - (x0 + x1) / 2) - (ACTOR_HALF + ACTOR_GAP)) <= tol and y0 - tol <= y <= y1 + tol
+        top = abs(y - (y1 + ACTOR_GAP)) <= tol and x0 - tol <= x <= x1 + tol
+        bottom = name_bottom - 8 * PX <= y <= name_bottom + tol and x0 - tol <= x <= x1 + tol
+        return side or top or bottom
+    x0, y0, x1, y1 = box[:4]
+    inside = x0 - tol <= x <= x1 + tol and y0 - tol <= y <= y1 + tol
+    return inside and min(abs(x - x0), abs(x - x1), abs(y - y0), abs(y - y1)) <= tol
+
+
+def edge_problems(definition, vsdx, oriented=True):
+    """逐条核对 .vsdx 里的线：两端连的形状（粘连的看连到哪个形状，不粘连的看端点落在哪个节点上）、方向（oriented 时从 from
+    到 to）、虚实、两端的线端值，都与定义对照；用例图里两端都是用例的线要粘连，连参与者的线两端都不粘连，部署图、组件图的线
+    两端都粘连。人形的几笔不算线，多出来的线也报。返回 (对不上的地方, 核对过的线数)。"""
+    shapes, lines = page_items(vsdx)
+    nodes = node_shapes(definition, shapes)
+    problems = [f'找不到节点“{n["id"]}”的形状' for n in definition['nodes'] if n['id'] not in nodes]
+    figures = [v[2] for v in nodes.values() if v[0] == 'actor']
+    lines = [ln for ln in lines if not all(any(b[0] - PX <= x <= b[2] + PX and b[1] - PX <= y <= b[3] + PX for b in figures)
+                                           for x, y in ln['points'])]
+
+    def node_at(ln, cell, point):
+        shape = ln['glue'].get(cell)
+        if shape:
+            return next((nid for nid, v in nodes.items() if v[1] == shape), f'形状 {shape}'), True
+        hits = [nid for nid, (kind, _, box) in nodes.items() if end_touches(kind, box, point)]
+        return (hits[0] if len(hits) == 1 else None), False
+
+    found = []
+    for ln in lines:
+        (a, a_glued), (z, z_glued) = node_at(ln, 'BeginX', ln['points'][0]), node_at(ln, 'EndX', ln['points'][-1])
+        found.append({'line': ln, 'begin': a, 'end': z, 'glued': (a_glued, z_glued)})
+    used, count = set(), 0
+    kinds = {n['id']: n.get('kind', 'usecase' if definition['type'] == 'usecase' else 'component') for n in definition['nodes']}
+    for index, edge in enumerate(definition['edges']):
+        name = f'edges[{index}]（{edge["from"]} → {edge["to"]}）'
+        dashed, start, end = expected_ends(definition, edge)
+        free = [f for i, f in enumerate(found) if i not in used]
+        match = next((f for f in free if (f['begin'], f['end']) == (edge['from'], edge['to'])), None)
+        flipped = False
+        if match is None:
+            match = next((f for f in free if (f['begin'], f['end']) == (edge['to'], edge['from'])), None)
+            flipped = match is not None
+        if match is None:
+            problems.append(f'{name}：找不到两端分别连着这两个节点的线')
+            continue
+        used.add(found.index(match))
+        count += 1
+        ln = match['line']
+        if flipped and oriented:
+            problems.append(f'{name}：线是从 {edge["to"]} 画到 {edge["from"]} 的，方向反了')
+        begin, finish = (ln['end'], ln['begin']) if flipped else (ln['begin'], ln['end'])
+        if (begin, finish) != (ARROW_VALUE[start], ARROW_VALUE[end]):
+            problems.append(f'{name}：线端值 {begin}、{finish}，应为 {ARROW_VALUE[start]}（{start}）、{ARROW_VALUE[end]}（{end}）')
+        if ln['dashed'] != dashed:
+            problems.append(f'{name}：应为{"虚线" if dashed else "实线"}')
+        to_actor = 'actor' in (kinds[edge['from']], kinds[edge['to']])
+        want = (False, False) if to_actor else (True, True)
+        if match['glued'] != want:
+            problems.append(f'{name}：两端粘连 {match["glued"]}，应为 {want}')
+    extra = [f for i, f in enumerate(found) if i not in used]
+    if extra:
+        problems.append(f'多出 {len(extra)} 条线：' + '；'.join(f'形状 {f["line"]["id"]}' for f in extra))
+    return problems, count
+
+
+def boundary_problems(definition, vsdx):
+    """用例图的系统边界：名称是边框形状自己的字，在框内顶部居中（VerticalAlign 0、HorzAlign 1），边框圈住全部用例，名称不另成文字框。"""
+    shapes, _ = page_items(vsdx)
+    name = re.sub(r'\s+', '', definition['boundary'])
+    holders = [s for s in shapes.values() if s['text'] == name]
+    if len(holders) != 1:
+        return [f'写着“{name}”的形状有 {len(holders)} 个，应为 1 个']
+    s = holders[0]
+    problems = []
+    if s['cells'].get('VerticalAlign') != '0' or s['horz'] != '1':
+        problems.append(f'名称没在顶部居中：VerticalAlign {s["cells"].get("VerticalAlign")}，HorzAlign {s["horz"]}')
+    x0, y0, x1, y1 = s['box']
+    ellipses = [v['box'] for v in shapes.values() if v['ellipse'] and v['text']]
+    if not ellipses or not all(x0 <= b[0] and b[2] <= x1 and y0 <= b[1] and b[3] <= y1 for b in ellipses):
+        problems.append('写着名称的形状没圈住全部用例，不是边框')
+    return problems
+
+
+def test_new_kinds(r, work, table):
+    print('\n一之二、用例图与部署图：旧流程画不了，只用新命令转')
+    src, fig, out = work / 'kinds-json', work / 'kinds', work / 'kinds-vsdx'
+    src.mkdir()
+    definitions = {}
+    paths = [p for p in sorted(EXAMPLES.glob('*.json')) if json.loads(p.read_text(encoding='utf-8')).get('type') in NEW_KINDS]
+    paths += [FIGURE_FIXTURES / f'{kind}-old-sample.json' for kind in NEW_KINDS]
+    for path in paths:
+        shutil.copyfile(path, src / path.name)
+        definitions[path.stem + '.html'] = json.loads(path.read_text(encoding='utf-8'))
+    proc = node(FIGURES / 'scripts' / 'gen-figure.mjs', src, fig)
+    r.check(proc.returncode == 0, '出图：用例图、部署图', tail(proc, 1))
+    proc = run([sys.executable, TO_VISIO, fig, '--out', out])
+    res = results_of(proc)
+    r.check(proc.returncode == 0 and sorted(res) == sorted(RECORDED_NEW), '新命令退出码 0，页面与记下的数一一对应', '、'.join(sorted(res)))
+    for page, definition in sorted(definitions.items()):
+        got = res.get(page, ('没有结果', None, None, ''))
+        r.check(got[0] == '通过' and got[1:3] == RECORDED_NEW.get(page), f'{page}：通过，形状数、粘连连接线数等于记下的数',
+                f'记下 {RECORDED_NEW.get(page)}，新 {got[1]}/{got[2]}')
+        if got[0] != '通过':
+            continue
+        table.append(('新图种', page, '-', '-', got[1], got[2]))
+        vsdx = out / page.replace('.html', '.vsdx')
+        ellipses, dashed = shape_facts(vsdx)
+        kinds = {n['id']: n.get('kind', 'usecase' if definition['type'] == 'usecase' else 'component') for n in definition['nodes']}
+        edges = definition['edges']
+        if definition['type'] == 'usecase':
+            names = sorted(re.sub(r'\s+', '', n['text']) for n in definition['nodes'] if kinds[n['id']] == 'usecase')
+            between = [e for e in edges if kinds[e['from']] == kinds[e['to']] == 'usecase']
+            ends = connections(vsdx)
+            r.check(sorted(t for t in ellipses if t) == names, f'{page}：每个用例是一个椭圆，用例名写在椭圆里', f'{len(names)} 个用例')
+            r.check(got[2] == len(between) and all(a in names and b in names for a, b in ends),
+                    f'{page}：两端都在用例上的线是粘连的连接线，连到参与者的线不粘连', f'{len(between)} 条')
+            expect_dashed = sum(1 for e in between if e.get('rel') in ('include', 'extend'))
+            problems = boundary_problems(definition, vsdx)
+            r.check(not problems, f'{page}：系统边界的名称是边框的顶部标题，居中', '；'.join(problems))
+        else:
+            r.check(got[2] == len(edges), f'{page}：每条线都是粘连的连接线', f'{len(edges)} 条')
+            expect_dashed = sum(1 for e in edges if e.get('line') == 'dashed')
+        r.check(dashed == expect_dashed, f'{page}：虚线的连接线转出来还是虚线', f'{dashed} 条，应为 {expect_dashed} 条')
+        problems, count = edge_problems(definition, vsdx)
+        r.check(not problems and count == len(edges), f'{page}：逐条线核对两端连的形状、方向、虚实、线端值',
+                '；'.join(problems) or f'{count} 条')
+
+    # 画图技能测试里的反例（tests/doc-figures/fixtures/counterexamples/）：改对以后画得出来的几张，转出来逐条线对得上
+    print('\n一之三、反例转 Visio：挤在一起的箭头、绕开无关框的线、参与者在用例上方')
+    counter = FIGURE_FIXTURES / 'counterexamples'
+    names = ['u-fan-4', 'u-top-auto', 'u-actor-gen', 'd-receiver', 'd-through-5', 'd-full', 'component-four-dashed']
+    src, fig, out = work / 'counter-json', work / 'counter', work / 'counter-vsdx'
+    src.mkdir()
+    for name in names:
+        shutil.copyfile(counter / f'{name}.json', src / f'{name}.json')
+    proc = node(FIGURES / 'scripts' / 'gen-figure.mjs', src, fig)
+    r.check(proc.returncode == 0, f'出图：{len(names)} 张反例', tail(proc, 1))
+    proc = run([sys.executable, TO_VISIO, fig, '--out', out])
+    res = results_of(proc)
+    r.check(proc.returncode == 0 and sorted(res) == sorted(f'{n}.html' for n in names), f'{len(names)} 张反例都转了', tail(proc, 1))
+    for name in names:
+        definition = json.loads((counter / f'{name}.json').read_text(encoding='utf-8'))
+        got = res.get(f'{name}.html', ('没有结果', None, None, ''))
+        if not r.check(got[0] == '通过', f'{name}：通过', got[3]):
+            continue
+        vsdx = out / f'{name}.vsdx'
+        problems, count = edge_problems(definition, vsdx, oriented=definition['type'] != 'component')
+        r.check(not problems and count == len(definition['edges']), f'{name}：逐条线核对两端连的形状、方向、虚实、线端值',
+                '；'.join(problems) or f'{count} 条')
+        if definition['type'] == 'usecase':
+            problems = boundary_problems(definition, vsdx)
+            r.check(not problems, f'{name}：系统边界的名称是边框的顶部标题，居中', '；'.join(problems))
 
 
 # ---------------------------------------------------------------- 二 旧的 Mermaid 页面
@@ -818,6 +1091,7 @@ def main():
     diffs, table = set(), []
     try:
         fig, fig_static, fig_vsdx = test_figures(r, work, diffs, table)
+        test_new_kinds(r, work, table)
         mm, mm_static = test_mermaid(r, work, diffs, table)
         expected = read_differences()
         for item in sorted(diffs - expected):

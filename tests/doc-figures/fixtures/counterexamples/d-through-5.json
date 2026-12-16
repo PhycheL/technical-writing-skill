@@ -1,0 +1,16 @@
+{
+  "type": "deployment",
+  "nodes": [
+    {"id": "n1", "text": "入口主机", "row": 3, "col": 1, "kind": "node", "stereotype": "device"},
+    {"id": "n3", "text": "出口主机", "row": 3, "col": 3, "kind": "node", "stereotype": "device"},
+    {"id": "start", "text": "监控服务", "row": 1, "col": 2},
+    {"id": "end", "text": "监控日志", "row": 5, "col": 2, "kind": "database"}
+  ],
+  "groups": [
+    {"id": "middle", "title": "监控服务器", "stereotype": "device", "members": ["start", "end"]}
+  ],
+  "edges": [
+    {"from": "n1", "to": "n3", "label": "请求", "arrow": "end"},
+    {"from": "start", "to": "end", "label": "归档", "arrow": "end"}
+  ]
+}

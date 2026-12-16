@@ -1,5 +1,5 @@
 /**
- * 网格节点加正交连线的排版引擎：活动图、状态图、概念数据关系图、组件图共用。
+ * 网格节点加正交连线的排版引擎：活动图、状态图、概念数据关系图、组件图、用例图、部署图共用。
  *
  * 做法分四步：
  * 1. 抽象网格寻路。第 c 列的中线记为 x=2c+1，第 c 列左侧的通道记为 x=2c（行同理）。连线在这些线的交点之间
@@ -8,6 +8,13 @@
  *    通道被分组边框隔成几个区：分组内部的连线走框内，其余走框外。节点中线上的道就是节点边上的连接点。
  * 3. 定尺寸。列宽、行高取节点大小；通道宽取其中各区的道数、分组留白与标签所需；由此得到全部像素坐标。
  * 4. 放文字。连线标签放在所在线段旁边，避开节点、别的线与别的文字；放不下时加宽相关的通道再排，最多几轮。
+ *
+ * 另有两条硬规矩，由各种图的参数打开：
+ * - strict_ports（用例图、部署图）：节点一侧的连接点间距同时受两端节点的限制，带箭头的相邻两条按箭头的宽度留空；
+ *   一侧排不下时报错，列出这些线并建议改用哪一侧；直线落不到另一端的轮廓上时改走折线（重排一次）。
+ * - frame_block（用例图、部署图、组件图）：一条线只穿出两端各自所在的框，别的框是障碍，线和线上的标签都不进去；
+ *   绕不开时报错，说出挡路的框。
+ * 居中的分组标题（用例图系统边界的名称）不挪开：从上边进出的线绕开它，指定的进出侧让线非穿过它不可时报错。
  */
 
 const TRACK_GAP = 12;
@@ -35,6 +42,13 @@ const SELF_LOOP_INSET_Y = 9;
 const MAX_ROUND = 6;
 const MAX_ATTEMPT = 3;
 const BRUTE_FORCE_LIMIT = 7;
+/** 同一侧相邻两个线端符号之间至少空出的像素 */
+const HEAD_CLEAR = 1;
+/** 直线落在椭圆上的位置离中心不超过半轴的这个比例，再偏就改走折线 */
+const ELLIPSE_REACH = 0.8;
+/** 改走折线、给居中标题让路时最多重排几遍 */
+const MAX_PASS = 3;
+const SIDE_NAME = { top: '上边', bottom: '下边', left: '左边', right: '右边' };
 
 const DX = [1, 0, -1, 0];
 const DY = [0, 1, 0, -1];
@@ -107,30 +121,69 @@ class MinHeap {
 export function layoutGrid(model, option) {
   const grid = buildGrid(model);
   const estimate = estimateCoords(grid, option);
-  // 分组标题大致的右端（估算坐标），寻路时避开
-  for (const group of grid.group_map.values()) group.title_right = estimate.x[2 * group.c1] + group.title.width + 30;
-  const route_list = routeEdges(grid, estimate, option);
-  const segment_list = route_list.flatMap((route) => route.segment_list);
-  buildGutterParts(grid, option);
-  assignTracks(grid, segment_list);
-  for (const route of route_list) chooseLabelSegment(grid, route, estimate, option);
-  const tuning = { extra: new Map(), gutter_min: new Map(), region_min: new Map(), attempt: new Map() };
-  // 最上方横通道里的标签要放在线的上方、最右侧竖通道里的标签要放在线的右侧，都在图边上，先留出位置
-  for (const route of route_list) {
-    const segment = route.segment_list[route.label_index];
-    const size = route.edge.label;
-    if (!size || !segment.gutter) continue;
-    if (segment.axis === 'h' && segment.line === 0) tuning.extra.set(segment.uid, size.height + LABEL_GAP);
-    if (segment.axis === 'v' && segment.line === 2 * grid.cols) tuning.extra.set(segment.uid, size.width + LABEL_GAP);
+  // 分组标题大致的左右端（估算坐标），寻路时避开；标题靠左时只看右端，居中时两端都看
+  for (const group of grid.group_map.values()) {
+    group.title_right = estimate.x[2 * group.c1] + group.title.width + 30;
+    group.title_block_x = new Set();
+    if (group.title_align === 'center') {
+      const center = (estimate.x[2 * group.c1] + estimate.x[2 * group.c2 + 2]) / 2;
+      group.title_left = center - group.title.width / 2 - 30;
+      group.title_right = center + group.title.width / 2 + 30;
+    }
   }
-  let geometry;
-  let placement;
-  for (let round = 0; round < MAX_ROUND; round += 1) {
-    geometry = computeGeometry(grid, segment_list, tuning, option);
-    placement = placeTexts(grid, geometry, route_list, option);
-    if (!placement.failure_list.length || !enlargeForFailures(placement.failure_list, geometry, tuning)) break;
+  for (let pass = 1; ; pass += 1) {
+    const route_list = routeEdges(grid, estimate, option);
+    grid.route_list = route_list;
+    const segment_list = route_list.flatMap((route) => route.segment_list);
+    buildGutterParts(grid, option);
+    assignTracks(grid, segment_list);
+    // 连接点：一侧排不下时报错；直线落不到另一端的轮廓上时，这条线改走折线，重排
+    if (option.strict_ports) {
+      const bend_list = checkPorts(grid, option);
+      if (bend_list.length) {
+        if (pass >= MAX_PASS) throw new Error(bend_list.map((edge) => `${edgeName(edge)}落不到节点的轮廓上，也绕不成折线：拉开两端的节点，或给它写 from_side、to_side`).join('；'));
+        for (const edge of bend_list) edge.no_straight = true;
+        continue;
+      }
+    }
+    for (const route of route_list) chooseLabelSegment(grid, route, estimate, option);
+    const tuning = { extra: new Map(), gutter_min: new Map(), region_min: new Map(), attempt: new Map() };
+    // 最上方横通道里的标签要放在线的上方、最右侧竖通道里的标签要放在线的右侧，都在图边上，先留出位置
+    for (const route of route_list) {
+      const segment = route.segment_list[route.label_index];
+      const size = route.edge.label;
+      if (!size || !segment.gutter) continue;
+      if (segment.axis === 'h' && segment.line === 0) tuning.extra.set(segment.uid, size.height + LABEL_GAP);
+      if (segment.axis === 'v' && segment.line === 2 * grid.cols) tuning.extra.set(segment.uid, size.width + LABEL_GAP);
+    }
+    let geometry;
+    let placement;
+    for (let round = 0; round < MAX_ROUND; round += 1) {
+      geometry = computeGeometry(grid, segment_list, tuning, option);
+      placement = placeTexts(grid, geometry, route_list, option);
+      if (!placement.failure_list.length || !enlargeForFailures(placement.failure_list, geometry, tuning)) break;
+    }
+    // 居中的标题不挪开：被线穿过时，把穿过处拦住重排；重排几遍还穿过就报错
+    const crossing_list = centeredTitleCrossings(geometry, placement, route_list);
+    if (crossing_list.length) {
+      // 只有竖着从上边进出的线能拦；别的情形重排也无用
+      if (pass >= MAX_PASS || crossing_list.some(({ segment }) => segment.axis !== 'v')) {
+        throw new Error(crossing_list.map(({ route, group }) => `${edgeName(route.edge)}从上边穿过了${group.what || `分组“${group.id}”`}“${group.text}”的名称：名称固定居中，给这条线写 from_side、to_side 改用别的侧`).join('；'));
+      }
+      for (const { group, segment } of crossing_list) group.title_block_x.add(segment.line);
+      continue;
+    }
+    return { ...geometry, ...placement };
   }
-  return { ...geometry, ...placement };
+}
+
+/**
+ * 报错里怎样称呼一条连线：定义里的序号与两端。
+ * @param {object} edge 连线
+ * @returns {string} 如 edges[3]（a → b）
+ */
+function edgeName(edge) {
+  return `edges[${edge.index}]（${edge.from} → ${edge.to}）`;
 }
 
 /**
@@ -256,28 +309,34 @@ function selfLoopPath(grid, edge) {
 
 /**
  * 在抽象网格上找一条代价最小的正交路线（带方向的 Dijkstra）。
+ * 不能走的：别的节点所在的格子；frame_block 时与两端都无关的框；居中标题所在的一段上边框。
+ * 连线标了 no_straight 时不许一条直线连到底（状态里多记一位“拐过弯没有”）。
  * @param {object} grid 网格
  * @param {object} edge 连线
  * @param {object} estimate 估算坐标
  * @param {object} usage 已排连线的占用
  * @param {object} option 参数
- * @returns {Array<[number, number]>} 抽象折点（逐格）
+ * @param {{ title?: boolean, frame?: boolean, probe?: boolean }} [relax] 放开居中标题、放开无关的框；probe 时找不到返回 null，不报错
+ * @returns {Array<[number, number]>|null} 抽象折点（逐格）
  */
-function findPath(grid, edge, estimate, usage, option) {
+function findPath(grid, edge, estimate, usage, option, relax = {}) {
   const source = grid.node_map.get(edge.from);
   const target = grid.node_map.get(edge.to);
   const [sx, sy] = [2 * source.col + 1, 2 * source.row + 1];
   const [tx, ty] = [2 * target.col + 1, 2 * target.row + 1];
   const box = edgeBox(grid, edge);
   const crossable_list = crossableGroups(grid, edge);
+  const blocked_list = option.frame_block && !relax.frame ? unrelatedGroups(grid, edge) : [];
+  const bend = edge.no_straight === true;
+  const state = bend ? 2 : 1;
   const width = 2 * grid.cols + 1;
-  const keyOf = (x, y, dir) => (y * width + x) * 5 + dir;
+  const keyOf = (x, y, dir, turned) => ((y * width + x) * 5 + dir) * state + (bend ? turned : 0);
   const exit_list = edge.from_side ? [edge.from_side] : SIDE_LIST;
   const entry_list = edge.to_side ? [edge.to_side] : SIDE_LIST;
   const dist_map = new Map();
   const prev_map = new Map();
   const heap = new MinHeap();
-  const start_key = keyOf(sx, sy, 4);
+  const start_key = keyOf(sx, sy, 4, 0);
   dist_map.set(start_key, 0);
   heap.push(0, start_key);
   let found_key = null;
@@ -286,8 +345,10 @@ function findPath(grid, edge, estimate, usage, option) {
     if (!top) break;
     const [cost, key] = top;
     if (cost > dist_map.get(key)) continue;
-    const dir = key % 5;
-    const cell = (key - dir) / 5;
+    const turned = bend ? key % 2 : 0;
+    const base = bend ? (key - turned) / 2 : key;
+    const dir = base % 5;
+    const cell = (base - dir) / 5;
     const x = cell % width;
     const y = (cell - x) / width;
     if (x === tx && y === ty && dir !== 4) {
@@ -303,6 +364,9 @@ function findPath(grid, edge, estimate, usage, option) {
       const entering = nx === tx && ny === ty;
       if (entering && !entry_list.includes(SIDE_OF_ENTRY[next_dir])) continue;
       if (!entering && grid.cell_map.has(`${nx},${ny}`)) continue;
+      const next_turned = bend && (turned || (dir !== 4 && next_dir !== dir)) ? 1 : 0;
+      if (entering && bend && !next_turned) continue;
+      if (blocked_list.some((group) => insideGroup(group, x, y) !== insideGroup(group, nx, ny))) continue;
       let step = Math.abs(estimate.x[nx] - estimate.x[x]) + Math.abs(estimate.y[ny] - estimate.y[y]);
       if (dir !== 4 && next_dir !== dir) step += BEND_COST;
       if (dir !== 4 && next_dir === dir) {
@@ -311,15 +375,23 @@ function findPath(grid, edge, estimate, usage, option) {
         step += across * CROSS_COST + (usage.turn.get(`${x},${y}`) || 0) * TURN_NEAR_COST;
       }
       step += (usage.move.get(moveKey(x, y, nx, ny)) || 0) * SHARE_COST;
+      let forbidden = false;
       for (const group of crossable_list) {
         if (insideGroup(group, x, y) === insideGroup(group, nx, ny)) continue;
         step += GROUP_CROSS_COST;
-        // 从上边进出分组时穿过标题所在的一段，另加罚分，让线尽量从标题右边或从侧面进出
-        if (nx === x && Math.min(y, ny) === 2 * group.r1 && estimate.x[x] < group.title_right) step += TITLE_CROSS_COST;
+        // 从上边进出分组时穿过标题所在的一段，另加罚分，让线尽量从标题旁边或从侧面进出；居中的标题不许穿
+        if (nx === x && Math.min(y, ny) === 2 * group.r1 && ((estimate.x[x] < group.title_right && !(estimate.x[x] <= group.title_left)) || group.title_block_x.has(x))) {
+          if (group.title_align === 'center' && !relax.title) {
+            forbidden = true;
+            break;
+          }
+          step += TITLE_CROSS_COST;
+        }
       }
+      if (forbidden) continue;
       if (dir === 4) step += sideCost(usage, source, SIDE_OF_EXIT[next_dir], option.flow && SIDE_OF_EXIT[next_dir] !== 'bottom');
       if (entering) step += sideCost(usage, target, SIDE_OF_ENTRY[next_dir], option.flow && SIDE_OF_ENTRY[next_dir] !== 'top');
-      const next_key = keyOf(nx, ny, next_dir);
+      const next_key = keyOf(nx, ny, next_dir, next_turned);
       const next_cost = cost + step;
       if (next_cost < (dist_map.get(next_key) ?? Infinity)) {
         dist_map.set(next_key, next_cost);
@@ -328,13 +400,41 @@ function findPath(grid, edge, estimate, usage, option) {
       }
     }
   }
-  if (found_key === null) throw new Error(`连线 ${edge.from} → ${edge.to} 找不到路线（检查 from_side、to_side 是否把路堵死）`);
+  if (found_key === null) {
+    if (relax.probe) return null;
+    throw new Error(blockedMessage(grid, edge, estimate, usage, option));
+  }
   const point_list = [];
   for (let key = found_key; key !== undefined; key = prev_map.get(key)) {
-    const cell = Math.floor(key / 5);
+    const cell = Math.floor((bend ? Math.floor(key / 2) : key) / 5);
     point_list.push([cell % width, Math.floor(cell / width)]);
   }
   return point_list.reverse();
+}
+
+/**
+ * 找不到路线时说明是什么挡住了：放开居中标题能找到，是指定的进出侧逼着线穿过标题；放开无关的框能找到，说出挡路的框。
+ * @param {object} grid 网格
+ * @param {object} edge 连线
+ * @param {object} estimate 估算坐标
+ * @param {object} usage 已排连线的占用
+ * @param {object} option 参数
+ * @returns {string} 报错
+ */
+function blockedMessage(grid, edge, estimate, usage, option) {
+  const name = edgeName(edge);
+  const fixed = [edge.from_side && `from_side 为 ${edge.from_side}`, edge.to_side && `to_side 为 ${edge.to_side}`].filter(Boolean).join('、');
+  if (findPath(grid, edge, estimate, usage, option, { title: true, probe: true })) {
+    const group = [...grid.group_map.values()].find((item) => item.title_align === 'center');
+    return `${name}${fixed ? `的 ${fixed}，` : ''}只能从上边穿过${group.what || `分组“${group.id}”`}“${group.text}”的名称：名称固定居中，改用别的侧（写 from_side、to_side，如 left、right、bottom）`;
+  }
+  const relaxed = findPath(grid, edge, estimate, usage, option, { title: true, frame: true, probe: true });
+  if (relaxed) {
+    const crossed = unrelatedGroups(grid, edge).filter((group) => relaxed.some((point, index) => index > 0 && insideGroup(group, ...point) !== insideGroup(group, ...relaxed[index - 1])));
+    const what = crossed.map((group) => `“${group.text || group.id}”（${group.id}）`).join('、');
+    return `${name}被框${what}挡住，绕不开：线只能穿出两端各自所在的框，不进别的框；调整节点的行列，让这条线能从这些框外面绕过${fixed ? `，或改掉 ${fixed}` : ''}`;
+  }
+  return `连线 ${edge.from} → ${edge.to} 找不到路线（检查 from_side、to_side 是否把路堵死）`;
 }
 
 /**
@@ -407,6 +507,17 @@ function crossableGroups(grid, edge) {
   const keep_list = [];
   for (let item = group; item; item = item.parent ? grid.group_map.get(item.parent) : null) keep_list.push(item);
   return [...grid.group_map.values()].filter((item) => item.kind !== 'pool' && !keep_list.includes(item));
+}
+
+/**
+ * 与连线两端都无关的分组：两端都不在它里面（含间接）。frame_block 时线不进这些框。
+ * @param {object} grid 网格
+ * @param {object} edge 连线
+ * @returns {object[]} 分组
+ */
+function unrelatedGroups(grid, edge) {
+  const related = new Set([...grid.chain_map.get(edge.from), ...grid.chain_map.get(edge.to)]);
+  return [...grid.group_map.values()].filter((group) => group.kind !== 'pool' && !related.has(group));
 }
 
 /**
@@ -746,6 +857,156 @@ function chooseLabelSegment(grid, route, estimate, option) {
 }
 
 /**
+ * 节点中线上一簇道的道距：不超过 PORT_GAP，也不超过所接节点一侧放得下的间距（节点可另给 port_w、port_h、port_margin），
+ * 最小 6 像素。strict_ports 时直线两端的节点都算，否则只算一端。
+ * @param {object} grid 网格
+ * @param {object} cluster 簇
+ * @param {object} option 参数
+ * @returns {number} 道距（像素）
+ */
+function portGap(grid, cluster, option) {
+  let gap = PORT_GAP;
+  for (const segment of cluster.segment_list) {
+    const id_list = option.strict_ports ? [segment.source_end, segment.target_end] : [segment.source_end || segment.target_end];
+    for (const id of id_list) {
+      if (!id || cluster.track_count < 2) continue;
+      const node = grid.node_map.get(id);
+      if (node.small) continue;
+      gap = Math.min(gap, (portLength(node, segment.axis) - (node.port_margin ?? PORT_MARGIN) * 2) / (cluster.track_count - 1));
+    }
+  }
+  return Math.max(6, Math.floor(gap));
+}
+
+/**
+ * 节点一侧能排连接点的长度：竖线段接在上下侧，量宽；横线段接在左右侧，量高。
+ * @param {object} node 节点
+ * @param {string} axis 线段方向 v 或 h
+ * @returns {number} 像素
+ */
+function portLength(node, axis) {
+  return axis === 'v' ? node.port_w ?? node.width : node.port_h ?? node.height;
+}
+
+/**
+ * 连线在节点一侧离中心最远能偏多少还落在节点的轮廓上：椭圆取半轴的 ELLIPSE_REACH，参与者取人形的一半，其余取半边长少 2 像素。
+ * @param {object} node 节点
+ * @param {string} axis 线段方向 v 或 h
+ * @returns {number} 像素
+ */
+function reachOf(node, axis) {
+  const half = (axis === 'v' ? node.width : node.height) / 2;
+  if (node.shape === 'ellipse') return half * ELLIPSE_REACH;
+  if (node.port_w !== undefined || node.port_h !== undefined) return portLength(node, axis) / 2;
+  return half - 2;
+}
+
+/**
+ * 一簇道里接在同一节点同一侧的线端，按道的先后排好，并算出相邻两条至少要隔多远：两端的符号半宽相加，再空 HEAD_CLEAR；
+ * 没有符号的一端按线宽的一半算。
+ * @param {object} cluster 簇
+ * @returns {object[]} 各侧：节点、侧、线端（道、符号、连线、写进出侧的字段）、要隔的像素
+ */
+function sideGroups(cluster) {
+  const side_map = new Map();
+  for (const segment of cluster.segment_list) {
+    const edge = segment.route.edge;
+    const end_list = [
+      [segment.source_end, SIDE_OF_EXIT[segment.dir], edge.head_start, 'from_side'],
+      [segment.target_end, SIDE_OF_ENTRY[segment.dir], edge.head_end, 'to_side'],
+    ];
+    for (const [id, side, head, field] of end_list) {
+      if (!id) continue;
+      const key = `${id}:${side}`;
+      if (!side_map.has(key)) side_map.set(key, { id, side, end_list: [] });
+      side_map.get(key).end_list.push({ track: segment.track, head, edge, field });
+    }
+  }
+  const list = [...side_map.values()];
+  for (const item of list) {
+    item.end_list.sort((a, b) => a.track - b.track);
+    item.need = 0;
+    for (let index = 0; index + 1 < item.end_list.length; index += 1) {
+      const [a, b] = [item.end_list[index], item.end_list[index + 1]];
+      if ((!a.head && !b.head) || b.track === a.track) continue;
+      item.need = Math.max(item.need, ((a.head ? a.head.half : 0.5) + (b.head ? b.head.half : 0.5) + HEAD_CLEAR) / (b.track - a.track));
+    }
+  }
+  return list;
+}
+
+/**
+ * 查连接点（strict_ports）：带箭头的线在一侧排不下时报错，说明是哪几条线、建议改用哪一侧；
+ * 道偏得太远、落不到节点轮廓上的线：两端直连的改走折线（返回这些连线），其余的报错。
+ * @param {object} grid 网格（已分道）
+ * @param {object} option 参数
+ * @returns {object[]} 要改走折线的连线
+ */
+function checkPorts(grid, option) {
+  const problem_list = [];
+  const bend_set = new Set();
+  for (const cluster of grid.cluster_list) {
+    if (cluster.region !== 'C' || cluster.track_count < 2) continue;
+    const gap = portGap(grid, cluster, option);
+    for (const item of sideGroups(cluster)) {
+      if (item.need > gap) problem_list.push(crowdedMessage(grid, item, Math.ceil(item.need)));
+    }
+    for (const segment of cluster.segment_list) {
+      const offset = Math.round((segment.track - (cluster.track_count - 1) / 2) * gap);
+      for (const [id, side] of [[segment.source_end, SIDE_OF_EXIT[segment.dir]], [segment.target_end, SIDE_OF_ENTRY[segment.dir]]]) {
+        if (!id) continue;
+        const node = grid.node_map.get(id);
+        if (node.small || Math.abs(offset) <= reachOf(node, segment.axis)) continue;
+        const edge = segment.route.edge;
+        if (segment.route.segment_list.length === 1 && segment.source_end && segment.target_end && !edge.no_straight) bend_set.add(edge);
+        else problem_list.push(`“${node.id}”的${SIDE_NAME[side]}（${side}）接的线太多，${edgeName(edge)}排到了轮廓以外：把接在这一侧的几条线改到别的侧（写 from_side、to_side），或减少连到它的线`);
+      }
+    }
+  }
+  if (problem_list.length) throw new Error([...new Set(problem_list)].join('；'));
+  return [...bend_set];
+}
+
+/**
+ * 一侧排不下带箭头的线时的报错：列出这一侧的线，按别的侧还能再接几条，建议改用最空的一两侧。
+ * @param {object} grid 网格
+ * @param {object} item 这一侧（sideGroups 的一项）
+ * @param {number} need 相邻两条至少要隔的像素
+ * @returns {string} 报错
+ */
+function crowdedMessage(grid, item, need) {
+  const node = grid.node_map.get(item.id);
+  const used = new Map(SIDE_LIST.map((side) => [side, 0]));
+  for (const route of grid.route_list) {
+    const point_list = route.point_list;
+    const count = point_list.length;
+    if (route.edge.from === node.id) {
+      const side = SIDE_OF_EXIT[directionOf(point_list[0], point_list[1])];
+      used.set(side, used.get(side) + 1);
+    }
+    if (route.edge.to === node.id) {
+      const side = SIDE_OF_ENTRY[directionOf(point_list[count - 2], point_list[count - 1])];
+      used.set(side, used.get(side) + 1);
+    }
+  }
+  const spare_list = SIDE_LIST.filter((side) => side !== item.side)
+    .map((side) => {
+      const axis = side === 'left' || side === 'right' ? 'h' : 'v';
+      const room = portLength(node, axis) - (node.port_margin ?? PORT_MARGIN) * 2;
+      return { side, spare: Math.floor(room / need) + 1 - used.get(side) };
+    })
+    .filter((entry) => entry.spare > 0)
+    .sort((a, b) => b.spare - a.spare || SIDE_LIST.indexOf(a.side) - SIDE_LIST.indexOf(b.side))
+    .slice(0, 2);
+  const field_list = [...new Set(item.end_list.map((end) => end.field))].join('、');
+  const line_list = item.end_list.map((end) => edgeName(end.edge)).join('、');
+  const advice = spare_list.length
+    ? `把其中几条的 ${field_list} 改成 ${spare_list.map((entry) => `"${entry.side}"`).join(' 或 ')}`
+    : '各侧都排不下了：减少连到它的线，或拆图';
+  return `“${node.id}”的${SIDE_NAME[item.side]}（${item.side}）接了 ${item.end_list.length} 条线：${line_list}；带箭头的线相邻两条至少要隔 ${need} 像素，这一侧排不下：${advice}`;
+}
+
+/**
  * 由分道结果、标签预留与加宽量算出全部像素坐标。
  * @param {object} grid 网格
  * @param {object[]} segment_list 线段
@@ -756,17 +1017,9 @@ function chooseLabelSegment(grid, route, estimate, option) {
 function computeGeometry(grid, segment_list, tuning, option) {
   const node_list = grid.model.node_list;
   // 节点中线上的道：每簇以节点中心为准对称排开，簇内道距受节点边长限制
+  // （节点可另给连接点所占的宽高 port_w、port_h 与两端留白 port_margin，如参与者只在人形的范围里排开）
   for (const cluster of grid.cluster_list.filter((item) => item.region === 'C')) {
-    let gap = PORT_GAP;
-    for (const segment of cluster.segment_list) {
-      const id = segment.source_end || segment.target_end;
-      if (!id || cluster.track_count < 2) continue;
-      const node = grid.node_map.get(id);
-      if (node.small) continue;
-      const side_length = segment.axis === 'v' ? node.width : node.height;
-      gap = Math.min(gap, (side_length - PORT_MARGIN * 2) / (cluster.track_count - 1));
-    }
-    cluster.gap = Math.max(6, Math.floor(gap));
+    cluster.gap = portGap(grid, cluster, option);
     for (const segment of cluster.segment_list) {
       const id = segment.source_end || segment.target_end;
       const small = id && grid.node_map.get(id).small;
@@ -997,7 +1250,7 @@ function endPoint(box, segment, at_start) {
 }
 
 /**
- * 节点某侧在给定偏移处的边界坐标。
+ * 节点某侧在给定偏移处的边界坐标。椭圆按椭圆的轮廓；节点给了 end_inset 时，连线停在框向内缩进后的边上。
  * @param {object} box 节点框
  * @param {string} side top、bottom、left、right
  * @param {number} offset 相对节点中心的偏移
@@ -1007,6 +1260,16 @@ function boundaryAt(box, side, offset) {
   const shape = box.node.shape;
   const half_w = box.w / 2;
   const half_h = box.h / 2;
+  if (shape === 'ellipse') {
+    const vertical = side === 'top' || side === 'bottom';
+    const [along, across] = vertical ? [half_w, half_h] : [half_h, half_w];
+    const inset = across - across * Math.sqrt(Math.max(0, 1 - (offset / along) ** 2));
+    return { top: box.y + inset, bottom: box.y + box.h - inset, left: box.x + inset, right: box.x + box.w - inset }[side];
+  }
+  if (box.node.end_inset) {
+    const inset = box.node.end_inset[side];
+    return { top: box.y + inset, bottom: box.y + box.h - inset, left: box.x + inset, right: box.x + box.w - inset }[side];
+  }
   if (shape === 'diamond') {
     const ratio = Math.min(1, Math.abs(offset) / (side === 'top' || side === 'bottom' ? half_w : half_h));
     const inset = ratio * (side === 'top' || side === 'bottom' ? half_h : half_w);
@@ -1082,12 +1345,18 @@ function placeTexts(grid, geometry, route_list, option) {
     add(pool.left, pool.band_bottom - 1, pool.right, pool.band_bottom + 1, 'line', 'lane');
   }
 
-  // 分组标题：标题带里从左往右找第一个不压线的位置
+  // 分组标题：标题带里从左往右找第一个不压线的位置；居中的标题只放正中，压线时由 layoutGrid 让线绕开
   for (const frame of geometry.group_frame.values()) {
     if (frame.group.kind === 'pool') continue;
     const { width, height } = frame.group.title;
+    const min_x = frame.left + 8;
+    const x_list = [];
+    if (frame.group.title_align === 'center') x_list.push(Math.round((frame.left + frame.right - width) / 2));
+    else {
+      for (let x = min_x; x + width <= frame.right - 6; x += 6) x_list.push(x);
+    }
     let chosen = null;
-    for (let x = frame.left + 8; x + width <= frame.right - 6; x += 6) {
+    for (const x of x_list) {
       const rect = { x1: x - 2, y1: frame.band_top + 3, x2: x + width + 2, y2: frame.band_top + 3 + height };
       if (!hit(rect)) {
         chosen = { x, y: frame.band_top + 4, w: width, h: height };
@@ -1095,7 +1364,7 @@ function placeTexts(grid, geometry, route_list, option) {
       }
     }
     if (!chosen) {
-      chosen = { x: frame.left + 8, y: frame.band_top + 4, w: width, h: height };
+      chosen = { x: frame.group.title_align === 'center' ? Math.round((frame.left + frame.right - width) / 2) : frame.left + 8, y: frame.band_top + 4, w: width, h: height };
       // 标题左起第一条挡住它的线：把框内左侧留白加宽到标题能放在这条线左边
       const band = { x1: frame.left + 6, y1: frame.band_top + 3, x2: frame.right, y2: frame.band_top + 3 + height };
       const block_x = Math.min(...obstacle_list.filter((item) => item.kind === 'line' && item.x1 > band.x1 && item.x1 < band.x2 && item.y1 < band.y2 && band.y1 < item.y2).map((item) => item.x1), frame.right);
@@ -1106,20 +1375,25 @@ function placeTexts(grid, geometry, route_list, option) {
   }
 
   // 连线标签：先试选定的线段，再试其余线段；都不行时取压得最少的位置并记为失败
+  // frame_block 时标签也不进与两端都无关的框
   const label_box = new Map();
   for (const route of route_list) {
     const size = route.edge.label;
     if (!size) continue;
     const point_list = geometry.edge_point.get(route.edge.id);
     const segment_order = route.segment_list.map((_, index) => index).sort((a, b) => Math.abs(a - route.label_index) - Math.abs(b - route.label_index) || a - b);
+    const frame_list = option.frame_block ? unrelatedGroups(grid, route.edge).map((group) => geometry.group_frame.get(group.id)) : [];
+    const inFrame = (rect) => frame_list.some((frame) => rect.x1 < frame.right + 1 && frame.left - 1 < rect.x2 && rect.y1 < frame.bottom + 1 && frame.top - 1 < rect.y2);
+    const blocked = (rect) => hit(rect) || inFrame(rect);
+    const badness = (rect) => overlapArea(rect) + (inFrame(rect) ? 1e6 : 0);
     let chosen = null;
     let fallback = null;
     for (const index of segment_order) {
       const anchor_start = option.label_rule === 'first' && index === 0 && route.edge.from !== route.edge.to;
       const candidate_list = labelCandidates(point_list[index], point_list[index + 1], size, route.segment_list.length === 1, anchor_start);
-      chosen = candidate_list.find((rect) => !hit(rectOf(rect)));
+      chosen = candidate_list.find((rect) => !blocked(rectOf(rect)));
       if (chosen) break;
-      if (index === route.label_index) fallback = candidate_list.reduce((best, rect) => (overlapArea(rectOf(rect)) < overlapArea(rectOf(best)) ? rect : best), candidate_list[0]);
+      if (index === route.label_index) fallback = candidate_list.reduce((best, rect) => (badness(rectOf(rect)) < badness(rectOf(best)) ? rect : best), candidate_list[0]);
     }
     if (!chosen) {
       chosen = fallback;
@@ -1150,6 +1424,31 @@ function placeTexts(grid, geometry, route_list, option) {
     }
   }
   return { title_box, lane_box, mult_box, label_box, failure_list };
+}
+
+/**
+ * 居中的标题被哪些线穿过：取放不下的居中标题，找像素折线与标题框（四周各放宽 2 像素）相交的线段。
+ * @param {object} geometry 像素排版
+ * @param {object} placement 文字位置与失败清单
+ * @param {object[]} route_list 路线
+ * @returns {Array<{ route: object, segment: object, group: object }>} 穿过标题的线段
+ */
+function centeredTitleCrossings(geometry, placement, route_list) {
+  const crossing_list = [];
+  for (const failure of placement.failure_list) {
+    if (failure.kind !== 'title' || failure.frame.group.title_align !== 'center') continue;
+    const group = failure.frame.group;
+    const box = placement.title_box.get(group.id);
+    const [x1, y1, x2, y2] = [box.x - 2, box.y - 2, box.x + box.w + 2, box.y + box.h + 2];
+    for (const route of route_list) {
+      const point_list = geometry.edge_point.get(route.edge.id);
+      route.segment_list.forEach((segment, index) => {
+        const [a, b] = [point_list[index], point_list[index + 1]];
+        if (Math.min(a[0], b[0]) <= x2 && x1 <= Math.max(a[0], b[0]) && Math.min(a[1], b[1]) <= y2 && y1 <= Math.max(a[1], b[1])) crossing_list.push({ route, segment, group });
+      });
+    }
+  }
+  return crossing_list;
 }
 
 /**
@@ -1292,6 +1591,8 @@ function enlargeForFailures(failure_list, geometry, tuning) {
     tuning.attempt.set(attempt_key, attempt + 1);
     if (failure.kind === 'title') {
       const group = failure.frame.group;
+      // 居中的标题不靠加宽左侧留白解决，由 layoutGrid 让线绕开
+      if (group.title_align === 'center') continue;
       const current = geometry.v_layout[group.c1].region_size.get(`H${group.depth}`);
       raise(tuning.region_min, `v${group.c1}:H${group.depth}`, current + Math.max(8, failure.deficit));
       continue;

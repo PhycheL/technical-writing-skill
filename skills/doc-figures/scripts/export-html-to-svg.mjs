@@ -4,10 +4,16 @@
  * 静态 SVG 里能写什么、怎样写，是与 doc-output 转换脚本的约定，见 ../../doc-output/references/static-svg.md；改这里的输出前先读它。
  *
  * 自动识别并无损导出三类 HTML 图源：
- * 1. 纯 HTML+CSS UML 图（.figure[data-type]：时序图、活动图、状态图、概念类图、组件图；gen-figure.mjs 输出）
+ * 1. 纯 HTML+CSS UML 图（.figure[data-type]：时序图、活动图、状态图、概念类图、组件图、用例图、部署图；gen-figure.mjs 输出）
  *    - 节点、圆角框、旋转菱形、实心圆/牛眼、圆柱、类分隔线、注释折角框
- *    - 按 data-edge 合并正交折线并识别 CSS border 箭头 / 斜线箭头（实心三角、开口箭头、空心三角、实心/空心菱形），
- *      延伸端点贴合目标框边并挂标准 marker，使 Visio 自动建立粘连动态连接线
+ *    - 用例的椭圆（原生椭圆，名字在里面）；参与者的人形（头是椭圆，身体、手臂、两腿是三条折线，名字是单独的文字）；
+ *      部署图外部边界的虚线框
+ *    - 按 data-edge 合并正交折线，延伸端点贴合目标框边并挂标准 marker，使 Visio 自动建立粘连动态连接线。线端符号：
+ *      · 用例图、部署图的线在第一段上写明了两端的节点、符号与尖端坐标（data-from、data-to、data-start、data-end、
+ *        data-tip-start、data-tip-end），照写；折线从 data-from 的节点画到 data-to 的节点；符号的各笔（带 data-head-of）不再收；
+ *      · 其余五种图按 lineEnd 的画法认符号：CSS border 三角是实心三角（背靠背一对是实心菱形），从同一个尖端画出的两笔斜线
+ *        是开口箭头（有封底短线时是空心三角），首尾相接的四笔是空心菱形；笔画端点要重合，不拿相距几像素的笔画去凑。
+ *        每个符号挂到离它最近、还没挂符号的那一端（6 像素以内）
  * 2. 纯 HTML+CSS 层次框图（.diagram 且不含 <svg>：gen-layers.mjs 输出）
  *    - 层框、竖排/横排层标题框、分区框与顶标题、原子框、数据源圆柱、层间支撑箭头、侧栏
  * 3. 内嵌 <svg> 图源（gen-composition.mjs 的组成图、gen_gantt.mjs 的甘特图、部署架构图、自定义矢量图、Mermaid 渲染 SVG）
@@ -209,6 +215,10 @@ function collectInBrowser() {
     }
 
     const children = [...container.children];
+    // 写明线端的图：坐标相对 container（出图时整体平移过的图里是那一层包装）
+    const containerRect = container.getBoundingClientRect();
+    const containerOffset = [containerRect.left - ox, containerRect.top - oy];
+    const edgeDeclMap = new Map(); // edgeKey -> {from, to, start, end, tipStart, tipEnd}
     const figType = figEl.dataset.type || '';
     const isMainTextEl = (p) => Boolean(p && (p.classList.contains('t15') || p.closest('.t15')));
     const boldMainTypes = new Set(['activity', 'sequence', 'state', 'component', 'class']);
@@ -230,6 +240,8 @@ function collectInBrowser() {
     }
 
     for (const el of children) {
+      // 写明了线端的图，符号的各笔由线上的 data-start、data-end 写成 marker，不再收
+      if (el.dataset.headOf) continue;
       const cls = el.classList;
       const r = el.getBoundingClientRect();
       const x = r.left - ox;
@@ -259,6 +271,10 @@ function collectInBrowser() {
         if (edgeKey) {
           if (!edgeSegMap.has(edgeKey)) edgeSegMap.set(edgeKey, []);
           edgeSegMap.get(edgeKey).push({ p1, p2, dashed: isDashed });
+          if (el.dataset.from !== undefined) {
+            const d = el.dataset;
+            edgeDeclMap.set(edgeKey, { from: d.from, to: d.to, start: d.start, end: d.end, tipStart: d.tipStart, tipEnd: d.tipEnd });
+          }
         } else {
           looseShortLns.push({ p1, p2, used: false });
         }
@@ -317,6 +333,33 @@ function collectInBrowser() {
 
       // 5) 节点 .node
       if (cls.contains('node')) {
+        // 5-1) 用例图的用例：原生椭圆，名字是椭圆里的文字（字重按画出来的取）
+        if (el.dataset.shape === 'ellipse') {
+          nodeElems.push({
+            kind: 'ellipse', cx: x + w / 2, cy: y + h / 2, rx: w / 2, ry: h / 2,
+            fill: '#ffffff', stroke: '#000000', stroke_width: 1, dash: '',
+          });
+          textElems.push(...collectDomText(el, ox, oy, { forceAnchor: 'middle' }));
+          continue;
+        }
+        // 5-2) 参与者：头是椭圆，身体、手臂、两腿是三条折线，名字在人形下面；透明的节点框不输出。
+        //      几何取自节点的 data-head（圆心 x、y 与半径）与 data-lines（分号隔开的折线），坐标相对节点框左上角
+        if (el.dataset.shape === 'actor') {
+          const [hx, hy, hr] = el.dataset.head.split(',').map(Number);
+          nodeElems.push({
+            kind: 'ellipse', cx: x + hx, cy: y + hy, rx: hr, ry: hr,
+            fill: '#ffffff', stroke: '#000000', stroke_width: 1, dash: '',
+          });
+          for (const line of el.dataset.lines.split(';')) {
+            nodeElems.push({
+              kind: 'polyline',
+              point_list: line.split(' ').map((pair) => pair.split(',').map(Number)).map(([px_, py_]) => [x + px_, y + py_]),
+              fill: 'none', stroke: '#000000', stroke_width: 1, dash: '', marker_start: '', marker_end: '',
+            });
+          }
+          textElems.push(...collectDomText(el, ox, oy, { forceAnchor: 'middle' }));
+          continue;
+        }
         // 5a) 起点实心黑圆
         if (cls.contains('dot')) {
           nodeElems.push({
@@ -374,7 +417,8 @@ function collectInBrowser() {
               fill: '#ffffff', stroke: '#000000', stroke_width: 1, dash: '',
             });
           }
-          textElems.push(...collectDomText(el, ox, oy, { forceAnchor: 'middle', forceBold: isMainTextEl }));
+          // 旧有的五种图把 15 号字一律压成粗体；用例图、部署图按画出来的字重取（数据库的说明行是常规字）
+          textElems.push(...collectDomText(el, ox, oy, { forceAnchor: 'middle', forceBold: boldMainTypes.has(figType) ? isMainTextEl : false }));
           continue;
         }
         // 5e) 常规矩形/圆角/类图/状态图/注释节点
@@ -421,7 +465,8 @@ function collectInBrowser() {
     // 处理边界框与折线（edgeSegMap）
     const edgePolylines = [];
     for (const [edgeKey, segs] of edgeSegMap.entries()) {
-      // 泳道池外框 g-__pool、组件分组框 g-*、时序片段外框 f\d+ → 合并 4 边为透明矩形
+      // 泳道池外框 g-__pool、组件分组框与用例图系统边界、部署图的框 g-*、时序片段外框 f\d+ → 合并 4 边为透明矩形
+      // （部署图的外部边界四边是虚线，矩形也是虚线）
       if (/^(g-|f\d+$)/.test(edgeKey) && segs.length === 4) {
         const xs = segs.flatMap((s) => [s.p1[0], s.p2[0]]);
         const ys = segs.flatMap((s) => [s.p1[1], s.p2[1]]);
@@ -429,7 +474,7 @@ function collectInBrowser() {
         const rx1 = Math.max(...xs), ry1 = Math.max(...ys);
         bgElems.push({
           kind: 'rect', x: rx0, y: ry0, w: rx1 - rx0, h: ry1 - ry0, rx: 0,
-          fill: 'none', stroke: '#000000', stroke_width: 1, dash: '',
+          fill: 'none', stroke: '#000000', stroke_width: 1, dash: segs.some((s) => s.dashed) ? '5 4' : '',
         });
         continue;
       }
@@ -448,6 +493,20 @@ function collectInBrowser() {
       // 将同一连线的多段正交线段拼接成有序点列
       const dashed = segs.some((s) => s.dashed);
       const pts = stitchSegments(segs);
+      const decl = edgeDeclMap.get(edgeKey);
+      if (decl) {
+        // 写明了线端：从 data-from 的节点画到 data-to 的节点，有符号的一端延到尖端，挂上写明的 marker
+        orientFrom(pts, decl);
+        const tipOf = (text) => text.split(',').map(Number).map((value, index) => value + containerOffset[index]);
+        const markerOf = (name) => (name && name !== 'none' ? name : '');
+        if (markerOf(decl.start)) pts[0] = tipOf(decl.tipStart);
+        if (markerOf(decl.end)) pts[pts.length - 1] = tipOf(decl.tipEnd);
+        edgePolylines.push({
+          edgeKey, kind: 'polyline', point_list: pts, fill: 'none', stroke: '#000000', stroke_width: 1,
+          dash: dashed ? '5 4' : '', marker_start: markerOf(decl.start), marker_end: markerOf(decl.end), declared: true,
+        });
+        continue;
+      }
       edgePolylines.push({
         edgeKey,
         kind: 'polyline',
@@ -459,6 +518,17 @@ function collectInBrowser() {
         marker_start: '',
         marker_end: '',
       });
+    }
+
+    /** 把拼好的折线掉过头来，让它从 data-from 的节点出发（自连线两端是同一个节点，不动）。 */
+    function orientFrom(pts, decl) {
+      if (decl.from === decl.to) return;
+      const fromEl = figEl.querySelector(`.node[data-id="${CSS.escape(decl.from)}"]`);
+      if (!fromEl) return;
+      const fr = fromEl.getBoundingClientRect();
+      const box = { x1: fr.left - ox, y1: fr.top - oy, x2: fr.right - ox, y2: fr.bottom - oy };
+      const gap = (p) => Math.hypot(Math.max(box.x1 - p[0], 0, p[0] - box.x2), Math.max(box.y1 - p[1], 0, p[1] - box.y2));
+      if (gap(pts[pts.length - 1]) < gap(pts[0])) pts.reverse();
     }
 
     // 识别线端符号集合
@@ -487,28 +557,25 @@ function collectInBrowser() {
       }
     }
 
-    // b) 识别 .sl 组成的空心菱形（4 条闭合）、空心三角（2 条共点 + 1 条封底 .ln）、开口箭头（2 条共点）
+    // b) 识别 .sl 组成的线端，照 lineEnd 的画法：空心菱形是首尾相接围成一圈的四笔（尖端→侧角→后角→侧角→尖端），
+    //    开口箭头、空心三角是从同一个尖端画出的两笔（空心三角另有一条封底的短 .ln）；端点重合（SAME_POINT 以内）才算一组，
+    //    挤在一起的几个符号不会凑成一个。凑不成组的单笔（片段标签折角、注释折角）原样输出
+    const SAME_POINT = 0.75;
     for (let i = 0; i < rawSlants.length; i += 1) {
       if (rawSlants[i].used) continue;
-      // 收集同簇斜线（互相连通距离 <= 2.5）
-      const cluster = [rawSlants[i]];
-      rawSlants[i].used = true;
-      let grew = true;
-      while (grew) {
-        grew = false;
-        for (const sl of rawSlants) {
-          if (sl.used) continue;
-          const touches = cluster.some((c) =>
-            dist(c.p1, sl.p1) <= 2.5 || dist(c.p1, sl.p2) <= 2.5 ||
-            dist(c.p2, sl.p1) <= 2.5 || dist(c.p2, sl.p2) <= 2.5
-          );
-          if (touches) {
-            sl.used = true;
-            cluster.push(sl);
-            grew = true;
-          }
-        }
+      const first = rawSlants[i];
+      const ring = [first];
+      while (ring.length < 4) {
+        const tail = ring[ring.length - 1].p2;
+        const next = rawSlants.find((sl) => !sl.used && !ring.includes(sl) && dist(sl.p1, tail) <= SAME_POINT);
+        if (!next) break;
+        ring.push(next);
       }
+      const mate = rawSlants.find((sl) => sl !== first && !sl.used && dist(sl.p1, first.p1) <= SAME_POINT);
+      let cluster = [first];
+      if (ring.length === 4 && dist(ring[3].p2, first.p1) <= SAME_POINT) cluster = ring;
+      else if (mate) cluster = [first, mate];
+      for (const sl of cluster) sl.used = true;
       if (cluster.length === 4) {
         // 空心菱形：找对角线两端点（距离最远的一对顶点或水平/竖直轴向两端）
         const verts = cluster.map((c) => c.p1);
@@ -522,13 +589,9 @@ function collectInBrowser() {
         }
         markers.push({ type: 'hollow-diamond', tips: bestPair });
       } else if (cluster.length === 2) {
-        // 找两条斜线的交点（即尖端），以及两个底端点
+        // 两笔从同一个尖端画出：尖端是共同的起点，两个底端点是各自的终点
         const [a, b] = cluster;
-        let tip = a.p1, o1 = a.p2, o2 = b.p2;
-        if (dist(a.p1, b.p1) <= 2.5) { tip = a.p1; o1 = a.p2; o2 = b.p2; }
-        else if (dist(a.p1, b.p2) <= 2.5) { tip = a.p1; o1 = a.p2; o2 = b.p1; }
-        else if (dist(a.p2, b.p1) <= 2.5) { tip = a.p2; o1 = a.p1; o2 = b.p2; }
-        else if (dist(a.p2, b.p2) <= 2.5) { tip = a.p2; o1 = a.p1; o2 = b.p1; }
+        const tip = a.p1, o1 = a.p2, o2 = b.p2;
         const baseMid = [(o1[0] + o2[0]) / 2, (o1[1] + o2[1]) / 2];
         // 检查是否存在封底的短 .ln
         const baseLn = looseShortLns.find((ln) => !ln.used &&
@@ -560,10 +623,12 @@ function collectInBrowser() {
       }
     }
 
-    // 将识别出的 marker 绑定到对应的折线端点并延伸端点至尖端（贴合节点框边）
-    for (const mk of markers) {
-      let best = null;
+    // 将识别出的 marker 绑定到对应的折线端点并延伸端点至尖端（贴合节点框边）：
+    // 先量出每个符号到每个端点的距离（6 像素以内），由近到远一一配对，一个端点只挂一个符号；写明了线端的折线不参与
+    const pairList = [];
+    markers.forEach((mk, index) => {
       for (const pl of edgePolylines) {
+        if (pl.declared) continue;
         const startPt = pl.point_list[0];
         const endPt = pl.point_list[pl.point_list.length - 1];
         for (const [isStart, pt] of [[true, startPt], [false, endPt]]) {
@@ -583,20 +648,23 @@ function collectInBrowser() {
             d = Math.min(dist(pt, mk.back), dist(pt, mk.tip));
             targetTip = mk.tip;
           }
-          if (d <= 6 && (!best || d < best.d)) {
-            best = { d, pl, isStart, targetTip };
-          }
+          if (d <= 6) pairList.push({ d, index, pl, isStart, targetTip, type: mk.type });
         }
       }
-      if (best) {
-        const { pl, isStart, targetTip } = best;
-        if (isStart) {
-          pl.point_list[0] = targetTip;
-          pl.marker_start = mk.type;
-        } else {
-          pl.point_list[pl.point_list.length - 1] = targetTip;
-          pl.marker_end = mk.type;
-        }
+    });
+    pairList.sort((a, b) => a.d - b.d || a.index - b.index);
+    const markerBound = new Set();
+    const endBound = new Set();
+    for (const { index, pl, isStart, targetTip, type } of pairList) {
+      if (markerBound.has(index) || endBound.has(`${pl.edgeKey}:${isStart}`)) continue;
+      markerBound.add(index);
+      endBound.add(`${pl.edgeKey}:${isStart}`);
+      if (isStart) {
+        pl.point_list[0] = targetTip;
+        pl.marker_start = type;
+      } else {
+        pl.point_list[pl.point_list.length - 1] = targetTip;
+        pl.marker_end = type;
       }
     }
 

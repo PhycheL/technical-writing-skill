@@ -1,0 +1,16 @@
+{
+  "type": "component",
+  "nodes": [
+    {"id": "hub", "text": "归档服务\n统一入口", "row": 2, "col": 2},
+    {"id": "b", "text": "申请模块", "row": 1, "col": 1},
+    {"id": "c", "text": "管理模块", "row": 2, "col": 1},
+    {"id": "d", "text": "签发模块", "row": 3, "col": 1},
+    {"id": "e", "text": "核对模块", "row": 4, "col": 1}
+  ],
+  "edges": [
+    {"from": "b", "to": "hub", "line": "dashed", "to_side": "left"},
+    {"from": "c", "to": "hub", "line": "dashed", "to_side": "left"},
+    {"from": "d", "to": "hub", "line": "dashed", "to_side": "left"},
+    {"from": "e", "to": "hub", "line": "dashed", "to_side": "left"}
+  ]
+}

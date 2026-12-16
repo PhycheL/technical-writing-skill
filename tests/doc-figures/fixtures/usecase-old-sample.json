@@ -1,0 +1,35 @@
+{
+  "type": "usecase",
+  "title": "接口宏定义建模用例图",
+  "boundary": "接口协议管理工具",
+  "nodes": [
+    { "id": "developer", "kind": "actor", "text": "软件开发人员", "row": 1, "col": 1 },
+    { "id": "user", "kind": "actor", "text": "用户", "row": 2, "col": 1 },
+    { "id": "designer", "kind": "actor", "text": "协议设计人员", "row": 3, "col": 1 },
+    { "id": "convert_tool", "kind": "actor", "stereotype": "system", "text": "接口转换工具", "row": 7, "col": 4 },
+    { "id": "uc_preview", "text": "预览宏定义", "row": 2, "col": 2 },
+    { "id": "uc_derived", "text": "查看接口派生常量", "row": 2, "col": 3 },
+    { "id": "uc_create", "text": "新建宏定义", "row": 3, "col": 2 },
+    { "id": "uc_check", "text": "校验宏名称与取值", "row": 3, "col": 3 },
+    { "id": "uc_update", "text": "编辑宏定义", "row": 4, "col": 2 },
+    { "id": "uc_delete", "text": "删除宏定义", "row": 5, "col": 2 },
+    { "id": "uc_usage", "text": "查询宏的引用位置", "row": 5, "col": 3 },
+    { "id": "uc_refer", "text": "在字段参数中引用宏", "row": 6, "col": 2 },
+    { "id": "uc_export", "text": "导出宏定义\n供外部工具读取", "row": 7, "col": 2 }
+  ],
+  "edges": [
+    { "from": "designer", "to": "user", "rel": "generalization" },
+    { "from": "developer", "to": "user", "rel": "generalization" },
+    { "from": "user", "to": "uc_preview" },
+    { "from": "designer", "to": "uc_create", "from_side": "right" },
+    { "from": "designer", "to": "uc_update", "from_side": "right" },
+    { "from": "designer", "to": "uc_delete", "from_side": "right" },
+    { "from": "designer", "to": "uc_refer", "from_side": "right" },
+    { "from": "designer", "to": "uc_export", "from_side": "right" },
+    { "from": "uc_create", "to": "uc_check", "rel": "include" },
+    { "from": "uc_update", "to": "uc_check", "rel": "include" },
+    { "from": "uc_delete", "to": "uc_usage", "rel": "include" },
+    { "from": "uc_derived", "to": "uc_preview", "rel": "extend" },
+    { "from": "uc_export", "to": "convert_tool" }
+  ]
+}

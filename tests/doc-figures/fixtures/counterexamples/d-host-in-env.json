@@ -1,0 +1,10 @@
+{
+  "type": "deployment",
+  "nodes": [
+    {"id": "srv", "text": "主机", "row": 1, "col": 1, "kind": "node", "stereotype": "device"}
+  ],
+  "groups": [
+    {"id": "vm", "title": "虚拟机", "stereotype": "execution environment", "members": ["srv"]}
+  ],
+  "edges": []
+}

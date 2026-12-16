@@ -6,8 +6,9 @@
  *
  * 在任何目录下运行都行，相对路径按当前目录解析。给目录时取其中全部 .json（不进子目录）；输出目录不存在时自动建。
  * 定义里的 type 区分图的种类：sequence（时序图）、activity（活动图）、state（状态图）、
- * class（概念数据关系图）、component（组件图）。共同写法见 <技能目录>/references/uml.md，各种图的写法见同目录的
- * sequence.md、activity.md、state.md、class.md、component.md。
+ * class（概念数据关系图）、component（组件图）、usecase（用例图）、deployment（部署图）。共同写法见
+ * <技能目录>/references/uml.md，各种图的写法见同目录的 sequence.md、activity.md、state.md、class.md、component.md、
+ * usecase.md、deployment.md。
  * 定义有错时逐条报出、不生成该图，退出码为 1；“需留意”只提示，照常生成；参数不对时退出码为 2。
  */
 import fs from 'node:fs';

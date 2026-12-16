@@ -1,0 +1,14 @@
+{
+  "type": "deployment",
+  "nodes": [
+    {"id": "term", "text": "借阅终端", "row": 1, "col": 1, "kind": "node", "stereotype": "device"},
+    {"id": "app", "text": "借阅服务", "row": 2, "col": 1}
+  ],
+  "groups": [
+    {"id": "srv", "title": "应用主机", "stereotype": "device", "members": ["app"]},
+    {"id": "env", "title": "浏览器", "stereotype": "execution environment", "members": ["srv"]}
+  ],
+  "edges": [
+    {"from": "term", "to": "app", "label": "HTTPS", "arrow": "end"}
+  ]
+}

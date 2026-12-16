@@ -1,0 +1,13 @@
+{
+  "type": "usecase",
+  "boundary": "借阅系统",
+  "nodes": [
+    {"id": "a", "text": "读者", "row": 1, "col": 1, "kind": "actor"},
+    {"id": "b", "text": "借书", "row": 1, "col": 2},
+    {"id": "c", "text": "馆员", "row": 1, "col": 3, "kind": "actor"}
+  ],
+  "edges": [
+    {"from": "a", "to": "b"},
+    {"from": "c", "to": "a", "rel": "generalization"}
+  ]
+}

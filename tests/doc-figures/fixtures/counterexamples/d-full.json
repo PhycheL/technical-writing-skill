@@ -1,0 +1,15 @@
+{
+  "type": "deployment",
+  "nodes": [
+    {"id": "term", "text": "借阅终端", "row": 1, "col": 1, "kind": "node", "stereotype": "device"},
+    {"id": "app", "text": "借阅服务", "row": 1, "col": 2},
+    {"id": "db", "text": "借阅记录\n历史数据", "row": 2, "col": 2, "kind": "database"}
+  ],
+  "groups": [
+    {"id": "srv", "title": "应用主机", "stereotype": "device", "members": ["app", "db"]}
+  ],
+  "edges": [
+    {"from": "term", "to": "app", "label": "HTTPS", "arrow": "end"},
+    {"from": "app", "to": "db", "label": "读写", "arrow": "end"}
+  ]
+}

@@ -1,0 +1,24 @@
+{
+  "type": "deployment",
+  "title": "表单管理分系统的部署",
+  "nodes": [
+    { "id": "page", "text": "表单设计页面", "row": 1, "col": 1 },
+    { "id": "form_svc", "text": "表单管理服务", "row": 1, "col": 2 },
+    { "id": "package", "kind": "artifact", "text": "表单定义包", "row": 1, "col": 3 },
+    { "id": "db", "kind": "database", "text": "表单数据库", "row": 2, "col": 2 },
+    { "id": "fill_host", "kind": "node", "stereotype": "device", "text": "填报服务器", "row": 2, "col": 3 }
+  ],
+  "groups": [
+    { "id": "pc", "stereotype": "device", "title": "用户计算机", "members": ["browser"] },
+    { "id": "browser", "stereotype": "execution environment", "title": "浏览器", "members": ["page"] },
+    { "id": "app_host", "stereotype": "device", "title": "应用服务器", "members": ["form_svc", "package"] },
+    { "id": "db_host", "stereotype": "device", "title": "数据库服务器", "members": ["db"] },
+    { "id": "fill_sys", "kind": "external", "title": "数据填报系统", "members": ["fill_host"] }
+  ],
+  "edges": [
+    { "from": "page", "to": "form_svc", "label": "HTTP", "arrow": "end" },
+    { "from": "form_svc", "to": "db", "label": "读写", "arrow": "end" },
+    { "from": "form_svc", "to": "package", "label": "导出", "line": "dashed", "arrow": "end" },
+    { "from": "package", "to": "fill_host", "label": "离线介质拷贝", "line": "dashed", "arrow": "end" }
+  ]
+}

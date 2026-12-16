@@ -1,6 +1,6 @@
 ---
 name: doc-figures
-description: 画图：用 HTML+CSS 画技术文档里的黑白图，出 PNG 并自检。用户要画或改层次框图、组成图、时序图、活动图、状态图、类图、组件图、甘特图、界面原型图，或要给截图加标注时使用。
+description: 画图：用 HTML+CSS 画技术文档里的黑白图，出 PNG 并自检。用户要画或改层次框图、组成图、时序图、活动图、状态图、类图、组件图、用例图、部署图、甘特图、界面原型图，或要给截图加标注时使用。
 ---
 
 # 画图
@@ -20,11 +20,13 @@ description: 画图：用 HTML+CSS 画技术文档里的黑白图，出 PNG 并�
 | 状态图 | 有生命周期的对象 | [references/state.md](references/state.md) | 同上 |
 | 类图（概念数据关系图） | 数据的实体与关系 | [references/class.md](references/class.md) | 同上 |
 | 组件图 | 组成与调用关系：上下文、内部结构 | [references/component.md](references/component.md) | 同上 |
+| 用例图 | 系统对外的功能：参与者、系统边界里的用例及其关系 | [references/usecase.md](references/usecase.md) | 同上 |
+| 部署图 | 运行环境：设备、执行环境、上面的部件与数据，以及节点之间的连接 | [references/deployment.md](references/deployment.md) | 同上 |
 | 甘特图 | 项目实施进度：阶段、任务、进度节点 | [references/gantt.md](references/gantt.md) | `gen_gantt.mjs` |
 | 界面原型图 | 设计里的界面画面，按设计需要取来或改出来 | [references/prototype.md](references/prototype.md) | 没有专用脚本，截图可借 `shot.mjs` |
 | 截图标注 | 在运行着的软件画面上用红框、标签、箭头指出操作位置 | [references/screenshot.md](references/screenshot.md) | `shot.mjs` |
 
-- 时序图、活动图、状态图、类图、组件图五种共用的命令、自检项、网格写法和调图办法在 [references/uml.md](references/uml.md)，画这五种图先读它。
+- 时序图、活动图、状态图、类图、组件图、用例图、部署图七种共用的命令、自检项、网格写法和调图办法在 [references/uml.md](references/uml.md)，画这七种图先读它。
 - 各种图共同的样子（黑白、字体、线和框、图里的文字、尺寸）在 [references/look.md](references/look.md)。
 - 脚本要用的 Node、playwright-core、本机 Chrome 和两个环境变量在 [references/runtime.md](references/runtime.md)；脚本报找不到 Playwright 或浏览器时照它处理。
 - 脚本都在 `<技能目录>/scripts/`，每种图的样例定义在 `<技能目录>/assets/examples/`，可以从同种的样例改起。
@@ -41,7 +43,7 @@ description: 画图：用 HTML+CSS 画技术文档里的黑白图，出 PNG 并�
 
 ### 2 出图
 
-跑规定文件里的生成命令。UML 五种图跑 `gen-figure.mjs`；组成图、甘特图的生成命令同时截 PNG。
+跑规定文件里的生成命令。UML 七种图跑 `gen-figure.mjs`；组成图、甘特图的生成命令同时截 PNG。
 
 完成标准：生成脚本没有报“错误”；报的“需留意”逐条看过，改掉了或记下保留的理由。
 
@@ -49,7 +51,7 @@ description: 画图：用 HTML+CSS 画技术文档里的黑白图，出 PNG 并�
 
 各种图的自检不同：
 
-- UML 五种图：跑 `render-figures.mjs`，查溢出、重叠、压线、尺寸和放行清单以外的英文。`--allow`（追加放行的英文）和 `--sheet`（拼对照图）只有这个脚本有，只用于这五种图。
+- UML 七种图：跑 `render-figures.mjs`，查溢出、重叠、压线、尺寸和放行清单以外的英文。`--allow`（追加放行的英文）和 `--sheet`（拼对照图）只有这个脚本有，只用于这七种图。
 - 组成图、甘特图：第 2 步的生成命令已经截图自检，不另跑。
 - 层次框图：在它自己的第 6 步，`gen-layers.mjs` 查数量与命名，`check-layers.mjs` 查溢出、换行、越界和层间间隙。
 - 截图、界面原型图：没有自检脚本，跳过这一步，靠第 4 步看图。

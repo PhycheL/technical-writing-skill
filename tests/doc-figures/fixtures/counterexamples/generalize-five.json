@@ -1,0 +1,21 @@
+{
+  "type": "usecase",
+  "boundary": "借阅系统",
+  "nodes": [
+    {"id": "u", "text": "读者", "row": 2, "col": 1, "kind": "actor"},
+    {"id": "a0", "text": "申请个人借阅", "row": 1, "col": 2},
+    {"id": "a1", "text": "申请家庭借阅", "row": 2, "col": 2},
+    {"id": "a2", "text": "申请集体借阅", "row": 3, "col": 2},
+    {"id": "a3", "text": "申请临时借阅", "row": 4, "col": 2},
+    {"id": "a4", "text": "申请跨馆借阅", "row": 5, "col": 2},
+    {"id": "common", "text": "办理借阅", "row": 3, "col": 3}
+  ],
+  "edges": [
+    {"from": "u", "to": "a1"},
+    {"from": "a0", "to": "common", "rel": "generalization", "to_side": "left"},
+    {"from": "a1", "to": "common", "rel": "generalization", "to_side": "left"},
+    {"from": "a2", "to": "common", "rel": "generalization", "to_side": "left"},
+    {"from": "a3", "to": "common", "rel": "generalization", "to_side": "left"},
+    {"from": "a4", "to": "common", "rel": "generalization", "to_side": "left"}
+  ]
+}

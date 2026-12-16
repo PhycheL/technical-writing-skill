@@ -1,0 +1,17 @@
+{
+  "type": "usecase",
+  "boundary": "借阅系统",
+  "nodes": [
+    {"id": "u", "text": "管理员", "row": 1, "col": 1, "kind": "actor"},
+    {"id": "a0", "text": "检索图书", "row": 1, "col": 2},
+    {"id": "a1", "text": "新增图书", "row": 2, "col": 2},
+    {"id": "a2", "text": "借阅图书", "row": 3, "col": 2},
+    {"id": "a3", "text": "归还图书", "row": 4, "col": 2}
+  ],
+  "edges": [
+    {"from": "u", "to": "a0", "from_side": "right"},
+    {"from": "u", "to": "a1", "from_side": "right"},
+    {"from": "u", "to": "a2", "from_side": "right"},
+    {"from": "u", "to": "a3", "from_side": "right"}
+  ]
+}

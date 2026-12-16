@@ -12,7 +12,7 @@
 ## 字体与字重
 
 - 字体：“PingFang SC”“Hiragino Sans GB”“Microsoft YaHei”“Noto Sans CJK SC”，无衬线。截图标注的标签用 PingFang SC、Microsoft YaHei。
-- 名字用粗体：UML 图的动作、状态、类、组件、参与者的名称；层次框图的层名、分区名、原子框、数据源、侧栏框；组成图的根框和模块框。
+- 名字用粗体：UML 图的动作、状态、类、组件、用例、参与者、运行节点的名称，用例图系统边界的名称；层次框图的层名、分区名、原子框、数据源、侧栏框；组成图的根框和模块框。
 - 说明用常规字：连线上的标签、构造型、类的属性、状态的内部活动、注释、组件名称下面的说明、层次框图的层间说明，以及组成图的叶节点。
 - 文字宽度按苹方估算。在没有苹方的机器上截图，个别框可能偏紧，自检会报出来。
 
@@ -29,8 +29,8 @@
 - 图里写中文，脚本画的各种图都一样。英文只留换个项目也常见的通行缩写：TCP、UDP、IP、IPv4、IPv6、HTTP、HTTPS、CRC、XML、JSON、CSV、ID、CPU、PNG、SVG、PDF、UML、Word、Excel，以及时序图片段的关键字 alt、opt、loop。
 - 项目自己的词、某个行业的词（如某种中间件、某个标准号）由那次任务定，在汇报里说明留下了哪些英文。
 - 英文单词、英文标识符、类名、表名、接口路径、文件名都不进图，换成中文说法。
-- 英文由谁查：UML 五种图由 `render-figures.mjs` 查，上面那张表就是它的放行清单，任务定下的词用它的 `--allow` 追加（见 uml.md）。层次框图、组成图、甘特图的脚本不查英文，看图时逐张查。截图上的画面文字由调用的文档技能定，界面原型图的见 prototype.md 第 2 节。
-- 构造型用 UML 的英文关键字，全部图一致：«actor»、«system»、«service»、«component»、«external»、«artifact»、«device»、«execution environment»、«enumeration»、«abstract»。定义里写中文构造型，生成脚本报错，不出图。
+- 英文由谁查：UML 七种图由 `render-figures.mjs` 查，上面那张表就是它的放行清单，任务定下的词用它的 `--allow` 追加（见 uml.md）。层次框图、组成图、甘特图的脚本不查英文，看图时逐张查。截图上的画面文字由调用的文档技能定，界面原型图的见 prototype.md 第 2 节。
+- 构造型用 UML 的英文关键字，全部图一致：«actor»、«system»、«service»、«component»、«external»、«artifact»、«device»、«execution environment»、«enumeration»、«abstract»；用例图连线上的关键字 «include»、«extend» 由脚本照写。定义里写中文构造型，生成脚本报错，不出图。
 - 换行：UML 图的写法、每行几个字、一个框几行见 uml.md“文字的行数与换行”。层次框图的名字只占一行，字数见 layers/rules.md 第 4 节，排出来折了行时 `check-layers.mjs` 报“换行”。组成图的根框、模块框放不下一行时，脚本自动均衡折成 2～3 行。
 
 ## 尺寸
