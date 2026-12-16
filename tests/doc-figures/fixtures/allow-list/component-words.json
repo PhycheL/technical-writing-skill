@@ -1,0 +1,22 @@
+{
+  "type": "component",
+  "title": "放行词表：移出的英文",
+  "nodes": [
+    { "id": "n1", "text": "DDS 数据分发", "row": 1, "col": 1 },
+    { "id": "n2", "text": "IDL 接口定义", "row": 1, "col": 2 },
+    { "id": "n3", "text": "ICD 接口文件", "row": 1, "col": 3 },
+    { "id": "n4", "text": "GJB438 文档", "row": 1, "col": 4 },
+    { "id": "n5", "text": "QoS 策略", "row": 2, "col": 1 },
+    { "id": "n6", "text": "LSB 与 MSB", "row": 2, "col": 2 },
+    { "id": "n7", "text": "BCD 编码", "row": 2, "col": 3 },
+    { "id": "n8", "text": "Java 服务", "row": 2, "col": 4 },
+    { "id": "n9", "text": "C 与 C++ 代理", "row": 3, "col": 2 },
+    { "id": "n10", "text": "CRC 校验", "row": 3, "col": 3 }
+  ],
+  "edges": [
+    { "from": "n1", "to": "n5" },
+    { "from": "n2", "to": "n6" },
+    { "from": "n6", "to": "n9" },
+    { "from": "n7", "to": "n10" }
+  ]
+}

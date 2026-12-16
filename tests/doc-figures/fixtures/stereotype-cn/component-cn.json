@@ -1,0 +1,18 @@
+{
+  "type": "component",
+  "title": "中文构造型：节点与分组",
+  "nodes": [
+    { "id": "user", "kind": "actor", "text": "表单设计人员", "row": 1, "col": 1 },
+    { "id": "edit", "stereotype": "服务", "text": "表单编辑", "row": 2, "col": 1 },
+    { "id": "check", "text": "发布校验", "row": 2, "col": 2 },
+    { "id": "db", "kind": "database", "text": "表单数据库", "row": 3, "col": 2 }
+  ],
+  "groups": [
+    { "id": "svc", "title": "表单管理服务", "stereotype": "设备", "members": ["edit", "check"] }
+  ],
+  "edges": [
+    { "from": "user", "to": "edit", "label": "操作" },
+    { "from": "edit", "to": "check", "label": "提交校验" },
+    { "from": "check", "to": "db", "label": "读写" }
+  ]
+}

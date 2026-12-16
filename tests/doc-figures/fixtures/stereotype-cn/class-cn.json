@@ -1,0 +1,11 @@
+{
+  "type": "class",
+  "title": "中文构造型：类",
+  "nodes": [
+    { "id": "form", "text": "表单", "attributes": ["表单名称", "版本号"], "row": 1, "col": 1 },
+    { "id": "state", "text": "版本状态", "stereotype": "枚举", "attributes": ["草稿", "已发布"], "row": 1, "col": 2 }
+  ],
+  "edges": [
+    { "from": "form", "to": "state", "rel": "dependency", "label": "取值于" }
+  ]
+}

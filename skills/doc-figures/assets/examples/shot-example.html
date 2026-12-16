@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>表单管理</title>
+<style>
+  body { margin: 0; font: 14px "PingFang SC", "Microsoft YaHei", sans-serif; color: #1f2329; background: #f5f6f7; }
+  header { height: 48px; padding: 0 24px; display: flex; align-items: center; background: #fff; border-bottom: 1px solid #dee0e3; font-size: 16px; font-weight: 600; }
+  main { display: flex; gap: 16px; padding: 16px 24px; }
+  .panel { background: #fff; border: 1px solid #dee0e3; border-radius: 6px; padding: 16px; }
+  .list { flex: 1; }
+  .toolbar { display: flex; gap: 8px; margin-bottom: 12px; }
+  button { height: 32px; padding: 0 14px; border: 1px solid #c9cdd4; border-radius: 4px; background: #fff; font: inherit; }
+  button.primary { background: #3370ff; border-color: #3370ff; color: #fff; }
+  table { width: 100%; border-collapse: collapse; }
+  th, td { height: 40px; padding: 0 12px; text-align: left; border-bottom: 1px solid #eff0f1; }
+  th { color: #646a73; font-weight: 500; background: #f8f9fa; }
+  tr.selected td { background: #eef3ff; }
+  #history { width: 300px; }
+  #history h2 { margin: 0 0 12px; font-size: 15px; }
+  #history li { margin-bottom: 10px; }
+  #history ul { margin: 0; padding-left: 18px; }
+</style>
+</head>
+<body>
+<header>表单管理</header>
+<main>
+  <section class="panel list">
+    <div class="toolbar">
+      <button class="primary">新建表单</button>
+      <button>导入</button>
+      <button>导出</button>
+    </div>
+    <table>
+      <thead><tr><th>表单名称</th><th>当前版本</th><th>状态</th><th>更新时间</th></tr></thead>
+      <tbody>
+        <tr><td>设备巡检记录</td><td>2.1</td><td>已发布</td><td>2026-03-12</td></tr>
+        <tr class="selected"><td>物资领用申请</td><td>1.4</td><td>草稿</td><td>2026-04-02</td></tr>
+        <tr><td>月度工作总结</td><td>3.0</td><td>已发布</td><td>2026-04-18</td></tr>
+        <tr><td>访客登记</td><td>1.0</td><td>待审核</td><td>2026-05-06</td></tr>
+      </tbody>
+    </table>
+  </section>
+  <aside id="history" class="panel">
+    <h2>版本历史</h2>
+    <ul>
+      <li>1.4 草稿，2026-04-02</li>
+      <li>1.3 已发布，2026-02-20</li>
+      <li>1.2 已被取代，2025-12-08</li>
+    </ul>
+  </aside>
+</main>
+</body>
+</html>

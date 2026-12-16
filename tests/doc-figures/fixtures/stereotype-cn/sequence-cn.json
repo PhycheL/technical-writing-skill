@@ -1,0 +1,14 @@
+{
+  "type": "sequence",
+  "title": "中文构造型：参与者",
+  "participants": [
+    { "id": "user", "name": "表单设计人员", "kind": "actor" },
+    { "id": "svc", "name": "表单管理服务", "stereotype": "服务" },
+    { "id": "ext", "name": "数据填报系统", "stereotype": "外部系统" }
+  ],
+  "messages": [
+    { "from": "user", "to": "svc", "text": "提交发布请求" },
+    { "from": "svc", "to": "ext", "text": "下发表单定义" },
+    { "from": "svc", "to": "user", "text": "发布成功", "kind": "return" }
+  ]
+}
