@@ -1,0 +1,22 @@
+{
+  "type": "deployment",
+  "title": "本地部署",
+  "nodes": [
+    {"id": "page", "text": "借阅办理页面", "row": 1, "col": 1},
+    {"id": "svc", "text": "借阅服务", "row": 1, "col": 2},
+    {"id": "card", "kind": "node", "stereotype": "device", "text": "读者证服务器", "row": 1, "col": 3},
+    {"id": "db", "kind": "database", "text": "馆藏库与\n借阅记录库", "row": 2, "col": 2}
+  ],
+  "groups": [
+    {"id": "pc", "stereotype": "device", "title": "馆员计算机", "members": ["browser"]},
+    {"id": "browser", "stereotype": "execution environment", "title": "浏览器", "members": ["page"]},
+    {"id": "app_host", "stereotype": "device", "title": "应用服务器", "members": ["svc"]},
+    {"id": "db_host", "stereotype": "device", "title": "数据库服务器", "members": ["db"]},
+    {"id": "card_sys", "kind": "external", "title": "读者证管理系统", "members": ["card"]}
+  ],
+  "edges": [
+    {"from": "page", "to": "svc", "label": "HTTPS", "arrow": "end"},
+    {"from": "svc", "to": "db", "label": "读写", "arrow": "end"},
+    {"from": "svc", "to": "card", "label": "读取读者证状态", "arrow": "end"}
+  ]
+}

@@ -1,0 +1,26 @@
+{
+  "type": "activity",
+  "title": "馆藏图书登记流程",
+  "lanes": [
+    {"name": "馆员"},
+    {"name": "借阅服务", "cols": 2}
+  ],
+  "nodes": [
+    {"id": "start", "kind": "initial", "row": 1, "col": 1},
+    {"id": "fill", "text": "填写书名、作者\n索书号与馆藏位置", "row": 2, "col": 1},
+    {"id": "check", "text": "核对索书号\n是否已被占用", "row": 3, "col": 2},
+    {"id": "free", "kind": "decision", "row": 4, "col": 2},
+    {"id": "save", "text": "保存馆藏记录\n图书为在架状态", "row": 5, "col": 2},
+    {"id": "refuse", "text": "拒绝登记\n说明原因", "row": 5, "col": 3},
+    {"id": "end", "kind": "final", "row": 6, "col": 2}
+  ],
+  "edges": [
+    {"from": "start", "to": "fill"},
+    {"from": "fill", "to": "check"},
+    {"from": "check", "to": "free"},
+    {"from": "free", "to": "save", "label": "[未被占用]"},
+    {"from": "free", "to": "refuse", "label": "[已被占用]"},
+    {"from": "save", "to": "end"},
+    {"from": "refuse", "to": "end", "from_side": "bottom", "to_side": "right"}
+  ]
+}

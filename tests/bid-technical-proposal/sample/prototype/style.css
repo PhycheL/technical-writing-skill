@@ -1,0 +1,17 @@
+body { margin: 0; font-family: "PingFang SC", "Microsoft YaHei", sans-serif; font-size: 14px; color: #1f2328; background: #f3f4f6; }
+main { width: 860px; margin: 24px; background: #fff; border: 1px solid #d0d7de; border-radius: 6px; }
+header { padding: 12px 20px; border-bottom: 1px solid #d0d7de; font-size: 16px; font-weight: 600; }
+section { padding: 16px 20px; }
+.row { display: flex; align-items: center; margin-bottom: 12px; }
+.row label { width: 90px; color: #57606a; }
+.row input { width: 320px; padding: 6px 8px; border: 1px solid #d0d7de; border-radius: 4px; font-size: 14px; }
+button { padding: 6px 14px; margin-left: 8px; border: 1px solid #d0d7de; border-radius: 4px; background: #f6f8fa; font-size: 14px; }
+button.primary { background: #1f6feb; border-color: #1f6feb; color: #fff; }
+.hint { margin-left: 8px; color: #1a7f37; }
+.warn { color: #cf222e; }
+.card { display: flex; gap: 32px; padding: 12px 20px; background: #f6f8fa; border-bottom: 1px solid #d0d7de; }
+.card b { font-weight: 600; }
+table { width: 100%; border-collapse: collapse; }
+th, td { padding: 8px 10px; border-bottom: 1px solid #eaeef2; text-align: left; }
+th { color: #57606a; font-weight: 500; }
+.actions { padding: 12px 20px; text-align: right; border-top: 1px solid #d0d7de; }

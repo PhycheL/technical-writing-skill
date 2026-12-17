@@ -1,0 +1,26 @@
+{
+  "type": "activity",
+  "title": "读者借阅业务流程",
+  "lanes": [
+    {"name": "读者"},
+    {"name": "馆员", "cols": 2}
+  ],
+  "nodes": [
+    {"id": "start", "kind": "initial", "row": 1, "col": 1},
+    {"id": "pick", "text": "出示读者证\n选好图书", "row": 2, "col": 1},
+    {"id": "check", "text": "核对读者证状态\n与已借数量", "row": 3, "col": 2},
+    {"id": "ok", "kind": "decision", "row": 4, "col": 2},
+    {"id": "lend", "text": "办理借阅\n告知到期日", "row": 5, "col": 2},
+    {"id": "refuse", "text": "告知不能借阅\n的原因", "row": 5, "col": 3},
+    {"id": "end", "kind": "final", "row": 6, "col": 2}
+  ],
+  "edges": [
+    {"from": "start", "to": "pick"},
+    {"from": "pick", "to": "check"},
+    {"from": "check", "to": "ok"},
+    {"from": "ok", "to": "lend", "label": "[满足]"},
+    {"from": "ok", "to": "refuse", "label": "[不满足]"},
+    {"from": "lend", "to": "end"},
+    {"from": "refuse", "to": "end", "from_side": "bottom", "to_side": "right"}
+  ]
+}

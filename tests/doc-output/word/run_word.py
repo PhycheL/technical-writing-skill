@@ -343,7 +343,9 @@ def section_spd(f, work, figs):
 # ---------------------------------------------------------------- 三 新检查查新旧输出
 
 def checker_errors(md, config, project=None, include_toc=False):
-    cfg = config_mod.build(str(config), str(project) if project else None, load_extensions=lambda p, r: None)
+    # 文档配置可能经 extensions 登记了文档技能自己的检查（如投标的 BD 检查），照 to_word.py 一样载入
+    from lib.ext import load_extensions
+    cfg = config_mod.build(str(config), str(project) if project else None, load_extensions=load_extensions)
     parsed = md_mod.parse(md.read_text(encoding='utf-8'), cfg.data, md.name)
     checker = check_docx(md, md.with_suffix('.docx'), cfg.data, parsed, include_toc=include_toc)
     return checker.errors

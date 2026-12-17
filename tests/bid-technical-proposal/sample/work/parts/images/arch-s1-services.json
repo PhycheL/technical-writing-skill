@@ -1,0 +1,18 @@
+{
+  "type": "component",
+  "title": "借阅分系统服务交互关系",
+  "nodes": [
+    {"id": "card", "kind": "external", "text": "读者证管理系统", "row": 1, "col": 1},
+    {"id": "report", "kind": "external", "text": "统计报表系统", "row": 1, "col": 3},
+    {"id": "svc", "stereotype": "service", "text": "借阅服务", "row": 2, "col": 2},
+    {"id": "db", "kind": "database", "text": "馆藏库与\n借阅记录库", "row": 3, "col": 2}
+  ],
+  "groups": [
+    {"id": "own", "title": "借阅分系统", "members": ["svc", "db"]}
+  ],
+  "edges": [
+    {"from": "svc", "to": "card", "label": "读者证状态查询"},
+    {"from": "report", "to": "svc", "label": "借阅接口\n馆藏查询接口"},
+    {"from": "svc", "to": "db", "label": "独立读写", "arrow": "both"}
+  ]
+}

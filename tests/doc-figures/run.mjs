@@ -23,6 +23,9 @@
  *   改动 10：shot.mjs 的 annotate 等两帧、标注画稳才返回；旧脚本不等，对照时由测试驱动给旧脚本补上同样的等待
  *   改动 11：压平时多图页面不导出：每张图都有单图页面（同名、只放这张图、图 id 与文件名相同）一起压平时打印一行“跳过”，
  *            缺了或对不上就报失败、列出这些图 id；旧脚本只导出第一张、不报。对不上的情形在 tests/doc-output/visio/run_visio.py 里测
+ *   改动 12：甘特图的进度数据 month_weeks、weeks_per_month 都不写时按真实公历周次算（一周归它的星期四所在的月），旧脚本按每月 4 周；
+ *            打印的时槽数取算出来的数，数据不写 total_slots 时旧脚本打印“undefined”。技能里的甘特图样例因此改成真实周次（第五节）；
+ *            新旧对照仍用原样例作输入，它写了 weeks_per_month: 4，两边输出相同
  *
  * 技能里有三个 UML 样例照规定改过内容（见 CHANGED_SAMPLE_MAP），不再与原样例相同，改查它们能生成、自检没有问题；
  * 新旧对比仍用原样例作输入。
@@ -932,11 +935,44 @@ console.log('\n五、组成图与甘特图');
     fs.readFileSync(composition_asset, 'utf8') === fs.readFileSync(composition_ref, 'utf8').replace('"密级访问控制"', '"角色访问控制"'),
   );
   const schedule_ref = path.join(BID, 'assets/examples/schedule-example.json');
-  check('样例 schedule-example.json 与原样例相同', sameFile(path.join(ASSETS, 'schedule-example.json'), schedule_ref));
+  const schedule_asset = path.join(ASSETS, 'schedule-example.json');
+  {
+    // 改动 12：技能里的样例照真实公历周次排。2026 年 9 月起六个月各有 4、5、4、5、4、4 个星期四，共 26 周
+    const [asset, ref] = [schedule_asset, schedule_ref].map((file) => JSON.parse(fs.readFileSync(file, 'utf8')));
+    const SLOT_KEY_LIST = ['slot', 'start_slot', 'end_slot', 'time_range', 'weeks_per_month', 'total_slots'];
+    const strip = (data) => JSON.stringify(data, (key, value) => (SLOT_KEY_LIST.includes(key) ? undefined : value));
+    const week_list = [4, 5, 4, 5, 4, 4];
+    const slotWeek = (slot) => {
+      let month_index = 0;
+      let rest = slot;
+      while (rest >= week_list[month_index]) rest -= week_list[month_index++];
+      const zero = 8 + month_index;
+      return { year: 2026 + Math.floor(zero / 12), month: (zero % 12) + 1, week: rest + 1 };
+    };
+    const timeRange = (start, end) => {
+      const [a, b] = [slotWeek(start), slotWeek(end)];
+      if (start === end) return `${a.year} 年 ${a.month} 月第 ${a.week} 周`;
+      return `${a.year} 年 ${a.month} 月第 ${a.week} 周—${a.year === b.year ? '' : `${b.year} 年 `}${b.month} 月第 ${b.week} 周`;
+    };
+    const task_list = asset.phases.flatMap((phase) => phase.tasks);
+    const bad_list = [...asset.phases, ...task_list]
+      .filter((item) => item.end_slot >= 26 || item.time_range !== timeRange(item.start_slot, item.end_slot))
+      .map((item) => item.wbs || item.id);
+    for (const node of asset.nodes) {
+      const task = task_list.find((item) => item.wbs === node.task_wbs);
+      const at = task && slotWeek(node.slot);
+      if (!task || node.slot !== task.end_slot || node.month !== `${at.year} 年 ${at.month} 月`) bad_list.push(node.id);
+    }
+    check(
+      '样例 schedule-example.json 照真实公历周次排（改动 12）：不写 weeks_per_month、total_slots，时槽和起止时间按各月 4、5、4、5、4、4 周重排，进度节点在任务末端，别的字段与原样例相同',
+      !('weeks_per_month' in asset) && !('total_slots' in asset) && strip(asset) === strip(ref) && bad_list.length === 0,
+      bad_list.length ? `对不上：${bad_list.join('、')}` : '',
+    );
+  }
 
   const case_list = [
     { key: 'composition', old_script: path.join(OLD.figure, 'gen-composition.mjs'), new_script: path.join(NEW, 'gen-composition.mjs'), input: composition_ref, asset: composition_asset },
-    { key: 'gantt', old_script: OLD.gantt, new_script: path.join(NEW, 'gen_gantt.mjs'), input: schedule_ref, asset: path.join(ASSETS, 'schedule-example.json') },
+    { key: 'gantt', old_script: OLD.gantt, new_script: path.join(NEW, 'gen_gantt.mjs'), input: schedule_ref, asset: schedule_asset },
   ];
   for (const item of case_list) {
     const [dir_old, dir_new] = [path.join(OLD_ROOT, item.key), path.join(NEW_ROOT, item.key)];
@@ -955,6 +991,35 @@ console.log('\n五、组成图与甘特图');
     const asset_run = run(item.new_script, [item.asset, path.join(dir_new, 'asset', html_name)], NEW_ENV);
     check(`${item.key} 用技能里的样例出图，自检没有告警`, asset_run.status === 0 && fs.existsSync(path.join(dir_new, 'asset', `${item.key}.png`)), lastLine(asset_run));
   }
+
+  // 改动 12：每月几周。两个字段都不写时按真实公历周次算（2026 年 53 周、2027 年 52 周）；写了 month_weeks、weeks_per_month 照写的；
+  // total_slots 与真实周次对不上时报错、不出图
+  const week_dir = path.join(NEW_ROOT, 'gantt-weeks');
+  fs.mkdirSync(week_dir, { recursive: true });
+  const base = JSON.parse(fs.readFileSync(schedule_asset, 'utf8'));
+  const week_case_list = [
+    { name: '样例原样（2026 年 9 月起六个月）', patch: {}, status: 0, slots: 26, text: ['2026 年（共 18 周）', '>2027 年<'] },
+    { name: '2026 年全年', patch: { start_month: '2026-01', total_months: 12 }, status: 0, slots: 53, text: ['2026 年实施周期（按真实公历划分，全年 53 周）'] },
+    { name: '2027 年全年', patch: { start_month: '2027-01', total_months: 12 }, status: 0, slots: 52, text: ['2027 年实施周期（按真实公历划分，全年 52 周）'] },
+    { name: '写了 month_weeks', patch: { month_weeks: [5, 5, 5, 5, 5, 5] }, status: 0, slots: 30, text: ['2026 年（每月 5 周）'] },
+    { name: '写了 weeks_per_month', patch: { weeks_per_month: 5 }, status: 0, slots: 30, text: ['2026 年（每月 5 周）'] },
+    { name: 'total_slots 与真实周次对不上', patch: { total_slots: 24 }, status: 1, error: 'total_slots(24) 与按真实公历周次算出的周数(26，各月 4、5、4、5、4、4 周) 不一致' },
+  ];
+  week_case_list.forEach((item, index) => {
+    const data_file = path.join(week_dir, `weeks-${index}.json`);
+    const html_file = path.join(week_dir, `weeks-${index}.html`);
+    fs.writeFileSync(data_file, JSON.stringify({ ...base, ...item.patch }, null, 2));
+    const result = run(path.join(NEW, 'gen_gantt.mjs'), [data_file, html_file, '--no-png'], NEW_ENV);
+    let ok = result.status === item.status;
+    if (item.error) {
+      ok = ok && result.stderr.includes(item.error) && !fs.existsSync(html_file);
+    } else {
+      const html = fs.existsSync(html_file) ? fs.readFileSync(html_file, 'utf8') : '';
+      ok = ok && result.stdout.includes(` / ${item.slots} 时槽 / `) && item.text.every((text) => html.includes(text));
+    }
+    check(`甘特图每月几周（改动 12）：${item.name}${item.error ? '，报错、不出图' : `，${item.slots} 个时槽`}`, ok, lastLine(result));
+  });
+  expectDiff(12, '甘特图的进度数据两个字段都不写时按真实公历周次画（旧脚本每月 4 周），表头写“共 N 周”或“按真实公历划分，全年 N 周”；技能里的样例改成真实周次');
 }
 
 // ---------- 六、截图标注 ----------
@@ -1636,7 +1701,7 @@ console.log('\n十二、上色');
 
 const fail_list = result_list.filter(({ ok }) => !ok);
 console.log('\n与旧脚本的差别，按改动归类：');
-for (const change of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]) {
+for (const change of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]) {
   for (const { what } of diff_list.filter((item) => item.change === change)) console.log(`  改动 ${change}：${what}`);
 }
 console.log(`样例：${Object.keys(CHANGED_SAMPLE_MAP).length} 个 UML 样例照规定改过内容，查的是能生成、自检没有问题：${Object.keys(CHANGED_SAMPLE_MAP).join('、')}`);

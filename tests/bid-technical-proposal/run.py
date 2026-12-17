@@ -1,0 +1,1116 @@
+#!/usr/bin/env python3
+"""投标技术方案技能（skills/bid-technical-proposal/）的测试。
+
+用法：python3 tests/bid-technical-proposal/run.py [--keep] [--update]
+用 /usr/bin/python3（3.9）和 python3.12 各跑一次。
+
+一 技能正文（SKILL.md、references/*.md）
+   1. 代码块和行内代码里的命令（以 python3、node、<工具目录>/venv/bin/python 开头）：记号换成实际目录后脚本都在；
+      Python 脚本 --help 退出码 0，命令里的选项都在 --help 里；Node 脚本的选项写在脚本里。
+   2. 点名的共用技能文件和目录都在；后面写了“第 N 节”“x.y”“第 N 步”或加引号的标题的，那一节在。
+   3. 写作原则的条目号（“行文 x.y”“标题 x.y”“组织 x.y”，含“～”“、”连写的，以及“行文第 N 组”）都指得到条目；
+      文件之间的“xx.md 第 N 节第 M 条”“xx.md x.y”“xx.md“标题””“全书基线第 N 节”“设计基线第 N 节”“第 N 步”都指得到。
+   4. 本技能的检查 BD01～BD11：bid_checks.py 注册的、checks.md 第 2 节表里的、config/bid.json 用到的三处一致；
+      SKILL.md“参考”列全了 references/ 和 scripts/ 的文件。
+二 样稿走一遍（sample/）：样稿复制到临时目录，一里的命令换上样稿的文件，照步骤依次跑，退出码与各步的完成标准相符：
+   第 2 步 层次框图：gen-layers --split、check-layers、拷 PNG。
+   第 4 步 界面原型：样稿自带的 prototype/shot.mjs 调画图的 shot.mjs，截 3 张 ui- 图。
+   第 5 步 出图：UML 图逐个 gen-figure，组成图 gen-composition，按分稿代号 render-figures；
+          进度数据检查、出表（与分稿里的表相同）、出甘特图、--doc 核对。
+   第 6 步 七份分稿自检退出码 0，没有错误和预警；只交一章、一份分稿时给它统一编号，临时号改成正式号。
+   第 7 步 合稿退出码 0，图收进 images/，成稿与 sample/expected/ 逐字相同；检查成稿退出码 0，没有错误和预警。
+   第 8 步 转 Visio 退出码 0，除 ui- 外每张图都有 .vsdx。
+   第 9 步 转 Word 退出码 0，输出“检查通过”。
+三 反例：在分稿、成稿、进度数据里改出本技能不许的写法，BD01～BD11 和进度数据的检查都报得出，级别和退出码相符；
+   项目配置关掉 BD04、改 BD09 的次序、放行 F12 时照配置报；不该报的写法（没有号的“对应技术要求”、实现方案里的
+   毫秒、功能小节里不编号的小标题）不报。进度数据：缺 scope、deliverable 时报错、不出表，起止时间和阶段的格由
+   脚本推出、表里没有“（补上……）”，--doc 查表头和每一格，short_month、node_label 也查；关掉 BD04 时写“里程碑”
+   的数据检查、出表、出甘特图（--allow-milestones）都通过。
+四 拆开与独立成篇：
+   1. 借阅分系统按层拆成两份分稿（第二份从一层写起），各自自检通过；照 SKILL.md 第 6 步的命令合成一章、检查、
+      只跑 BD09 都通过；两份合进全书后检查通过，成稿除图片前缀外与 sample/expected/ 相同。分稿里写错标题照报，
+      合稿时少一层（全书、一章）照报。
+   2. 借阅分系统独立成篇（三章，各章从第一行的标题写起），用继承共用项目配置的自己的项目配置：各章自检、合稿、
+      检查成稿都通过；第一行的“技术要求”改了字报 BD08，第一行的“功能设计”下标题写错报 BD09；
+      用全书的项目配置查它，BD08、BD09 报“无从核对”。
+
+运行要求（缺了就打印安装办法、退出码 2，不悄悄跳过）：
+- Node 和本机 Chrome；playwright-core 装在系统临时目录下的 figure-playwright，或用 FIGURE_PLAYWRIGHT_DIR 指明：
+    npm install playwright-core --prefix <系统临时目录>/figure-playwright --cache <系统临时目录>/figure-playwright/npm-cache
+- 转 Word 的虚拟环境：系统临时目录下的 doc-output-word/venv：
+    python3 -m venv <系统临时目录>/doc-output-word/venv
+    <系统临时目录>/doc-output-word/venv/bin/pip install python-docx==1.2.0 latex2mathml
+- 不用本机的 Pandoc：样稿的项目配置由一份测试用的配置继承，把 M11 的命令换成出稿工具测试里的桩程序
+  （tests/doc-output/fixtures/bin/pandoc_stub.py），结果不随本机装没装 Pandoc 变。
+所有输出都写在系统临时目录里新建的目录，跑完删掉（--keep 时保留）。--update 时用这次的成稿改写 sample/expected/。
+退出码：全部通过 0，有不通过的 1，缺运行环境 2。
+"""
+import argparse
+import json
+import os
+import re
+import shlex
+import shutil
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+sys.dont_write_bytecode = True
+
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parent.parent
+SKILLS = ROOT / 'skills'
+SKILL = SKILLS / 'bid-technical-proposal'
+MARKERS = {
+    '本技能': SKILL,
+    '写作原则': SKILLS / 'doc-writing-principles',
+    '画图': SKILLS / 'doc-figures',
+    '出稿工具': SKILLS / 'doc-output',
+}
+PRINCIPLES = MARKERS['写作原则'] / 'references'
+SAMPLE = HERE / 'sample'
+TITLE = '社区图书馆借阅系统技术方案'
+PANDOC_STUB = ROOT / 'tests' / 'doc-output' / 'fixtures' / 'bin' / 'pandoc_stub.py'
+TMP = Path(tempfile.gettempdir())
+TOOL_DIR = TMP / 'doc-output-word'
+VENV_PYTHON = TOOL_DIR / 'venv' / 'bin' / 'python'
+COMMAND_START = ('python3 ', 'node ', '<工具目录>/venv/bin/python ', 'cp ')
+INSTALL_PLAYWRIGHT = (
+    f'npm install playwright-core --prefix {TMP / "figure-playwright"} --cache {TMP / "figure-playwright" / "npm-cache"}'
+)
+INSTALL_WORD = f'python3 -m venv {TOOL_DIR / "venv"}\n  {TOOL_DIR / "venv" / "bin" / "pip"} install python-docx==1.2.0 latex2mathml'
+
+# 样稿里的分稿、分稿代号；技能命令里的示例名换成样稿的名字
+PARTS = ['01-概述.md', '02-需求理解分析.md', '03-总体技术方案设计.md', '04-1-借阅分系统.md',
+         '05-项目实施计划.md', '06-质量保证与监督.md', '07-售后服务保障机制.md']
+PART_CODES = ['-c2-', '-c3-', '-s1-']
+SUBS = {
+    '项目配置.json': 'project-test.json',
+    '<项目配置>': 'project-test.json',
+    '本章合稿清单.json': 'chapter-manifest.json',
+    '合稿清单.json': 'manifest.json',
+    '交付目录': 'delivery',
+    '<书名>': TITLE,
+    '层次框图.json': 'layers.json',
+    '甲分系统,乙分系统': '借阅分系统',
+    '辅助工具名': '盘点助手',
+}
+
+
+class Result:
+    """记下每条断言的结果。"""
+
+    def __init__(self):
+        self.passed = 0
+        self.failed = []
+
+    def check(self, ok, what, detail=''):
+        if ok:
+            self.passed += 1
+        else:
+            self.failed.append(what + (f'\n      {detail}' if detail else ''))
+        return ok
+
+
+class MissingRuntime(Exception):
+    """缺运行环境。"""
+
+
+def skill_docs():
+    return [SKILL / 'SKILL.md'] + sorted((SKILL / 'references').glob('*.md'))
+
+
+def rel(path):
+    try:
+        return str(Path(path).relative_to(ROOT))
+    except ValueError:
+        return str(path)
+
+
+# ---------- Markdown 的解析 ----------
+
+FENCE = re.compile(r'^(\s*)(`{3,}|~{3,})(.*)$')
+HEADING = re.compile(r'^(#{1,6})\s+(?:(\d+(?:\.\d+)*)\s+)?(.*?)\s*$')
+
+
+def code_blocks(text):
+    """代码块：[(开头的行号, [(行号, 去掉缩进的内容)])]。"""
+    lines = text.split('\n')
+    blocks = []
+    i = 0
+    while i < len(lines):
+        m = FENCE.match(lines[i])
+        if not m:
+            i += 1
+            continue
+        indent, fence = len(m.group(1)), m.group(2)
+        body = []
+        j = i + 1
+        while j < len(lines):
+            close = FENCE.match(lines[j])
+            if close and close.group(2)[0] == fence[0] and len(close.group(2)) >= len(fence) and not close.group(3).strip():
+                break
+            line = lines[j]
+            body.append((j + 1, line[indent:] if line[:indent].strip() == '' else line))
+            j += 1
+        blocks.append((i + 1, body))
+        i = j + 1
+    return blocks
+
+
+def prose_lines(text):
+    """代码块以外的行：[(行号, 内容)]。"""
+    inside = set()
+    for start, body in code_blocks(text):
+        inside.add(start)
+        inside.update(n for n, _ in body)
+        inside.add((body[-1][0] if body else start) + 1)
+    return [(n, line) for n, line in enumerate(text.split('\n'), 1) if n not in inside]
+
+
+def headings(text, with_code=True):
+    """标题：[(级别, 编号或 None, 名称)]；with_code 为真时代码块里的也算（基线的骨架在代码块里）。"""
+    lines = text.split('\n') if with_code else [line for _, line in prose_lines(text)]
+    found = []
+    for line in lines:
+        m = HEADING.match(line.strip())
+        if m:
+            found.append((len(m.group(1)), m.group(2), m.group(3)))
+    return found
+
+
+def has_heading(text, number=None, title=None):
+    for _, num, name in headings(text, with_code=False):
+        if number is not None and num != number:
+            continue
+        if title is not None and name != title:
+            continue
+        return True
+    return False
+
+
+def section_items(text, number):
+    """“## N 名称”这一节下面顶格编号的条目号。"""
+    items = []
+    inside = False
+    for _, line in prose_lines(text):
+        m = HEADING.match(line.strip())
+        if m and len(m.group(1)) == 2:
+            inside = m.group(2) == str(number)
+            continue
+        item = re.match(r'^(\d+)\.\s', line)
+        if inside and item:
+            items.append(int(item.group(1)))
+    return items
+
+
+# ---------- 一 技能正文 ----------
+
+def extract_commands():
+    """技能正文里的命令：[(文件, 行号, 命令)]，代码块里的整行和行内代码里的。"""
+    commands = []
+    for path in skill_docs():
+        text = path.read_text(encoding='utf-8')
+        for _, body in code_blocks(text):
+            for n, line in body:
+                stripped = line.strip()
+                if stripped.startswith(COMMAND_START):
+                    commands.append((path, n, stripped))
+        for n, line in prose_lines(text):
+            for span in re.findall(r'`([^`\n]+)`', line):
+                if span.startswith(COMMAND_START):
+                    commands.append((path, n, span.strip()))
+    return commands
+
+
+def marker_path(token):
+    """把开头的技能记号换成实际目录；不是技能记号的返回 None。"""
+    m = re.match(r'^<(本技能|写作原则|画图|出稿工具)>(/.*)?$', token)
+    if not m:
+        return None
+    return Path(str(MARKERS[m.group(1)]) + (m.group(2) or ''))
+
+
+HELP_CACHE = {}
+
+
+def script_help(script):
+    """Python 脚本的 --help；Node 脚本的源码。取不到时是空串。"""
+    if script not in HELP_CACHE:
+        if script.suffix == '.py':
+            python = str(VENV_PYTHON) if script.name == 'to_word.py' and VENV_PYTHON.is_file() else sys.executable
+            proc = subprocess.run([python, '-B', str(script), '--help'], capture_output=True, text=True)
+            HELP_CACHE[script] = proc.stdout + proc.stderr if proc.returncode == 0 else ''
+        else:
+            HELP_CACHE[script] = script.read_text(encoding='utf-8')
+    return HELP_CACHE[script]
+
+
+def flag_in(flag, text):
+    return re.search(r'(?<![\w-])' + re.escape(flag) + r'(?![\w-])', text) is not None
+
+
+def test_commands(result):
+    commands = extract_commands()
+    scripts = set()
+    for path, n, command in commands:
+        where = f'{rel(path)}:{n}'
+        tokens = shlex.split(command)
+        if tokens[0] == 'cp':
+            continue
+        script_token = next((t for t in tokens if t.endswith(('.py', '.mjs'))), None)
+        script = marker_path(script_token) if script_token else None
+        if not result.check(script is not None and script.is_file(), f'{where}：命令里的脚本在', command):
+            continue
+        scripts.add(script.name)
+        text = script_help(script)
+        result.check(bool(text), f'{where}：取得到 {script.name} 的用法')
+        for i, token in enumerate(tokens):
+            if token.startswith('--') and token != '--':
+                result.check(flag_in(token, text), f'{where}：{script.name} 认参数 {token}')
+            if token == '--config':
+                config = marker_path(tokens[i + 1])
+                result.check(config is not None and config.is_file(), f'{where}：--config 给的文件在', tokens[i + 1])
+    wanted = {'check.py', 'renumber.py', 'assemble.py', 'to_visio.py', 'to_word.py', 'check_schedule.py',
+              'gen-figure.mjs', 'render-figures.mjs', 'gen-composition.mjs', 'gen-layers.mjs', 'check-layers.mjs',
+              'gen_gantt.mjs'}
+    result.check(wanted <= scripts, '命令覆盖出稿工具的五个命令、进度数据检查和各种出图脚本', str(sorted(wanted - scripts)))
+
+    # 正文行内代码里单写的参数，要有脚本认
+    names = ['check.py', 'renumber.py', 'assemble.py', 'to_visio.py', 'to_word.py']
+    all_help = ''.join(script_help(MARKERS['出稿工具'] / 'scripts' / name) for name in names)
+    all_help += script_help(SKILL / 'scripts' / 'check_schedule.py')
+    for name in ('gen-layers.mjs', 'gen_gantt.mjs', 'render-figures.mjs'):
+        all_help += script_help(MARKERS['画图'] / 'scripts' / name)
+    for path in skill_docs():
+        for n, line in prose_lines(path.read_text(encoding='utf-8')):
+            for span in re.findall(r'`([^`\n]+)`', line):
+                if span.startswith(COMMAND_START):
+                    continue
+                for flag in re.findall(r'(?<![\w-])--[a-z][\w-]*', span):
+                    result.check(flag_in(flag, all_help), f'{rel(path)}:{n}：行内代码里的参数 {flag} 有脚本认')
+    return commands
+
+
+PATH_REF = re.compile(r'<(本技能|写作原则|画图|出稿工具)>(/[^\s`）)，。、；：“”]*)?')
+AFTER_PATH = re.compile(r'`?\s*(?:第\s*(\d+)\s*[节步])?\s*(\d+\.\d+)?\s*(?:“([^”]+)”)?')
+
+
+def check_section(result, where, target, number=None, title=None):
+    text = target.read_text(encoding='utf-8')
+    label = ' '.join(x for x in (number, f'“{title}”' if title else None) if x)
+    result.check(has_heading(text, number=number, title=title), f'{where}：{rel(target)} 里有 {label} 这一节')
+
+
+def test_paths(result):
+    """点名的共用技能文件、目录和其中的节。"""
+    count = 0
+    for path in skill_docs():
+        text = path.read_text(encoding='utf-8')
+        for n, line in enumerate(text.split('\n'), 1):
+            for m in PATH_REF.finditer(line):
+                if not m.group(2) or m.group(2) == '/' or '<' in m.group(2):
+                    continue
+                target = Path(str(MARKERS[m.group(1)]) + m.group(2))
+                where = f'{rel(path)}:{n}'
+                count += 1
+                if not result.check(target.exists(), f'{where}：{m.group(0)} 在'):
+                    continue
+                after = AFTER_PATH.match(line, m.end())
+                number = after.group(1) or after.group(2)
+                title = after.group(3)
+                if target.is_file() and target.suffix == '.md' and (number or title):
+                    check_section(result, where, target, number=number, title=title)
+    result.check(count >= 30, '点名的共用技能路径不少于 30 处', str(count))
+
+
+PRINCIPLE_REF = re.compile(r'(行文|标题|组织)\s*(\d+\.\d+(?:\s*[～、]\s*\d+\.\d+)*)')
+PRINCIPLE_GROUP_REF = re.compile(r'(行文|标题|组织)第\s*(\d+)\s*组')
+PRINCIPLE_FILES = {'行文': 'prose.md', '标题': 'headings.md', '组织': 'organizing.md'}
+
+
+def principle_items():
+    """写作原则每个文件的“组号 -> 条号”。"""
+    table = {}
+    for name, file in PRINCIPLE_FILES.items():
+        groups = {}
+        current = None
+        for _, line in prose_lines((PRINCIPLES / file).read_text(encoding='utf-8')):
+            m = re.match(r'^## (\d+) ', line)
+            if m:
+                current = int(m.group(1))
+                groups[current] = set()
+                continue
+            item = re.match(r'^(\d+)\. ', line)
+            if item and current is not None:
+                groups[current].add(int(item.group(1)))
+        table[name] = groups
+    return table
+
+
+def other_doc(name):
+    """不在本技能里的文件名，到三个共用技能的 references/ 里找唯一的同名文件。"""
+    found = [p for key in ('写作原则', '画图', '出稿工具') for p in (MARKERS[key] / 'references').rglob(name)]
+    return found[0] if len(found) == 1 else None
+
+
+def baseline_sections():
+    """baselines.md 里两份基线骨架的节号。"""
+    text = (SKILL / 'references' / 'baselines.md').read_text(encoding='utf-8')
+    result = {}
+    for (start, body), name in zip(code_blocks(text)[:2], ('全书基线', '设计基线')):
+        result[name] = {m.group(1) for _, line in body for m in [re.match(r'^## (\d+) ', line)] if m}
+    return result
+
+
+def test_citations(result):
+    items = principle_items()
+    count = 0
+    docs = {p.name: p for p in skill_docs()}
+    texts = {name: p.read_text(encoding='utf-8') for name, p in docs.items()}
+    skeletons = baseline_sections()
+    result.check(skeletons.get('全书基线') == set(map(str, range(1, 8))) and skeletons.get('设计基线') == set(map(str, range(1, 8))),
+                 'baselines.md 两份基线骨架各七节', str(skeletons))
+    step_numbers = {num for level, num, _ in headings(texts['SKILL.md'], with_code=False) if level == 3 and num}
+    for name, path in docs.items():
+        for n, line in prose_lines(texts[name]):
+            where = f'{rel(path)}:{n}'
+            for m in PRINCIPLE_REF.finditer(line):
+                for number in re.split(r'\s*[～、]\s*', m.group(2)):
+                    group, item = (int(x) for x in number.split('.'))
+                    count += 1
+                    result.check(item in items[m.group(1)].get(group, set()), f'{where}：{m.group(1)} {number} 有这一条')
+            for m in PRINCIPLE_GROUP_REF.finditer(line):
+                result.check(int(m.group(2)) in items[m.group(1)], f'{where}：{m.group(1)}第 {m.group(2)} 组在')
+            # 文件之间的引用：xx.md 第 N 节（第 M 条）、xx.md x.y、xx.md“标题”
+            for m in re.finditer(r'(?<![/\w-])([A-Za-z-]+\.md)`?\s*(?:第\s*(\d+)\s*节(?:第\s*(\d+)\s*条)?|(\d+\.\d+)|“([^”]+)”)', line):
+                file, section, item, dotted, title = m.groups()
+                if line[:m.start()].rstrip().endswith('/') or re.search(r'<[^>]+>/[\w/.-]*$', line[:m.start()]):
+                    continue  # 带记号的路径由 test_paths 查
+                target = docs.get(file) or other_doc(file)
+                if not result.check(target is not None, f'{where}：{file} 找得到'):
+                    continue
+                target_text = target.read_text(encoding='utf-8')
+                if section:
+                    result.check(has_heading(target_text, number=section), f'{where}：{file} 有第 {section} 节')
+                    if item:
+                        result.check(int(item) in section_items(target_text, section), f'{where}：{file} 第 {section} 节有第 {item} 条')
+                elif dotted:
+                    result.check(has_heading(target_text, number=dotted), f'{where}：{file} 有 {dotted} 这一节')
+                elif title:
+                    result.check(has_heading(target_text, title=title), f'{where}：{file} 有“{title}”这一节')
+            for m in re.finditer(r'(全书基线|设计基线)第\s*(\d+)\s*节', line):
+                result.check(m.group(2) in skeletons.get(m.group(1), set()), f'{where}：{m.group(1)}有第 {m.group(2)} 节')
+            for m in re.finditer(r'第\s*(\d+)(?:\s*(?:至|～|、)\s*(\d+))?\s*步', line):
+                before = line[:m.start()]
+                if re.search(r'`[^`]*`\s*$', before) or re.search(r'workflow\.md`?\s*$', before):
+                    continue  # 共用技能里的步骤，由 test_paths 查
+                for step in filter(None, m.groups()):
+                    result.check(step in step_numbers, f'{where}：SKILL.md 有第 {step} 步')
+    result.check(count >= 80, '写作原则的条目引用不少于 80 处', str(count))
+
+
+def test_links_and_lists(result):
+    for path in skill_docs():
+        for n, line in enumerate(path.read_text(encoding='utf-8').split('\n'), 1):
+            for target in re.findall(r'\]\(([^)#\s]+\.md)\)', line):
+                result.check((path.parent / target).is_file(), f'{rel(path)}:{n}：链接 {target} 指向的文件在')
+    skill_text = (SKILL / 'SKILL.md').read_text(encoding='utf-8')
+    listed = skill_text.split('## 参考', 1)[-1]
+    for file in sorted((SKILL / 'references').glob('*.md')) + sorted((SKILL / 'scripts').glob('*.py')):
+        name = f'{file.parent.name}/{file.name}' if file.parent.name == 'references' else file.name
+        result.check(name in listed, f'SKILL.md“参考”列了 {file.parent.name}/{file.name}')
+    result.check('config/bid.json' in listed, 'SKILL.md“参考”列了 config/bid.json')
+
+
+def test_bd_checks(result):
+    source = (SKILL / 'scripts' / 'bid_checks.py').read_text(encoding='utf-8')
+    registered = re.findall(r"add_check\('(BD\d\d)'", source)
+    checks_text = (SKILL / 'references' / 'checks.md').read_text(encoding='utf-8')
+    section = checks_text.split('## 2 ', 1)[1].split('\n## ', 1)[0]
+    listed = re.findall(r'^\| (BD\d\d) \|', section, flags=re.M)
+    expected = [f'BD{i:02d}' for i in range(1, 12)]
+    result.check(registered == expected, 'bid_checks.py 依次注册 BD01～BD11', str(registered))
+    result.check(listed == expected, 'checks.md 第 2 节的表依次列 BD01～BD11', str(listed))
+    config = json.loads((SKILL / 'config' / 'bid.json').read_text(encoding='utf-8'))
+    used = set(k for k in config.get('checks', {}) if k.startswith('BD'))
+    for scope in config.get('scopes', {}).values():
+        if isinstance(scope, dict):
+            used.update(k for k in scope.get('checks', {}) if k.startswith('BD'))
+    result.check(used <= set(registered), 'config/bid.json 用到的 BD 检查都注册了', str(sorted(used - set(registered))))
+    result.check(set(registered) <= used, '每项 BD 检查都在 config/bid.json 里给了级别', str(sorted(set(registered) - used)))
+    result.check(config.get('extensions') == ['../scripts/bid_checks.py'], 'config/bid.json 经 extensions 接入 bid_checks.py',
+                 str(config.get('extensions')))
+
+
+# ---------- 二 样稿走一遍 ----------
+
+def run(argv, cwd=None):
+    return subprocess.run([str(a) for a in argv], capture_output=True, text=True, cwd=cwd)
+
+
+def to_argv(command, subs):
+    """技能里的命令换成能跑的参数表：记号换成实际路径，python3 换成跑本测试的 Python。"""
+    argv = []
+    for i, token in enumerate(shlex.split(command)):
+        if i == 0 and token == 'python3':
+            argv += [sys.executable, '-B']
+            continue
+        if i == 0 and token == '<工具目录>/venv/bin/python':
+            argv += [str(VENV_PYTHON), '-B']
+            continue
+        path = marker_path(token)
+        if path is not None:
+            argv.append(str(path))
+            continue
+        for key, value in subs.items():
+            token = token.replace(key, str(value))
+        argv.append(token)
+    leftover = [t for t in argv if re.search(r'<[^<>]+>', t)]
+    if leftover:
+        raise ValueError(f'命令里还有没换掉的记号：{leftover}')
+    return argv
+
+
+def classify(command):
+    """技能里的命令属于走样稿的哪一类。"""
+    if '本章合稿清单' in command:
+        return 'chapter-assemble'
+    if 'check.py' in command and '04-分系统设计方案.md' in command:
+        return 'chapter-bd09' if '--only' in command else 'chapter-check'
+    rules = [
+        ('gen-layers.mjs', 'layers'), ('check-layers.mjs', 'check-layers'), ('gen-figure.mjs', 'figure'),
+        ('gen-composition.mjs', 'composition'), ('render-figures.mjs', 'render'), ('gen_gantt.mjs', 'gantt'),
+        ('renumber.py', 'renumber'), ('assemble.py', 'assemble'), ('to_visio.py', 'visio'), ('to_word.py', 'word'),
+    ]
+    for key, name in rules:
+        if key in command:
+            return name
+    if command.startswith('cp '):
+        return 'copy'
+    if 'check_schedule.py' in command:
+        if '--emit-table' in command:
+            return 'table'
+        return 'schedule-doc' if '--doc' in command else 'schedule'
+    if 'check.py' in command:
+        return 'part' if '--part' in command else 'full'
+    return None
+
+
+def group_commands(commands):
+    groups = {}
+    for path, n, command in commands:
+        kind = classify(command)
+        if kind:
+            groups.setdefault(kind, []).append((f'{rel(path)}:{n}', command))
+    return groups
+
+
+def require_runtime():
+    if shutil.which('node') is None:
+        raise MissingRuntime('找不到 node：先装 Node。')
+    pw_dir = os.environ.get('FIGURE_PLAYWRIGHT_DIR')
+    places = ([Path(pw_dir)] if pw_dir else []) + [TMP / 'figure-playwright']
+    if not any((p / 'node_modules' / 'playwright-core').is_dir() for p in places):
+        raise MissingRuntime('找不到 playwright-core，照下面装：\n  ' + INSTALL_PLAYWRIGHT)
+    if not VENV_PYTHON.is_file() or run([VENV_PYTHON, '-c', 'import docx']).returncode != 0:
+        raise MissingRuntime('找不到装了 python-docx 的虚拟环境，照下面装：\n  ' + INSTALL_WORD)
+
+
+def run_step(result, what, argv, cwd, expect=0, needs_browser=False):
+    proc = run(argv, cwd=cwd)
+    if needs_browser and proc.returncode == 2 and re.search(r'Chrome|浏览器|playwright', proc.stdout + proc.stderr, re.I):
+        raise MissingRuntime(f'{what}：找不到浏览器或 Playwright。\n{proc.stdout}{proc.stderr}')
+    result.check(proc.returncode == expect, f'{what}：退出码 {expect}',
+                 f'实际 {proc.returncode}：{" ".join(map(str, argv))}\n{proc.stdout[-1500:]}{proc.stderr[-1500:]}')
+    return proc
+
+
+def part_argv(command, path):
+    """分稿自检的命令换上要查的文件。"""
+    return to_argv(command, dict(SUBS, **{'parts/04-1-预约分系统.md': path, '<分稿>': path}))
+
+
+def issues_of(argv, cwd):
+    """加 --json 再跑一次，返回 (退出码, [(检查项, 级别)])。"""
+    proc = run(argv + ['--json'], cwd=cwd)
+    try:
+        data = json.loads(proc.stdout)
+    except ValueError:
+        return proc.returncode, None
+    return proc.returncode, sorted((i['check'], i['level']) for i in data['issues'])
+
+
+def table_lines(text, caption):
+    lines = text.split('\n')
+    start = lines.index(caption) + 2
+    end = start
+    while end < len(lines) and lines[end].startswith('|'):
+        end += 1
+    return lines[start:end]
+
+
+def walk(result, groups, tmp, update):
+    sample = tmp / 'sample'
+    shutil.copytree(SAMPLE, sample, ignore=shutil.ignore_patterns('expected'))
+    work = sample / 'work'
+    images = work / 'parts' / 'images'
+    project = work / 'project-test.json'
+    project.write_text(json.dumps({'extends': 'project.json', 'checks': {'M11': {'params': {'command': str(PANDOC_STUB)}}}},
+                                  ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
+
+    def each(kind, subs=None, expect=0, needs_browser=False, label=None):
+        seen = set()
+        procs = []
+        for where, command in groups.get(kind, []):
+            argv = to_argv(command, dict(SUBS, **(subs or {})))
+            if tuple(argv) in seen:
+                continue
+            seen.add(tuple(argv))
+            procs.append(run_step(result, f'{label or kind}（{where}）', argv, work, expect, needs_browser))
+        result.check(bool(seen), f'技能里有“{label or kind}”这一类命令')
+        return procs
+
+    # 第 2 步：层次框图
+    each('layers', label='第 2 步层次框图出图')
+    each('check-layers', needs_browser=True, label='第 2 步层次框图出图检查')
+    for where, command in groups.get('copy', []):
+        source, dest = shlex.split(command)[1:3]
+        ok = (work / source).is_file()
+        if result.check(ok, f'第 2 步（{where}）：检查目录里有 {source}'):
+            shutil.copy(work / source, work / dest)
+    result.check((images / 'layers-s1.html').is_file() and (images / 'layers-s1.png').is_file(),
+                 '第 2 步：图目录里有 layers-s1 的 HTML 和 PNG')
+
+    # 第 4 步：界面原型
+    run_step(result, '第 4 步原型截图', ['node', sample / 'prototype' / 'shot.mjs', MARKERS['画图'] / 'scripts' / 'shot.mjs', images],
+             work, needs_browser=True)
+    result.check(all((images / f'ui-s1-{x}.png').is_file() for x in ('register', 'import', 'borrow')), '第 4 步：截出 3 张 ui- 图')
+
+    # 第 5 步：出图
+    uml = sorted(p.stem for p in images.glob('*.json')
+                 if isinstance(json.loads(p.read_text(encoding='utf-8')), dict) and 'type' in json.loads(p.read_text(encoding='utf-8')))
+    result.check(len(uml) == 6, '样稿有 6 张 UML 图的定义', str(uml))
+    for stem in uml:
+        each('figure', {'seq-s1-reschedule': stem}, label=f'第 5 步出 {stem}')
+    each('composition', {'comp-s1': 'comp-c3'}, needs_browser=True, label='第 5 步出组成图')
+    for code in PART_CODES:
+        each('render', {'-s1-': code}, needs_browser=True, label=f'第 5 步自检 {code} 的图')
+    missing = [s for s in uml + ['comp-c3'] if not (images / f'{s}.png').is_file()]
+    result.check(not missing, '第 5 步：每张图都有 PNG', str(missing))
+
+    # 第 5 步：项目实施计划
+    each('schedule', label='第 5 步检查进度数据')
+    tables = each('table', label='第 5 步出进度表')
+    part5 = (work / 'parts' / '05-项目实施计划.md').read_text(encoding='utf-8')
+    if tables:
+        result.check(tables[0].stdout.strip().split('\n') == table_lines(part5, '表 5-1 项目详细实施进度计划'),
+                     '第 5 步：出的进度表与分稿里的表 5-1 相同')
+    each('gantt', needs_browser=True, label='第 5 步出甘特图')
+    result.check((images / 'plan-gantt-c5.png').is_file(), '第 5 步：甘特图有 PNG')
+    each('schedule-doc', label='第 5 步核对分稿里的进度表')
+
+    # 第 6 步：分稿自检；只交一章、一份分稿时统一编号（几份分稿合成一章的，见四）
+    for part in PARTS:
+        for where, command in groups.get('part', []):
+            code, issues = issues_of(part_argv(command, f'parts/{part}'), work)
+            result.check(code == 0 and issues == [], f'第 6 步分稿自检 {part}（{where}）：退出码 0，没有错误和预警',
+                         f'退出码 {code}，{issues}')
+    single = work / 'single'
+    single.mkdir()
+    shutil.copy(work / 'parts' / '04-1-借阅分系统.md', single / '04-1-借阅分系统.md')
+    each('renumber', {'parts/03-总体技术方案设计.md': 'single/04-1-借阅分系统.md'}, label='第 6 步只交一章时统一编号')
+    renumbered = (single / '04-1-借阅分系统.md').read_text(encoding='utf-8')
+    result.check(not re.search(r'[图表] 4-1\d\d', renumbered) and '图 4-8 图书借阅时序图' in renumbered,
+                 '第 6 步：临时号 4-101 起改成了 4-1 起')
+
+    # 第 7 步：合稿、检查成稿
+    each('assemble', label='第 7 步合稿')
+    book = work / 'delivery' / f'{TITLE}.md'
+    if not result.check(book.is_file(), '第 7 步：写出了成稿'):
+        return
+    collected = sorted(p.name for p in (work / 'delivery' / 'images').glob('*.png'))
+    result.check(len(collected) == 12 and 'ui-c4-5-s1-register.png' in collected,
+                 '第 7 步：12 张 PNG 收进 images/，界面原型的 ui- 留在最前面', str(collected))
+    expected = SAMPLE / 'expected' / book.name
+    if update:
+        expected.parent.mkdir(exist_ok=True)
+        shutil.copy(book, expected)
+        print(f'已改写 {rel(expected)}')
+    result.check(expected.is_file() and book.read_text(encoding='utf-8') == expected.read_text(encoding='utf-8'),
+                 f'第 7 步：成稿与 {rel(expected)} 逐字相同')
+    text = book.read_text(encoding='utf-8')
+    result.check('见图 4-1；' in text and '图 4-101' not in text, '第 7 步：别的分稿引用的临时号跟着改成正式号')
+    for where, command in groups.get('full', []):
+        code, issues = issues_of(to_argv(command, SUBS), work)
+        result.check(code == 0 and issues == [], f'第 7 步检查成稿（{where}）：退出码 0，没有错误和预警', f'退出码 {code}，{issues}')
+
+    # 第 8 步：转 Visio
+    each('visio', needs_browser=True, label='第 8 步转 Visio')
+    vsdx = work / 'delivery' / 'vsdx'
+    lacking = [p.stem for p in (work / 'delivery' / 'images').glob('*.png')
+               if not p.name.startswith('ui-') and not (vsdx / f'{p.stem}.vsdx').is_file()]
+    result.check(not lacking, '第 8 步：除界面原型外每张图都有 .vsdx', str(lacking))
+    result.check(not list(vsdx.glob('ui-*')), '第 8 步：界面原型没有转')
+
+    # 第 9 步：转 Word
+    procs = each('word', label='第 9 步转 Word')
+    if procs:
+        result.check('检查通过' in procs[0].stdout, '第 9 步：输出“检查通过”', procs[0].stdout[-800:])
+    return work
+
+
+# ---------- 三 反例 ----------
+
+CHECK_PY = MARKERS['出稿工具'] / 'scripts' / 'check.py'
+BID_JSON = SKILL / 'config' / 'bid.json'
+
+
+def check_argv(doc, project, part=True, extra=()):
+    return [sys.executable, '-B', CHECK_PY, doc, '--config', BID_JSON, '--project', project,
+            *(['--part'] if part else []), *extra]
+
+
+def part_case(result, work, part, old, new, project, want, label, expect=1, absent=()):
+    """把分稿里的 old 换成 new，另存一份自检；want 是 [(检查项, 级别)]，都要报出；absent 里的检查项都不能报。"""
+    source = (work / 'parts' / part).read_text(encoding='utf-8')
+    if not result.check(old in source, f'反例“{label}”：分稿里有要改的原文', old):
+        return
+    case = work / 'parts' / f'_case-{part}'
+    case.write_text(source.replace(old, new, 1), encoding='utf-8')
+    code, issues = issues_of(check_argv(case, project), work)
+    case.unlink()
+    missing = [w for w in want if w not in (issues or [])]
+    present = [c for c, _ in (issues or []) if c in absent]
+    result.check(code == expect and not missing and not present,
+                 f'反例“{label}”：报 {want}{"，不报 " + "、".join(absent) if absent else ""}，退出码 {expect}',
+                 f'退出码 {code}，{issues}')
+    return issues
+
+
+def project_with(work, name, extra):
+    path = work / name
+    data = json.loads((work / 'project-test.json').read_text(encoding='utf-8'))
+    data['extends'] = 'project-test.json'
+    data.pop('checks', None)
+    data.update(extra)
+    path.write_text(json.dumps(data, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
+    return path
+
+
+SCHEDULE_PY = SKILL / 'scripts' / 'check_schedule.py'
+
+
+def schedule_case(result, work, label, edit, expect, extra_args=(), project=None, doc_edit=None):
+    """改一份进度数据（doc_edit 给出时连同项目实施计划的分稿）再检查；返回进程。"""
+    data = json.loads((work / 'parts' / 'images' / 'plan-gantt-c5.json').read_text(encoding='utf-8'))
+    edit(data)
+    case = work / 'parts' / 'images' / '_case-schedule.json'
+    case.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding='utf-8')
+    argv = [sys.executable, '-B', SCHEDULE_PY, case, '--project', project or work / 'project-test.json',
+            '--check-subsystems', '借阅分系统', *extra_args]
+    doc = work / 'parts' / '_case-05.md'
+    if doc_edit:
+        doc.write_text(doc_edit((work / 'parts' / '05-项目实施计划.md').read_text(encoding='utf-8')), encoding='utf-8')
+        argv += ['--doc', doc]
+    proc = run(argv, cwd=work)
+    case.unlink()
+    if doc_edit:
+        doc.unlink()
+    result.check(proc.returncode == expect, f'进度数据反例“{label}”：退出码 {expect}',
+                 f'实际 {proc.returncode}\n{proc.stdout[-800:]}{proc.stderr[-800:]}')
+    return proc
+
+
+def negatives(result, work):
+    project = work / 'project-test.json'
+    s1 = '04-1-借阅分系统.md'
+    s3 = '03-总体技术方案设计.md'
+    s5 = '05-项目实施计划.md'
+    part_case(result, work, s1, '核对索书号不重复。\n\n馆员在', '核对索书号不重复，对应技术要求第 3.1 条。\n\n馆员在',
+              project, [('BD01', 'error')], 'BD01 正文报条款号')
+    part_case(result, work, s1, '核对索书号不重复。\n\n馆员在', '核对索书号不重复，符合《技术要求》第 3.1 条。\n\n馆员在',
+              project, [('BD01', 'error')], 'BD01 书名号里的技术要求加条款号')
+    part_case(result, work, '06-质量保证与监督.md', '\n\n', '\n\n测试用例按对应技术要求分组。\n\n',
+              project, [], 'BD01 没有条款号的“对应技术要求”不报', expect=0, absent=('BD01',))
+    part_case(result, work, s5, '按真实公历周次排期，', '按真实公历周次排期，春节照常推进，',
+              project, [('BD02', 'error')], 'BD02 进度安排写节假日')
+    part_case(result, work, s5, '按真实公历周次排期，', '按真实公历周次排期，节假日照常推进，',
+              project, [('BD02', 'error')], 'BD02 进度安排写“节假日”')
+    part_case(result, work, s5, '各阶段的设计文档、', '测试照 GB/T 8567—2006 编写文档。各阶段的设计文档、',
+              project, [('BD03', 'warning')], 'BD03 进度章写标准号', expect=0)
+    part_case(result, work, s5, '设两个项目进度节点：', '设两个里程碑：',
+              project, [('BD04', 'warning')], 'BD04 进度章写里程碑', expect=0)
+    allow = project_with(work, 'project-milestone.json', {'scopes': {'schedule': {'checks': {'BD04': {'level': 'off'}}}}})
+    part_case(result, work, s5, '设两个项目进度节点：', '设两个里程碑：', allow, [], 'BD04 项目配置关掉后不报',
+              expect=0, absent=('BD04',))
+    part_case(result, work, s5, '偏差的分级和响应见表 5-2。', '偏差在 4 小时内上报，分级和响应见表 5-2。',
+              project, [('BD05', 'warning')], 'BD05 进度章写假精度的承诺', expect=0)
+    part_case(result, work, s3, '技术上成熟可控。', '技术上成熟可控，读取一次约 500 毫秒。',
+              project, [('BD06', 'warning')], 'BD06 可行性分析写性能算术', expect=0)
+    part_case(result, work, s3, '技术上成熟可控。', '技术上成熟可控，接口的处理能力留有余量。',
+              project, [('BD06', 'warning')], 'BD06 可行性分析写“余量”', expect=0)
+    part_case(result, work, s3, '与上限比较；', '与上限比较，一次约 500 毫秒；',
+              project, [], 'BD06 实现方案里写毫秒不报（只查可行性分析小节）', expect=0, absent=('BD06',))
+    seq = ('到期前读者可以续借一次。', '到期前读者可以续借一次。借阅的交互如图 2-2 所示。\n\n'
+           '![图 2-2 图书借阅时序图](images/seq-s1-borrow.png)\n图 2-2 图书借阅时序图\n\n图 2-2 中，馆员提交借阅请求后得到到期日。')
+    part_case(result, work, '02-需求理解分析.md', *seq, project, [('BD07', 'error')], 'BD07 需求理解分析用时序图')
+    part_case(result, work, s1, '应满足以下要求。\n', '应满足下列要求。\n', project, [('BD08', 'error')], 'BD08 照抄的技术要求改了字')
+    part_case(result, work, s1, '##### 4.1.3.1 馆藏管理', '##### 4.1.3.1 馆藏登记管理',
+              project, [('BD09', 'error')], 'BD09 功能设计的标题与层次框图不一致')
+    part_case(result, work, s1, '###### 4.1.3.1.1 馆藏图书登记', '###### 馆藏图书登记',
+              project, [('BD09', 'error')], 'BD09 具体功能的标题丢了编号')
+    top_down = project_with(work, 'project-top-down.json', {'checks': {'BD09': {'params': {'layers': [
+        {'under': '借阅分系统', 'file': 'layers.json', 'id': 'layers-s1', 'order': 'top-down'}]}}}})
+    part_case(result, work, s1, '本节各节与', '本节各节与', top_down, [('BD09', 'error')], 'BD09 参数要自上而下')
+    part_case(result, work, s1, '##### 4.1.3.2 借阅业务', '###### 4.1.3.1.3 处理流程\n\n登记完成后图书即可外借。\n\n##### 4.1.3.2 借阅业务',
+              project, [('BD10', 'error')], 'BD10 功能设计用通用分段标题')
+    part_case(result, work, s1, '图 4-103 馆藏图书登记界面（原型）](', '图 4-103 馆藏图书登记界面](', project, [('BD11', 'error')],
+              'BD11 原型图名不以“（原型）”结尾（替代文字）')
+
+    # F12：一层只配一张图时报；项目配置放行这一层后不报
+    text = (work / 'parts' / s1).read_text(encoding='utf-8')
+    cut = text.find('一次借阅的交互如图 4-108 所示。')
+    if result.check(cut > 0, 'F12 反例：分稿里有借阅业务层的时序图'):
+        rest = text[cut:]
+        part_case(result, work, s1, rest, '', project, [('F12', 'error')], 'F12 一层只有一张图')
+        exempt = project_with(work, 'project-f12.json', {'checks': {'F12': {'params': {'exempt_titles': {'add': ['借阅业务']}}}}})
+        part_case(result, work, s1, rest, '', exempt, [], 'F12 项目配置放行这一层后不报', expect=0, absent=('F12',))
+
+    # 成稿：BD08、BD09 找不到要核对的分系统时报出
+    wrong = project_with(work, 'project-wrong-under.json', {'checks': {'BD08': {'params': {'copies': [
+        {'under': '预约分系统', 'file': '../依据/技术要求.md', 'section': '3.1'}]}}}})
+    code, issues = issues_of(check_argv(work / 'delivery' / f'{TITLE}.md', wrong, part=False), work)
+    result.check(code == 1 and ('BD08', 'error') in (issues or []), '成稿反例：BD08 的 under 指错时报“无从核对”', f'{code} {issues}')
+
+    schedule_negatives(result, work, allow)
+
+
+def schedule_negatives(result, work, allow):
+    def rename(data, text):
+        data['phases'][1]['tasks'][0]['name'] = text
+
+    schedule_case(result, work, '任务名写春节', lambda d: rename(d, '借阅分系统开发（春节后）'), 1)
+    schedule_case(result, work, '交付成果写里程碑', lambda d: d['phases'][0].update(deliverable='里程碑 1：完成设计评审'), 1)
+    schedule_case(result, work, '项目配置关掉 BD04 后放行里程碑',
+                  lambda d: d['phases'][0].update(deliverable='里程碑 1：完成设计评审'), 0, project=allow)
+    proc = schedule_case(result, work, '起止时间与时槽不符只提醒',
+                         lambda d: d['phases'][1]['tasks'][0].update(time_range='2027 年 2 月第 1 周—3 月第 3 周'), 0)
+    result.check('[WARN]' in proc.stdout and 'time_range' in proc.stdout, '起止时间与时槽不符时提醒', proc.stdout[-600:])
+    schedule_case(result, work, '缺了要覆盖的分系统', lambda d: None, 1, extra_args=('--check-subsystems', '借阅分系统,统计分系统'))
+    proc = schedule_case(result, work, '写死每月 4 周', lambda d: d.update(weeks_per_month=4), 1)
+    result.check('真实公历周次' in proc.stdout and '越界' in proc.stdout, '写死每月 4 周：提醒按真实周次排，四月第 5 周越界',
+                 proc.stdout[-600:])
+
+    def overlap(data):
+        data['phases'][1]['tasks'][1].update(start_slot=9, time_range='2027 年 3 月第 2 周—3 月第 4 周')
+
+    proc = schedule_case(result, work, '与前置任务重叠只提醒', overlap, 0)
+    result.check('[WARN]' in proc.stdout, '与前置任务重叠时提醒', proc.stdout[-600:])
+    schedule_case(result, work, '与前置任务重叠，加 --strict-warnings 时不通过', overlap, 1, extra_args=('--strict-warnings',))
+    schedule_case(result, work, '分稿里的进度表与数据不同', lambda d: None, 1,
+                  doc_edit=lambda t: t.replace('| 2.1 | 借阅分系统开发 |', '| 2.1 | 借阅分系统研发 |'))
+
+    # 缺了推不出的格：报错，不出表
+    proc = schedule_case(result, work, '任务缺 scope', lambda d: d['phases'][1]['tasks'][0].pop('scope'), 1,
+                         extra_args=('--emit-table',))
+    result.check(proc.stdout.strip() == '' and 'scope' in proc.stderr, '任务缺 scope 时不出表，报出缺的字段', proc.stderr[-600:])
+    schedule_case(result, work, '任务的 deliverable 是空的', lambda d: d['phases'][1]['tasks'][0].update(deliverable=''), 1)
+
+    # 推得出的格：起止时间由时槽推，阶段的范围、交付成果由任务推；表里没有“（补上……）”
+    def strip(data):
+        data['phases'][1]['tasks'][0].pop('time_range')
+        for phase in data['phases']:
+            for key in ('scope', 'deliverable', 'time_range'):
+                phase.pop(key)
+
+    proc = schedule_case(result, work, '起止时间、阶段的范围和交付成果没写', strip, 0, extra_args=('--emit-table',))
+    rows = {line.split('|')[1].strip(): line for line in proc.stdout.split('\n') if line.startswith('| ')}
+    result.check('（补上' not in proc.stdout and '2027 年 2 月第 1 周—3 月第 2 周' in rows.get('2.1', '')
+                 and '2027 年 2 月第 1 周—3 月第 4 周' in rows.get('P2', '')
+                 and '借阅分系统、借阅分系统与读者证管理系统' in rows.get('P2', '')
+                 and '借阅分系统程序包与单元测试记录；接口联调记录与内部自检报告' in rows.get('P2', '')
+                 and '对应项目进度节点 1（2027 年 1 月）：完成需求与设计评审定稿' in rows.get('P1', ''),
+                 '推出的格：任务和阶段的起止时间、阶段的范围、交付成果（有节点的取节点）都填上了', proc.stdout[-1500:])
+    emitted = proc.stdout.strip().split('\n')
+
+    def swap_table(text):
+        lines = text.split('\n')
+        start = next(i for i, line in enumerate(lines) if line.startswith('| WBS 编号'))
+        end = start
+        while end < len(lines) and lines[end].startswith('|'):
+            end += 1
+        return '\n'.join(lines[:start] + emitted + lines[end:])
+
+    schedule_case(result, work, '数据没写的格，分稿里照推出的写，--doc 也通过', strip, 0, doc_edit=swap_table)
+
+    # --doc 查表头和每一格
+    header = '| WBS 编号 | 阶段与任务名称 |'
+    schedule_case(result, work, '进度表的表头两列对调', lambda d: None, 1,
+                  doc_edit=lambda t: t.replace(header, '| 阶段与任务名称 | WBS 编号 |'))
+    schedule_case(result, work, '进度表多一列', lambda d: None, 1,
+                  doc_edit=lambda t: t.replace('| 2.1 | 借阅分系统开发 | 借阅分系统 |', '| 2.1 | 借阅分系统开发 | 借阅分系统 | 多一格 |'))
+    schedule_case(result, work, '进度表阶段的范围留空', lambda d: None, 1,
+                  doc_edit=lambda t: t.replace('| 借阅分系统研发与外部接口联调 |', '|  |'))
+
+    # 进度节点：short_month 与时槽的月不符；node_label 印在图上，也查用词
+    schedule_case(result, work, 'short_month 与时槽的月不符', lambda d: d['nodes'][0].update(short_month='2月'), 1)
+    proc = schedule_case(result, work, 'node_label 写里程碑', lambda d: d.update(node_label='里程碑'), 1)
+    result.check('node_label' in proc.stdout, 'node_label 写里程碑时报在 node_label 上', proc.stdout[-600:])
+
+    def by_month(data):
+        data.update(weeks_per_month=1, total_months=4)
+        for phase in data['phases']:
+            phase.pop('time_range')
+            for task in phase['tasks']:
+                task.pop('time_range')
+
+    proc = schedule_case(result, work, '按月排', by_month, 1)
+    result.check('4 个月（按月）' in proc.stdout, '按月排时统计写“几个月（按月）”', proc.stdout[-600:])
+
+
+def milestone_path(result, work, groups):
+    """招标文件要求里程碑：关掉 BD04，照 schedule.md 第 4 节检查数据、出表、出甘特图（加 --allow-milestones）。"""
+    data = json.loads((work / 'parts' / 'images' / 'plan-gantt-c5.json').read_text(encoding='utf-8'))
+    data.update(node_source='rfp', node_label='里程碑')
+    data['phases'][0]['deliverable'] = '对应里程碑 1（2027 年 1 月）：完成需求与设计评审定稿'
+    (work / 'parts' / 'images' / 'milestone-gantt.json').write_text(json.dumps(data, ensure_ascii=False, indent=2),
+                                                                   encoding='utf-8')
+    subs = {'plan-gantt-c5': 'milestone-gantt', '项目配置.json': 'project-milestone.json'}
+    for kind in ('schedule', 'table'):
+        for where, command in groups.get(kind, []):
+            proc = run(to_argv(command, dict(SUBS, **subs)), cwd=work)
+            result.check(proc.returncode == 0, f'里程碑：关掉 BD04 后 {kind}（{where}）退出码 0', proc.stdout[-800:] + proc.stderr[-800:])
+            if kind == 'table':
+                result.check('里程碑' in proc.stdout, '里程碑：出的表里有“里程碑”', proc.stdout[-400:])
+    for where, command in groups.get('gantt', []):
+        argv = to_argv(command, dict(SUBS, **subs))
+        proc = run(argv, cwd=work)
+        result.check(proc.returncode == 1, f'里程碑：出甘特图不加 --allow-milestones 时退出码 1（{where}）', proc.stdout[-400:])
+        proc = run(argv + ['--allow-milestones'], cwd=work)
+        result.check(proc.returncode == 0, f'里程碑：出甘特图加 --allow-milestones 时退出码 0（{where}）',
+                     proc.stdout[-800:] + proc.stderr[-800:])
+
+
+# ---------- 四 拆开与独立成篇 ----------
+
+def normalized_book(text):
+    """图片前缀里的分稿序号随清单的项数变，比较时抹掉。"""
+    return re.sub(r'images/(ui-)?c(\d+)-\d+-', r'images/\1c\2-N-', text)
+
+
+def split_subsystem(result, work, groups):
+    """借阅分系统按层拆成两份分稿：第二份从借阅业务层写起，图号另用 4-201 起的号段。"""
+    text = (work / 'parts' / '04-1-借阅分系统.md').read_text(encoding='utf-8')
+    cut = text.index('##### 4.1.3.2 借阅业务')
+    first, second = text[:cut], text[cut:]
+    for old in sorted(set(re.findall(r'^图 4-1(\d\d) ', second, flags=re.M))):
+        second = second.replace(f'图 4-1{old}', f'图 4-2{old}')
+    a, b = '04-1a-借阅分系统-馆藏管理.md', '04-1b-借阅分系统-借阅业务.md'
+    (work / 'parts' / a).write_text(first.rstrip('\n') + '\n', encoding='utf-8')
+    (work / 'parts' / b).write_text(second, encoding='utf-8')
+    project = work / 'project-test.json'
+    for name in (a, b):
+        for where, command in groups.get('part', [])[:1]:
+            code, issues = issues_of(part_argv(command, f'parts/{name}'), work)
+            result.check(code == 0 and issues == [], f'按层拆开：{name} 自检退出码 0，没有错误和预警', f'退出码 {code}，{issues}')
+
+    # 分稿里写错标题照报：从层写起的第二份、带功能设计标题的第一份
+    part_case(result, work, b, '###### 4.1.3.2.1 图书借阅与续借', '###### 4.1.3.2.1 图书借阅和续借',
+              project, [('BD09', 'error')], 'BD09 从一层写起的分稿里功能标题写错')
+    part_case(result, work, b, '##### 4.1.3.2 借阅业务', '##### 4.1.3.2 借阅事务',
+              project, [('BD09', 'error')], 'BD09 从一层写起的分稿里层的标题写错')
+    part_case(result, work, a, '##### 4.1.3.1 馆藏管理', '##### 4.1.3.1 馆藏登记管理',
+              project, [('BD09', 'error')], 'BD09 只装一层的分稿里层的标题写错')
+
+    # 只交第 4 章：照 SKILL.md 第 6 步合成一章、检查、只跑 BD09
+    heading = {'heading': '## 4 分系统设计方案', 'intro': '本章说明借阅分系统的设计。'}
+
+    def chapter(sections, out):
+        (work / 'chapter-manifest.json').write_text(json.dumps(
+            {'start_chapter': 'auto', 'collect_assets': True, 'sections': [heading] + sections},
+            ensure_ascii=False, indent=2), encoding='utf-8')
+        found = {}
+        for kind in ('chapter-assemble', 'chapter-check', 'chapter-bd09'):
+            for where, command in groups.get(kind, []):
+                argv = to_argv(command, dict(SUBS, **{'交付目录': out}))
+                if kind == 'chapter-assemble':
+                    proc = run(argv, cwd=work)
+                    found[kind] = (proc.returncode, proc.stdout[-800:] + proc.stderr[-800:])
+                else:
+                    found[kind] = issues_of(argv, work)
+        return found
+
+    found = chapter([{'file': f'parts/{a}'}, {'file': f'parts/{b}'}], 'chapter')
+    result.check(set(found) == {'chapter-assemble', 'chapter-check', 'chapter-bd09'},
+                 'SKILL.md 第 6 步有合成一章、检查、只跑 BD09 三条命令', str(sorted(found)))
+    result.check(found.get('chapter-assemble', (None,))[0] == 0, '一章由两份分稿合成：合稿退出码 0', str(found.get('chapter-assemble')))
+    for kind in ('chapter-check', 'chapter-bd09'):
+        result.check(found.get(kind) == (0, []), f'一章由两份分稿合成：{kind} 退出码 0，没有错误和预警', str(found.get(kind)))
+    chapter_text = (work / 'chapter' / '04-分系统设计方案.md').read_text(encoding='utf-8') \
+        if (work / 'chapter' / '04-分系统设计方案.md').is_file() else ''
+    result.check('图 4-8 图书借阅时序图' in chapter_text and not re.search(r'[图表] 4-[12]\d\d', chapter_text),
+                 '一章由两份分稿合成：编号一次做完，图号从 4-1 连续编到 4-8')
+    found = chapter([{'file': f'parts/{a}'}], 'chapter-missing')
+    result.check(found.get('chapter-check') == (0, []) and found.get('chapter-bd09', (None, []))[0] == 1
+                 and ('BD09', 'error') in (found.get('chapter-bd09', (None, None))[1] or []),
+                 '合成的一章少一层：带 --part 的检查不报，只跑 BD09 时报 BD09', str(found))
+
+    # 合进全书：检查通过，成稿除图片前缀外与 expected 相同；少一层时报 BD09
+    manifest = json.loads((work / 'manifest.json').read_text(encoding='utf-8'))
+    split = []
+    for item in manifest['sections']:
+        split += [{'file': f'parts/{a}'}, {'file': f'parts/{b}'}] if item.get('file', '').endswith('04-1-借阅分系统.md') else [item]
+    expected = SAMPLE / 'expected' / f'{TITLE}.md'
+    for name, sections, want in (('split', split, 0), ('split-missing', [x for x in split if x.get('file') != f'parts/{b}'], 1)):
+        (work / f'manifest-{name}.json').write_text(json.dumps(dict(manifest, sections=sections), ensure_ascii=False, indent=2),
+                                                     encoding='utf-8')
+        subs = {'合稿清单.json': f'manifest-{name}.json', '交付目录': f'book-{name}'}
+        for where, command in groups.get('assemble', []):
+            run_step(result, f'按层拆开的全书合稿（{name}）', to_argv(command, dict(SUBS, **subs)), work)
+        for where, command in groups.get('full', [])[:1]:
+            code, issues = issues_of(to_argv(command, dict(SUBS, **subs)), work)
+            if want == 0:
+                result.check(code == 0 and issues == [], '按层拆开的全书：检查退出码 0，没有错误和预警', f'退出码 {code}，{issues}')
+            else:
+                result.check(code == 1 and ('BD09', 'error') in (issues or []), '全书合稿时少一层：报 BD09', f'退出码 {code}，{issues}')
+        if want == 0:
+            book = work / f'book-{name}' / f'{TITLE}.md'
+            result.check(book.is_file() and expected.is_file() and normalized_book(book.read_text(encoding='utf-8'))
+                         == normalized_book(expected.read_text(encoding='utf-8')),
+                         '按层拆开的全书：成稿除图片前缀外与 sample/expected/ 相同')
+
+
+def standalone_text(text):
+    """04-1 改写成独立成篇的三章：去掉分系统那一级，标题少两级、章节号去掉“4.1.”，图表号按所在的章改。"""
+    chapters = {}
+    current = None
+    for line in text.split('\n'):
+        m = re.match(r'^(#{1,6}) 4\.1(?:\.(\d+(?:\.\d+)*))? (.*)$', line)
+        if m:
+            if not m.group(2):
+                continue
+            current = int(m.group(2).split('.')[0])
+            line = f'{"#" * (len(m.group(1)) - 2)} {m.group(2)} {m.group(3)}'
+        if current is not None:
+            chapters.setdefault(current, []).append(line)
+    numbers = {}
+    for number, lines in chapters.items():
+        for line in lines:
+            m = re.match(r'^([图表]) 4-(1\d\d) ', line)
+            if m:
+                numbers[f'{m.group(1)} 4-{m.group(2)}'] = f'{m.group(1)} {number}-{m.group(2)}'
+
+    def section(m):
+        return f'第 {m.group(1)} 章' if '.' not in m.group(1) else m.group(1)
+
+    result = {}
+    for number, lines in chapters.items():
+        body = '\n'.join(lines).strip('\n') + '\n'
+        for old, new in numbers.items():
+            body = body.replace(old, new)
+        body = re.sub(r'4\.1\.(\d+(?:\.\d+)*)(?: 节)?', section, body)
+        result[number] = body.replace('本节各节与', '本章各节与')
+    return result
+
+
+def standalone(result, work):
+    """借阅分系统独立成篇：三章，各章从第一行的标题写起；项目配置继承共用的一份，只写这份文档的 BD08、BD09。"""
+    base = json.loads((work / 'project.json').read_text(encoding='utf-8'))
+    shared = {'words': base['words'], 'checks': {'M11': {'params': {'command': str(PANDOC_STUB)}}}}
+    (work / 'project-shared.json').write_text(json.dumps(shared, ensure_ascii=False, indent=2), encoding='utf-8')
+    own = work / 'project-s1.json'
+    own.write_text(json.dumps({'extends': 'project-shared.json', 'checks': {
+        'BD08': {'params': {'copies': [{'file': '../依据/技术要求.md', 'section': '3.1'}]}},
+        'BD09': {'params': {'layers': [{'file': 'layers.json', 'id': 'layers-s1'}]}}}}, ensure_ascii=False, indent=2),
+        encoding='utf-8')
+    folder = work / 'standalone'
+    shutil.copytree(work / 'parts' / 'images', folder / 'images')
+    names = {1: '1-技术要求.md', 2: '2-总体设计.md', 3: '3-功能设计.md'}
+    texts = standalone_text((work / 'parts' / '04-1-借阅分系统.md').read_text(encoding='utf-8'))
+    result.check(sorted(texts) == [1, 2, 3], '独立成篇：04-1 改写出三章', str(sorted(texts)))
+    for number, name in names.items():
+        (folder / name).write_text(texts.get(number, ''), encoding='utf-8')
+        code, issues = issues_of(check_argv(folder / name, own), work)
+        result.check(code == 0 and issues == [], f'独立成篇：第 {number} 章自检退出码 0，没有错误和预警', f'退出码 {code}，{issues}')
+
+    def case(number, old, new, want, label, expect=1, absent=()):
+        source = texts.get(number, '')
+        if not result.check(old in source, f'独立成篇反例“{label}”：有要改的原文', old):
+            return
+        path = folder / f'_case-{names[number]}'
+        path.write_text(source.replace(old, new, 1), encoding='utf-8')
+        code, issues = issues_of(check_argv(path, own), work)
+        path.unlink()
+        missing = [w for w in want if w not in (issues or [])]
+        present = [c for c, _ in (issues or []) if c in absent]
+        result.check(code == expect and not missing and not present, f'独立成篇反例“{label}”：报 {want}，退出码 {expect}',
+                     f'退出码 {code}，{issues}')
+
+    case(1, '应满足以下要求。', '应满足下列要求。', [('BD08', 'error')], '第一行就是“技术要求”标题，照抄的原文改了字')
+    case(3, '### 3.2 借阅业务', '### 3.2 借阅事务', [('BD09', 'error')], '第一行就是“功能设计”标题，层的标题写错')
+    case(3, '#### 3.1.1 馆藏图书登记\n\n', '#### 3.1.1 馆藏图书登记\n\n##### 索书号怎样核对\n\n', [],
+         '功能小节里不编号的小标题不算功能', expect=0, absent=('BD09',))
+
+    manifest = work / 'manifest-standalone.json'
+    manifest.write_text(json.dumps({'title': '借阅分系统设计方案', 'include_toc': True, 'collect_assets': True,
+                                    'sections': [{'file': f'standalone/{names[n]}'} for n in (1, 2, 3)]},
+                                   ensure_ascii=False, indent=2), encoding='utf-8')
+    out = work / 'standalone-out' / '借阅分系统设计方案.md'
+    run_step(result, '独立成篇合稿', [sys.executable, '-B', MARKERS['出稿工具'] / 'scripts' / 'assemble.py', '--manifest', manifest,
+                                    '--out', out, '--config', BID_JSON, '--project', own], work)
+    code, issues = issues_of(check_argv(out, own, part=False), work)
+    result.check(code == 0 and issues == [], '独立成篇：检查成稿退出码 0，没有错误和预警', f'退出码 {code}，{issues}')
+    code, issues = issues_of(check_argv(out, work / 'project-test.json', part=False), work)
+    result.check(code == 1 and ('BD08', 'error') in (issues or []) and ('BD09', 'error') in (issues or []),
+                 '独立成篇用全书的项目配置查：BD08、BD09 报“无从核对”', f'退出码 {code}，{issues}')
+
+
+def main():
+    parser = argparse.ArgumentParser(description='投标技术方案技能的测试')
+    parser.add_argument('--keep', action='store_true', help='保留临时目录')
+    parser.add_argument('--update', action='store_true', help='用这次的成稿改写 sample/expected/')
+    args = parser.parse_args()
+
+    result = Result()
+    commands = test_commands(result)
+    test_paths(result)
+    test_citations(result)
+    test_links_and_lists(result)
+    test_bd_checks(result)
+    print(f'一 技能正文：断言 {result.passed + len(result.failed)} 条，不通过 {len(result.failed)} 条')
+
+    tmp = Path(tempfile.mkdtemp(prefix='bid-proposal-test-'))
+    try:
+        require_runtime()
+        before = result.passed + len(result.failed)
+        groups = group_commands(commands)
+        work = walk(result, groups, tmp, args.update)
+        print(f'二 样稿走一遍：断言 {result.passed + len(result.failed) - before} 条')
+        if work is not None:
+            before = result.passed + len(result.failed)
+            negatives(result, work)
+            milestone_path(result, work, groups)
+            print(f'三 反例：断言 {result.passed + len(result.failed) - before} 条')
+            before = result.passed + len(result.failed)
+            split_subsystem(result, work, groups)
+            standalone(result, work)
+            print(f'四 拆开与独立成篇：断言 {result.passed + len(result.failed) - before} 条')
+    except MissingRuntime as err:
+        print(f'缺运行环境：{err}')
+        return 2
+    finally:
+        if args.keep:
+            print(f'临时目录保留在 {tmp}')
+        else:
+            shutil.rmtree(tmp, ignore_errors=True)
+
+    for line in result.failed:
+        print(f'  不通过：{line}')
+    print(f'共 {result.passed + len(result.failed)} 条断言，不通过 {len(result.failed)} 条（{sys.executable}）')
+    return 1 if result.failed else 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())

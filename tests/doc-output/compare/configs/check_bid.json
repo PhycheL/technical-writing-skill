@@ -19,6 +19,18 @@
     "M13": {
       "level": "off"
     },
+    "BD08": {
+      "level": "off"
+    },
+    "BD09": {
+      "level": "off"
+    },
+    "BD10": {
+      "level": "off"
+    },
+    "BD11": {
+      "level": "off"
+    },
     "V01": {
       "params": {
         "include_headings": false

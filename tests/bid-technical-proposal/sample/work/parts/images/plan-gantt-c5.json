@@ -1,0 +1,130 @@
+{
+  "project_name": "社区图书馆借阅系统",
+  "node_source": "self",
+  "node_label": "项目进度节点",
+  "start_month": "2027-01",
+  "end_month": "2027-04",
+  "total_months": 4,
+  "nodes": [
+    {
+      "id": "节点1",
+      "display_id": "节点 1",
+      "month": "2027 年 1 月",
+      "short_month": "1月",
+      "slot": 3,
+      "task_wbs": "1.2",
+      "title": "完成需求与设计评审定稿"
+    },
+    {
+      "id": "节点2",
+      "display_id": "节点 2",
+      "month": "2027 年 4 月",
+      "short_month": "4月",
+      "slot": 16,
+      "task_wbs": "3.2",
+      "title": "完成测试验证、培训与项目验收"
+    }
+  ],
+  "phases": [
+    {
+      "id": "P1",
+      "name": "阶段一：需求确立与设计评审",
+      "scope": "项目整体与借阅分系统的需求和设计",
+      "start_slot": 0,
+      "end_slot": 3,
+      "time_range": "2027 年 1 月第 1 周—1 月第 4 周",
+      "deliverable": "对应项目进度节点 1（2027 年 1 月）：完成需求与设计评审定稿",
+      "tasks": [
+        {
+          "wbs": "1.1",
+          "name": "需求调研与规格确认",
+          "scope": "借阅分系统的业务与接口边界",
+          "start_slot": 0,
+          "end_slot": 1,
+          "time_range": "2027 年 1 月第 1 周—1 月第 2 周",
+          "critical": true,
+          "deliverable": "需求规格说明与界面原型确认稿"
+        },
+        {
+          "wbs": "1.2",
+          "name": "总体与借阅分系统设计评审",
+          "scope": "总体方案与借阅分系统设计",
+          "start_slot": 2,
+          "end_slot": 3,
+          "time_range": "2027 年 1 月第 3 周—1 月第 4 周",
+          "critical": true,
+          "depends_on": ["1.1"],
+          "node": "节点1",
+          "deliverable": "项目进度节点 1（2027 年 1 月）：完成需求与设计评审定稿，形成设计方案定稿"
+        }
+      ]
+    },
+    {
+      "id": "P2",
+      "name": "阶段二：借阅分系统开发与联调",
+      "scope": "借阅分系统研发与外部接口联调",
+      "start_slot": 4,
+      "end_slot": 11,
+      "time_range": "2027 年 2 月第 1 周—3 月第 4 周",
+      "deliverable": "借阅分系统程序包与联调记录",
+      "tasks": [
+        {
+          "wbs": "2.1",
+          "name": "借阅分系统开发",
+          "scope": "借阅分系统",
+          "start_slot": 4,
+          "end_slot": 9,
+          "time_range": "2027 年 2 月第 1 周—3 月第 2 周",
+          "critical": true,
+          "depends_on": ["1.2"],
+          "deliverable": "借阅分系统程序包与单元测试记录"
+        },
+        {
+          "wbs": "2.2",
+          "name": "读者证接口联调与内部自检",
+          "scope": "借阅分系统与读者证管理系统",
+          "start_slot": 10,
+          "end_slot": 11,
+          "time_range": "2027 年 3 月第 3 周—3 月第 4 周",
+          "critical": true,
+          "depends_on": ["2.1"],
+          "deliverable": "接口联调记录与内部自检报告"
+        }
+      ]
+    },
+    {
+      "id": "P3",
+      "name": "阶段三：测试验证、培训与验收",
+      "scope": "功能性能测试、用户培训与资料归档验收",
+      "start_slot": 12,
+      "end_slot": 16,
+      "time_range": "2027 年 4 月第 1 周—4 月第 5 周",
+      "deliverable": "对应项目进度节点 2（2027 年 4 月）：完成测试验证、培训与项目验收",
+      "tasks": [
+        {
+          "wbs": "3.1",
+          "name": "功能性能测试与问题整改",
+          "scope": "借阅分系统的功能与性能要求",
+          "start_slot": 12,
+          "end_slot": 14,
+          "time_range": "2027 年 4 月第 1 周—4 月第 3 周",
+          "critical": true,
+          "depends_on": ["2.2"],
+          "deliverable": "测试报告与问题整改记录"
+        },
+        {
+          "wbs": "3.2",
+          "name": "用户培训、文档归档与项目验收",
+          "scope": "交付物验收与移交",
+          "start_slot": 15,
+          "end_slot": 16,
+          "time_range": "2027 年 4 月第 4 周—4 月第 5 周",
+          "critical": true,
+          "depends_on": ["3.1"],
+          "node": "节点2",
+          "deliverable": "项目进度节点 2（2027 年 4 月）：完成测试验证、培训与项目验收，签署验收报告"
+        }
+      ]
+    }
+  ]
+}

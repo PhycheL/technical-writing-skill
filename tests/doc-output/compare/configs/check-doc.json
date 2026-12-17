@@ -164,6 +164,36 @@
     "V10": {
       "level": "off"
     },
+    "BD01": {
+      "level": "off"
+    },
+    "BD02": {
+      "level": "off"
+    },
+    "BD03": {
+      "level": "off"
+    },
+    "BD04": {
+      "level": "off"
+    },
+    "BD05": {
+      "level": "off"
+    },
+    "BD06": {
+      "level": "off"
+    },
+    "BD07": {
+      "level": "off"
+    },
+    "BD08": {
+      "level": "off"
+    },
+    "BD09": {
+      "level": "off"
+    },
+    "BD10": {
+      "level": "off"
+    },
     "F05": {
       "level": "error",
       "params": {

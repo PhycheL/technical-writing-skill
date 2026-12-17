@@ -1,0 +1,15 @@
+{
+  "title": "社区图书馆借阅系统技术方案",
+  "include_toc": true,
+  "collect_assets": true,
+  "sections": [
+    {"file": "parts/01-概述.md"},
+    {"file": "parts/02-需求理解分析.md"},
+    {"file": "parts/03-总体技术方案设计.md"},
+    {"heading": "## 4 分系统设计方案", "intro": "本章说明借阅分系统的设计。"},
+    {"file": "parts/04-1-借阅分系统.md"},
+    {"file": "parts/05-项目实施计划.md"},
+    {"file": "parts/06-质量保证与监督.md"},
+    {"file": "parts/07-售后服务保障机制.md"}
+  ]
+}

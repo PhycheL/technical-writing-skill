@@ -3,7 +3,8 @@
  * 项目实施进度通用甘特图生成器（单源驱动自 schedule-data.json）。
  *
  * 特性：
- * - 任意工期与跨年自适应：支持任意起始月份、总月数、真实公历各月周数（month_weeks，如全年 52 周）或统一每周划分（默认每月 4 周；超长跨度可设 weeks_per_month=1 按月绘制）；
+ * - 任意工期与跨年自适应：支持任意起始月份、总月数；各月几周缺省按真实公历周次算（一周归它的星期四所在的月，各月 4～5 周，
+ *   一年 52 或 53 周），也可以写 month_weeks 逐月给出，或写 weeks_per_month 每月统一几周（超长跨度可设 1 按月绘制）；
  * - 兼容招标指定进度节点（node_source="rfp"，默认）与自设计进度节点（node_source="self"）及无节点场景；
  * - 纯白底黑白/灰度出版级扁平 SVG（仅 rect / line / polygon / text，无 pattern / clipPath / filter / transform），
  *   图内不含图题与图号，天然兼容 export-html-to-svg.mjs → Visio (.vsdx) 转换；
@@ -124,6 +125,29 @@ function parseStartYM(startMonth) {
   return { year: Number(m[1]), month: Number(m[2]) };
 }
 
+/**
+ * 各月真实的周数：一周（周一到周日）归它的星期四所在的月，所以每月的周数就是这个月有几个星期四，各月 4 到 5 周。
+ * 与投标技术方案的进度数据检查（check_schedule.py）算法相同。
+ */
+function realMonthWeeks(startMonth, totalMonths) {
+  const { year: sy, month: sm } = parseStartYM(startMonth);
+  const weeks = [];
+  for (let i = 0; i < totalMonths; i += 1) {
+    const zeroIdx = sm - 1 + i;
+    const year = sy + Math.floor(zeroIdx / 12);
+    const monthIdx = zeroIdx % 12;
+    const firstDow = new Date(Date.UTC(year, monthIdx, 1)).getUTCDay();
+    const firstThursday = 1 + ((4 - firstDow + 7) % 7);
+    const days = new Date(Date.UTC(year, monthIdx + 1, 0)).getUTCDate();
+    weeks.push(Math.floor((days - firstThursday) / 7) + 1);
+  }
+  return weeks;
+}
+
+/**
+ * 各月几周：写了 month_weeks 照写的；写了 weeks_per_month 每月照它；都没写时按真实公历周次算。
+ * basis 是来历：'month_weeks'、'weeks_per_month' 或 'calendar'。
+ */
 function resolveMonthWeeks(data, totalMonths) {
   if (data.month_weeks !== undefined && data.month_weeks !== null) {
     if (!Array.isArray(data.month_weeks) || data.month_weeks.length !== totalMonths) {
@@ -135,15 +159,18 @@ function resolveMonthWeeks(data, totalMonths) {
       }
       return v;
     });
-    return { monthWeeks, hasExplicitMonthWeeks: true };
+    return { monthWeeks, basis: 'month_weeks' };
   }
-  const weeksPerMonth = Number(data.weeks_per_month ?? 4);
+  if (data.weeks_per_month === undefined || data.weeks_per_month === null) {
+    return { monthWeeks: realMonthWeeks(data.start_month, totalMonths), basis: 'calendar' };
+  }
+  const weeksPerMonth = Number(data.weeks_per_month);
   if (!Number.isInteger(weeksPerMonth) || weeksPerMonth < 1) {
     throw new Error(`weeks_per_month 须为正整数，当前为：${data.weeks_per_month}`);
   }
   return {
     monthWeeks: Array(totalMonths).fill(weeksPerMonth),
-    hasExplicitMonthWeeks: false,
+    basis: 'weeks_per_month',
   };
 }
 
@@ -228,7 +255,9 @@ function buildGanttSvg(data, opts = {}) {
   if (!Number.isInteger(totalMonths) || totalMonths < 1) {
     throw new Error(`total_months 须为正整数，当前为：${data.total_months}`);
   }
-  const { monthWeeks, hasExplicitMonthWeeks } = resolveMonthWeeks(data, totalMonths);
+  const { monthWeeks, basis } = resolveMonthWeeks(data, totalMonths);
+  const hasExplicitMonthWeeks = basis === 'month_weeks';
+  const isCalendarWeeks = basis === 'calendar';
   const expectedSlots = monthWeeks.reduce((sum, w) => sum + w, 0);
   const totalSlots = Number(data.total_slots ?? expectedSlots);
   const phases = data.phases || [];
@@ -238,6 +267,11 @@ function buildGanttSvg(data, opts = {}) {
   if (totalSlots !== expectedSlots) {
     if (hasExplicitMonthWeeks) {
       throw new Error(`total_slots(${totalSlots}) 与 sum(month_weeks)(${expectedSlots}) 不一致`);
+    }
+    if (isCalendarWeeks) {
+      throw new Error(
+        `total_slots(${totalSlots}) 与按真实公历周次算出的周数(${expectedSlots}，各月 ${monthWeeks.join('、')} 周) 不一致`
+      );
     }
     throw new Error(
       `total_slots(${totalSlots}) 与 total_months(${totalMonths}) × weeks_per_month(${monthWeeks[0]}) 不一致`
@@ -520,7 +554,7 @@ function buildGanttSvg(data, opts = {}) {
 
   if (yearSpans.length === 1) {
     let unitDesc;
-    if (hasExplicitMonthWeeks && !isUniformWeeks) {
+    if ((hasExplicitMonthWeeks && !isUniformWeeks) || isCalendarWeeks) {
       unitDesc =
         totalMonths === 12
           ? `按真实公历划分，全年 ${totalSlots} 周`
@@ -540,7 +574,7 @@ function buildGanttSvg(data, opts = {}) {
       const yx = TIMELINE_X + ys.startSlot * SLOT_W + (ys.slotCount * SLOT_W) / 2;
       let label = `${ys.year} 年`;
       if (ys.count >= 4) {
-        if (hasExplicitMonthWeeks && !ys.isUniform) {
+        if ((hasExplicitMonthWeeks && !ys.isUniform) || isCalendarWeeks) {
           label = `${ys.year} 年（共 ${ys.slotCount} 周）`;
         } else if (showWeeks) {
           label = `${ys.year} 年（每月 ${ys.firstMonthWeeks} 周）`;
@@ -854,6 +888,7 @@ function buildGanttSvg(data, opts = {}) {
     slotW: SLOT_W,
     monthBounds: monthCols.map((mc) => ({ index: mc.index, x: mc.x, w: mc.w })),
     nodeLabel,
+    totalSlots,
     svgXml: [
       `<svg viewBox="0 0 ${CANVAS_W} ${CANVAS_H}" width="${CANVAS_W}" height="${CANVAS_H}" xmlns="http://www.w3.org/2000/svg">`,
       ...svg.map((line) => `  ${line}`),
@@ -957,7 +992,7 @@ async function main() {
   if (opts.noPng) {
     const dispH = Math.round((620 * built.height) / built.width);
     console.log(
-      `数据源：${phases.length} 阶段 / ${totalTasks} 任务（关键 ${criticalTasks} + 非关键 ${nonCriticalTasks}） / ${data.total_slots} 时槽 / ${nodes.length} ${built.nodeLabel}`
+      `数据源：${phases.length} 阶段 / ${totalTasks} 任务（关键 ${criticalTasks} + 非关键 ${nonCriticalTasks}） / ${built.totalSlots} 时槽 / ${nodes.length} ${built.nodeLabel}`
     );
     console.log(`画布尺寸：SVG ${built.width}x${built.height}px | 折算 620 宽排版高 ${dispH}px (红线 <=850)`);
     return;
@@ -1123,7 +1158,7 @@ async function main() {
 
   console.log(`已生成 PNG ：${opts.pngPath}`);
   console.log(
-    `数据源校验：${phases.length} 阶段 / ${totalTasks} WBS 任务（关键 ${criticalTasks} + 非关键 ${nonCriticalTasks}） / ${data.total_slots} 时槽 / ${nodes.length} ${built.nodeLabel}`
+    `数据源校验：${phases.length} 阶段 / ${totalTasks} WBS 任务（关键 ${criticalTasks} + 非关键 ${nonCriticalTasks}） / ${built.totalSlots} 时槽 / ${nodes.length} ${built.nodeLabel}`
   );
   console.log(
     `画布尺寸：SVG ${built.width}x${built.height}px | PNG ${pngSize.width}x${pngSize.height}px | 折算 620 宽排版高 ${dispH}px (红线 <=850) | 宽高比 ${ratio} (红线 <=2.2)`

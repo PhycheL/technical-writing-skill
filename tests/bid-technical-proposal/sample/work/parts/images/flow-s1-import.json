@@ -1,0 +1,30 @@
+{
+  "type": "activity",
+  "title": "馆藏批量导入流程",
+  "lanes": [
+    {"name": "馆员"},
+    {"name": "借阅服务", "cols": 2}
+  ],
+  "nodes": [
+    {"id": "start", "kind": "initial", "row": 1, "col": 1},
+    {"id": "upload", "text": "按模板填好清单\n上传导入文件", "row": 2, "col": 1},
+    {"id": "check", "text": "核对一条的索书号\n与已有馆藏是否重复", "row": 3, "col": 2},
+    {"id": "more", "kind": "decision", "row": 4, "col": 2},
+    {"id": "preview", "text": "给出导入预览\n重复的条目单列", "row": 5, "col": 2},
+    {"id": "confirm", "kind": "decision", "row": 6, "col": 1},
+    {"id": "save", "text": "保存未重复的条目\n图书为在架状态", "row": 7, "col": 2},
+    {"id": "cancel_end", "kind": "final", "row": 7, "col": 1},
+    {"id": "end", "kind": "final", "row": 8, "col": 2}
+  ],
+  "edges": [
+    {"from": "start", "to": "upload"},
+    {"from": "upload", "to": "check"},
+    {"from": "check", "to": "more"},
+    {"from": "more", "to": "check", "label": "[还有条目没核对]", "from_side": "right", "to_side": "right"},
+    {"from": "more", "to": "preview", "label": "[已核对完]"},
+    {"from": "preview", "to": "confirm"},
+    {"from": "confirm", "to": "save", "label": "[确认导入]"},
+    {"from": "confirm", "to": "cancel_end", "label": "[取消]"},
+    {"from": "save", "to": "end"}
+  ]
+}

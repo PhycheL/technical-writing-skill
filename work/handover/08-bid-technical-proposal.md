@@ -1,0 +1,39 @@
+# 交接清单：工作包 ⑧ 投标技术方案
+
+工作包 ⑧ 没做、留给后面的事，一条一行，写明出处；归谁看所在的小节。
+
+路径缩写：`btp/` 是 `skills/bid-technical-proposal/`，`out/` 是 `skills/doc-output/`，`fig/` 是 `skills/doc-figures/`。旧技能写全路径（`ref/bid-technical-proposal/`、`ref/subsystem-design/`）。“任务书”指工作包 ⑧ 的任务书，“修订清单”指审计后主会话给的修订清单。
+
+几种标注：“任务书定”出自任务书“已经定下的”各条；“主会话定”是主会话拿的主意，用户还没看过；“执行者定，主会话认可”是执行时拿的主意，主会话认可了，用户还没看过；“执行者定”是执行者拿的主意，主会话和用户都还没看过，有不同意见时照改。各条落在哪里、为什么，逐条见 `tests/bid-technical-proposal/coverage.md`。
+
+## 用户要看的
+
+- 分系统的默认简称（执行者定，主会话认可）：placement 4.6 里 bid 的说法是“本工具”。现在写成“按性质取“本工具”或“本分系统””（`btp/references/writing.md` 第 1 节“行文 6.1”一行），样稿用“本分系统”。理由：分系统不都是工具。只要“本工具”的，改这一行和 `btp/references/subsystem.md` 2.1 第 1 条的例子。
+- 写全书时分稿不各自统一编号（执行者定，主会话认可）：`work/process-inventory/bid-steps.md` 第 6 步写的是“每份分稿各自统一编号”。现在编号留到第 7 步合稿时统一做；只交一章时，一份分稿的章用 `renumber.py --part`，几份分稿的章写一份只含这一章的合稿清单合成后一次编号（`btp/SKILL.md` 第 6 步第 1 条，`btp/references/framework.md` 第 5 节第 4 条）。理由：各分稿用不同的临时号段，单给一个分稿编号会把它改成从第一个号起，别的分稿按临时号引用它就对不上；几份各自编号会重号。
+- V10（实现标识）没开（执行者定，主会话认可）：旧的投标检查不查；开了会把正文里大小写混写的产品名、技术名词都报出来。要开的话在 `btp/config/bid.json` 加 V10，并给放行的词。
+- `word.unsupported` 保持缺省的预警（执行者定，主会话认可）：这类写法大多已由格式检查挡在合稿之前（M01、M02、M06、M07、M13 都是错误），第 9 步的完成标准又要求预警逐条看过。
+- 目录（前置标题）跟着标题 1 分页，没改（执行者定，主会话认可）：要不要改，等用户在 Word 里看过再定。
+- 图文件名带分稿代号、分稿放 `parts/` 用合稿清单、不搬旧检查按功能小节打印字数图数的做法（执行者定，主会话认可）：`btp/references/figures.md` 第 2 节，`btp/references/framework.md` 第 5 节，`btp/references/briefs.md` 第 1 节第 4 条。
+- 独立成篇的几份文档各用自己的项目配置（主会话定）：共用的写进 `项目配置.json`，每份文档另有一份 `"extends": "项目配置.json"` 的配置，只写它的 BD08、BD09 参数，这份文档的命令都给它（`btp/references/checks.md` 第 3 节第 8 条、`framework.md` 第 3 节第 2 条）。写几个分系统时共用的口径仍写一份全书基线里用得上的几节，只写一个时写进它的设计基线（`framework.md` 第 3 节第 1 条、`baselines.md` 开头）。
+- 3.2.2 节末的服务表缺省必写，用户的框架明确不要的照用户的（主会话定）：`btp/references/overall.md` 第 2 节第 2 条，`writing.md` 第 1 节“行文 11.2”一行。
+- 功能小节按内容配图（主会话定）：选了原型的配原型加一张设计图，没选的配两张讲不同侧面的设计图，职责极简的只读查询可以只配一张，它所在的层要放行 F12（`btp/references/subsystem.md` 4.2 第 6 条、`checks.md` 第 3 节第 9 条）。放行写在项目配置的 `checks.F12.params.exempt_titles`，按层的标题放行（执行者定）：F12 数的是层，标题含这个词的层不再查，所以写层名，不写功能名。
+- 用户给的、不出自招标文件的进度节点叫“项目进度节点”（主会话定）；数据里写 `"node_source": "rfp"` 加 `"node_label": "项目进度节点"`（执行者定）：`rfp` 表示节点是给定的，脚本不按“自己设计的节点不超过三个”提醒（`btp/references/schedule.md` 第 1 节）。
+- 阶段没写 `scope`、`deliverable` 时表里这一格怎样填（执行者定，修订清单第 7 条要执行者定）：范围依次合并各任务的范围，按“、”拆开去重；交付成果取挂在它任务上的进度节点，没有节点的依次列出各任务的交付成果，用“；”隔开（`btp/references/schedule.md` 第 4 节）。合出来不通顺的，在数据里写明。
+- BD09 带 `--part` 时怎样算“写到的层”（执行者定）：修订清单写的是“只核对分稿里有的层、分区、功能，不报缺”。现在以层为单位：一层里有一个名称出现在编号标题里，这一层的各级标题都要在，层里少了的照报缺（功能标题丢了编号也报）；没写到的层不报。所以按层分稿时一层只放在一份里（`btp/references/framework.md` 第 5 节第 1 条）。从一层写起、没有功能设计标题的分稿，只认根不是章的文件，免得把整章分稿里碰巧同名的标题当成功能（`btp/references/checks.md` 第 2 节）。
+- 只交一章时另跑一次 `--only BD09`（执行者定）：合成的一章要带 `--part` 检查（引用了别的章），这时 BD09 不报没写到的层；不带 `--part` 只跑 BD09，才查得出一章里少了一层（`btp/SKILL.md` 第 6 步第 1 条）。
+- BD01 的取舍（执行者定）：认条款号连同前后的说法；“满足第 3 章的要求”这类指本书章节的也会报（错误级，改成章节引用）；“招标文件第 3 章”这类整章的出处不报（编写依据里常写）。`btp/references/checks.md` 第 2 节，差别写在 `tests/doc-output/compare/differences.md`“样稿上没有触发的有意差别”。
+- 样稿第 3 章没有层次架构设计和服务间业务协同流程（执行者定，修订清单第 12 条给了两种办法）：取“依据里写明招标文件规定了第 3 章的目录”这一种，见 `tests/bid-technical-proposal/sample/依据/投标文件格式.md`。另一种（照 overall.md 补上，顺带走一次一份定义放几张层次框图的 `--split`）没做。
+
+## 等三个文档技能做完后由主会话安排
+
+- 甘特图脚本里写死的投标约定：`fig/scripts/gen_gantt.mjs` 第 975～979 行生成时禁“旬”“春节”，不加 `--allow-milestones` 时禁“里程碑”和 M1～M9；第 249 行进度节点缺省叫“招标进度节点”“项目进度节点”。这些是投标的规定，放在共用的画图脚本里，别的文档画甘特图也受它管。投标这一侧的规定写在 `btp/references/schedule.md` 第 1～3 节，由 `btp/scripts/check_schedule.py` 和 BD02～BD04 查。建议把这几样禁词改由调用的文档技能给，缺省不禁；节点的缺省称呼改成“进度节点”。
+- `fig/scripts/render-figures.mjs` 用 Node 的 `parseArgs` 读参数，以“-”开头的文件名关键字（如投标自检用的“-s1-”）会被当成认不出的选项，报错退出；要在关键字前加 `--`，`btp/references/figures.md` 第 3 节第 3 条照这样写了。`fig/references/uml.md` 第 18、30 行讲关键字时没提这一点。
+- F12 只数到功能设计的直接下级（层）：`btp/config/bid.json` 的 F12 是 `"targets": "children_of"` 加 `"unit": "subtree"`，“每个功能小节至少两张图”检查管不到每个功能小节，由审阅查，放行也只能按层（见上）。要管到功能小节，F12 要加一种取法，如“`parent_titles` 下面没有编号下级的各节”。
+- 扩展检查拿不到图片的路径：`btp/scripts/bid_checks.py` 的 `_image_path` 用了 `ExtensionContext` 的内部属性 `_ctx.image_path`（BD07 找图片同名的定义），取不到时退回按文档所在目录拼。`out/references/checks.md` 第 185 行列的接口里没有公开取图片路径的方法；加上以后同时改 bid_checks.py 这一处。
+- 扩展参数里的相对路径：BD08、BD09 参数里的 `file` 相对最后载入的那份配置所在的目录（`cfg.files[-1]`）。项目配置用 `extends` 叠在别的目录里的配置上时，写在被叠的那份里的路径也按最后一份的目录算；所以独立成篇时每份文档自己的项目配置与共用的放在同一个目录（`btp/references/checks.md` 第 3 节第 8 条）。要精确，得在合并配置时记下每个参数出自哪一份。
+
+## 收尾：试写小样稿
+
+- `tests/bid-technical-proposal/sample/` 是缩小的一本全书：七章、一个分系统、三张界面原型，界面是 HTML 原型，走的是原型一路。`run.py` 第四部分另把它拆成按层分的两份分稿、改写成独立成篇的三章各走了一次；几个分系统的全书、用户给了进度节点（`"node_source": "rfp"` 加 `"node_label": "项目进度节点"`）这两条路，测试没有走到。试写时最好走一次两个分系统的全书。
+- `tests/bid-technical-proposal/run.py` 第一部分从技能正文的代码块和行内代码里取命令，把占位名换成样稿里的文件（`SUBS`）再核对脚本和参数；第二部分照 SKILL.md 的步骤在样稿上逐条跑。技能里加了新的占位名或新命令，`SUBS`、`classify` 和第二、四部分跟着改。
+- 改了样稿的分稿、图或技能里的命令后，用 `python3 -B tests/bid-technical-proposal/run.py --update` 改写 `sample/expected/` 的成稿，再不带 `--update` 跑一遍。缺运行环境（Node 和本机 Chrome、playwright-core、转 Word 的虚拟环境）时退出码为 2，要什么见 run.py 开头的说明。

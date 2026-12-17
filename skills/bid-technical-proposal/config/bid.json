@@ -2,8 +2,10 @@
   "_说明": [
     "投标技术方案（含分系统设计）的文档配置，给出稿工具 doc-output 的 assemble.py、renumber.py、check.py、to_word.py 用。",
     "字段和检查项的含义见 doc-output 的 references/config.md、references/checks.md。",
+    "BD 开头的检查是本技能自己的，在 scripts/bid_checks.py，含义见本技能的 references/checks.md。",
     "项目自己的词、放行的词、改过的章名写在那次任务的项目配置里（--project），不改本文件。"
   ],
+  "extensions": ["../scripts/bid_checks.py"],
   "structure": {
     "chapter_level": "auto",
     "start_chapter": 1,
@@ -157,7 +159,12 @@
     "V06": {"level": "error", "params": {"words": ["上图", "下图", "上表", "下表"]}},
     "V07": {"level": "error", "params": {"distance": 8}},
     "V08": {"level": "warning", "params": {"max_chars": 450}},
-    "I02": {"params": {"page_estimate": {"chars_per_page": 750, "per_figure": 0.42, "per_table": 0.25}}}
+    "BD01": {"level": "error", "_依据": "正文独立成文，不报招标条款号；条款的对应只在对照表、偏离表里。"},
+    "BD06": {"level": "warning", "_依据": "可行性分析讲做法为什么行得通，数值推算归系统性能设计。"},
+    "BD08": {"level": "error", "_依据": "照抄的技术要求与原文逐字相同；原文在哪由项目配置的 params.copies 给出，不给不查。"},
+    "BD09": {"level": "error", "_依据": "功能设计的标题与层次框图一致；定义在哪由项目配置的 params.layers 给出，不给不查。"},
+    "BD10": {"level": "error"},
+    "BD11": {"level": "error"}
   },
   "scopes": {
     "requirements": {
@@ -167,12 +174,18 @@
         "痛点", "双态", "双模", "内生", "收敛", "契约", "门禁",
         "能力落地", "横切", "打回", "跑通", "守住底线", "筑牢防线"
       ]}},
-      "checks": {"V04": {"level": "error"}}
+      "checks": {"V04": {"level": "error"}, "BD07": {"level": "error"}}
     },
     "schedule": {
       "label": "项目实施计划章",
       "match": {"title": "项目实施计划"},
-      "words": {"forbid": {"remove": ["上旬", "中旬", "下旬"], "add": ["旬", "收敛"]}}
+      "words": {"forbid": {"remove": ["上旬", "中旬", "下旬"], "add": ["旬", "收敛"]}},
+      "checks": {
+        "BD02": {"level": "error"},
+        "BD03": {"level": "warning"},
+        "BD04": {"level": "warning"},
+        "BD05": {"level": "warning"}
+      }
     },
     "perf": {
       "label": "系统性能设计节",

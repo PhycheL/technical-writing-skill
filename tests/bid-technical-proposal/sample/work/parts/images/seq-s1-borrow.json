@@ -1,0 +1,35 @@
+{
+  "type": "sequence",
+  "title": "图书借阅的交互",
+  "autonumber": true,
+  "participants": [
+    {"id": "clerk", "name": "馆员", "kind": "actor"},
+    {"id": "svc", "name": "借阅服务"},
+    {"id": "card", "name": "读者证管理系统", "stereotype": "system"},
+    {"id": "db", "name": "借阅记录库", "kind": "database"}
+  ],
+  "messages": [
+    {"from": "clerk", "to": "svc", "text": "点“借阅”\n提交借阅请求"},
+    {"from": "svc", "to": "card", "text": "读取读者证状态"},
+    {"from": "card", "to": "svc", "text": "读者证状态", "kind": "return"},
+    {"from": "svc", "to": "svc", "text": "核对已借数量\n是否超过上限"},
+    {
+      "fragment": "alt",
+      "branches": [
+        {
+          "guard": "核对通过",
+          "messages": [
+            {"from": "svc", "to": "db", "text": "保存借阅记录"},
+            {"from": "svc", "to": "clerk", "text": "返回到期日", "kind": "return"}
+          ]
+        },
+        {
+          "guard": "核对不通过",
+          "messages": [
+            {"from": "svc", "to": "clerk", "text": "返回不能借阅的原因", "kind": "return"}
+          ]
+        }
+      ]
+    }
+  ]
+}

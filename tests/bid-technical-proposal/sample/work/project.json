@@ -1,0 +1,14 @@
+{
+  "_说明": "社区图书馆借阅系统这次任务的项目配置。测试另用一份继承它的配置，只把 Pandoc 换成桩程序。",
+  "words": {
+    "forbid": {"add": ["一期系统"]}
+  },
+  "checks": {
+    "BD08": {"params": {"copies": [
+      {"under": "借阅分系统", "file": "../依据/技术要求.md", "section": "3.1"}
+    ]}},
+    "BD09": {"params": {"layers": [
+      {"under": "借阅分系统", "file": "layers.json", "id": "layers-s1"}
+    ]}}
+  }
+}
