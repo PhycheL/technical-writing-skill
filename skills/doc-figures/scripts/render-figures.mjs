@@ -11,8 +11,8 @@
  * - 图中出现不在放行清单里的英文单词（«actor» 这类构造型不算）。
  *
  * 用法：node <技能目录>/scripts/render-figures.mjs <html 目录> [文件名关键字] [--allow 词,词] [--sheet <对照图目录>] [--per-sheet 4]
- * 处理目录里的全部 .html（不进子目录），给了关键字时只处理文件名含它的；PNG 与 HTML 同目录同名。
- * --allow 追加放行的英文词（项目自己的词、行业词）；--sheet 把本次截的图拼成对照图（每页 --per-sheet 张，4～6，缺省 4），写到给定目录。
+ * 处理目录里的全部 .html（不进子目录），给了关键字时只处理文件名含它的；关键字可以以“-”开头，如 -s1-。PNG 与 HTML 同目录同名。
+ * --allow 追加放行的英文词（项目自己的词、行业词）；--sheet 把本次截的图拼成对照图（每页 --per-sheet 张，取 4、5、6 之一，缺省 4），写到给定目录。
  * 在任何目录下运行都行，相对路径按当前目录解析。
  *
  * Playwright 的查找（lib/launch-browser.mjs）：设了环境变量 FIGURE_PLAYWRIGHT_DIR 时先找它指向的目录，没设时先找
@@ -38,14 +38,40 @@ const ALLOWED_WORD_LIST = [
   'UML', 'IP', 'IPv4', 'IPv6', 'HTTP', 'HTTPS', 'CSV', 'alt', 'opt', 'loop',
 ];
 
-const { values, positionals } = parseArgs({
-  allowPositionals: true,
-  options: { allow: { type: 'string', default: '' }, sheet: { type: 'string' }, 'per-sheet': { type: 'string', default: '4' } },
-});
+const USAGE = '用法：node <技能目录>/scripts/render-figures.mjs <html 目录> [文件名关键字] [--allow 词,词] [--sheet <对照图目录>] [--per-sheet 4～6]';
+const OPTION_MAP = { allow: { type: 'string', default: '' }, sheet: { type: 'string' }, 'per-sheet': { type: 'string', default: '4' } };
+
+/**
+ * 读命令行参数。文件名关键字可以以“-”开头（如 -s1-）：本脚本只有“--”开头的选项，单个“-”开头、又不是选项取值的参数
+ * 都当关键字。照惯例在它前面加“--”也行。
+ * @param {string[]} arg_list 命令行参数
+ * @returns {{ values: object, positionals: string[] }} 选项与位置参数
+ */
+function readArgs(arg_list) {
+  const value_option_list = Object.keys(OPTION_MAP).map((name) => `--${name}`);
+  const dash_map = new Map();
+  const safe_list = arg_list.map((arg, index) => {
+    if (!/^-[^-]/.test(arg) || value_option_list.includes(arg_list[index - 1])) return arg;
+    const stand_in = `\u0000${dash_map.size}`;
+    dash_map.set(stand_in, arg);
+    return stand_in;
+  });
+  const { values, positionals } = parseArgs({ args: safe_list, allowPositionals: true, options: OPTION_MAP });
+  return { values, positionals: positionals.map((arg) => dash_map.get(arg) ?? arg) };
+}
+
+let parsed;
+try {
+  parsed = readArgs(process.argv.slice(2));
+} catch (error) {
+  console.error(`${error.message}\n${USAGE}`);
+  process.exit(2);
+}
+const { values, positionals } = parsed;
 const [html_dir, keyword = ''] = positionals;
 const per_sheet = Number(values['per-sheet']);
-if (!html_dir || positionals.length > 2 || !(per_sheet >= 4 && per_sheet <= 6)) {
-  console.error('用法：node <技能目录>/scripts/render-figures.mjs <html 目录> [文件名关键字] [--allow 词,词] [--sheet <对照图目录>] [--per-sheet 4～6]');
+if (!html_dir || positionals.length > 2 || !(Number.isInteger(per_sheet) && per_sheet >= 4 && per_sheet <= 6)) {
+  console.error(USAGE);
   process.exit(2);
 }
 const allowed_word_list = [...ALLOWED_WORD_LIST, ...values.allow.split(',').map((word) => word.trim()).filter(Boolean)];

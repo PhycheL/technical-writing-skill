@@ -19,7 +19,8 @@
    另查：srs.md、design.md、manual.md 的样例块原样出现在成稿里；临时号都重编了；图注去掉图号与图的定义的 title 相同。
 三 反例：映射表后面还有章、需求变了以后 --check、需求编号不连续、设计方案正文里写需求编号、文件不在（退出码 2）；
    需求条目表的编号空着、前缀不对；章自己有需求又有下级节；编号里的节不存在；
-   手册的固定提示改了一个字、所在的节还有别的内容（SP01）；手册写另两份的表号、需求编号；需求写“已实现”；
+   手册的固定提示改了一个字、所在的节还有别的内容（SP01，整行的 HTML 注释也算）；手册功能节的标题含“标识”、没有截图
+   （F12 按整个标题放行）；手册写另两份的表号、需求编号；需求写“已实现”；
    引出句、图后说明、替代文字、下划线加粗的写法；分稿里写六级标题；suite.md 写的两种项目配置；
    旧 Mermaid 页面的标题带图号、自带样式、图里有英文、缺 assets 的引用。
 四 一个人写：甲 3 只有骨架和样例时只自检，补齐后甲 5 统一编号不重号；照旧的做法甲 3 就统一编号会重号。
@@ -813,10 +814,21 @@ def more_negatives(r, docs, root, book, work):
     twice = write('手册-提示两遍.md', part.replace(FIXED_LINE, FIXED_LINE + '\n' + FIXED_LINE))
     expect(r, '固定提示写了两遍', run_doc(manual_check, dict(subs, **{'<分稿>': twice})), code=1,
            contains=('[SP01 错误] “2.1.2 会议签到”里固定的提示写了不止一遍',))
+    # 整行的 HTML 注释也算别的内容：SP01 报它，M07 同时报
+    noted = write('手册-提示后有注释.md', part.replace(FIXED_LINE, FIXED_LINE + '\n\n<!-- 实现后补截图 -->'))
+    out = expect(r, '固定提示的节里还有 HTML 注释', run_doc(manual_check, dict(subs, **{'<分稿>': noted})), code=1,
+                 contains=('[SP01 错误] “2.1.2 会议签到”写了固定的提示，只能有这一句', '[M07 错误]'))
+    r.check(out.count('[SP01 错误]') == 1, '固定提示的节里还有 HTML 注释：SP01 只报注释那一行', tail(out))
     rooms = (work / 'parts' / '用户手册' / '3-会议室维护.md').read_text(encoding='utf-8')
     tail_line = write('手册-有图的节末尾加提示.md', rooms.rstrip('\n') + '\n\n' + FIXED_LINE + '\n')
     expect(r, '有截图的节末尾追加固定提示', run_doc(manual_check, dict(subs, **{'<分稿>': tail_line})), code=1,
            contains=('[SP01 错误] “3.1 会议室信息维护”写了固定的提示，只能有这一句',))
+    # F12 按整个标题放行（config/manual.json 的 exempt_titles）：功能节的标题里正好有放行的“标识”，没有截图照报
+    figure = '会议室管理的界面如图 301 所示。\n\n![图 301 会议室管理](images/3-1-rooms.png)\n\n图 301 会议室管理\n\n'
+    r.check(figure in rooms, '样稿的手册分稿 3 里有会议室管理的截图')
+    titled = write('手册-标题含放行的词.md', rooms.replace('### 3.1 会议室信息维护', '### 3.1 维护会议室标识').replace(figure, ''))
+    expect(r, '功能节的标题含“标识”、没有截图', run_doc(manual_check, dict(subs, **{'<分稿>': titled})), code=1,
+           contains=('[F12 错误] “3.1 维护会议室标识”有 0 张图',))
     whole = (book / '用户手册.md').read_text(encoding='utf-8')
     whole_extra = book / '用户手册-提示后有正文.md'
     whole_extra.write_text(whole.replace(FIXED_LINE, FIXED_LINE + '\n\n单击“签到”完成签到。'), encoding='utf-8')

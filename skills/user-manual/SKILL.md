@@ -119,7 +119,7 @@ description: 用户手册：以需求或合同为基准，对照运行着的软�
 - 项目配置：下面几样写进 `project.json`，都没有就不建：
   - 这次追加的禁用词（组织 4.5）、放行的词；
   - 底稿定了次序的成对说法（行文 6.3），写进 `words.order_pairs`；
-  - 确认后的框架里不配图的概况节，标题不含 `config/manual.json` 里 F12 放行的词（`exempt_titles`）的，把标题追加进 `checks.F12.params.exempt_titles`。
+  - 确认后的框架里不配图的概况节，标题不在 `config/manual.json` 的 F12 放行标题（`exempt_titles`）里的（如改了名的），把它去掉章节号的完整标题追加进 `checks.F12.params.exempt_titles`：F12 按整个标题放行。
 
   写法见 `<出稿工具>/references/config.md` 第 2 节、3.7。这几样都写成 `{"add": [...]}`：直接写成列表，会把配置里缺省的那一份整个换掉，如禁用词没了缺省的状态词，试读也查不出来。建了的，用下面的命令试读一次，退出码 2 是配置写错了：
 

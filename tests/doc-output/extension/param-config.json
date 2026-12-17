@@ -1,0 +1,8 @@
+{
+  "_说明": "扩展检查测试用的文档配置：登记 TS03，参数 pattern 是正则；项目配置把它写坏时扩展抛 UsageError。",
+  "structure": {"chapter_level": 2},
+  "extensions": ["param_check.py"],
+  "checks": {
+    "TS03": {"level": "error"}
+  }
+}

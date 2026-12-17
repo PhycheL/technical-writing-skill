@@ -56,7 +56,7 @@ L01 只看级别，L03 只看号，一处错不连带另一项。
 | `parent_titles` | 见上 | `[]` |
 | `skip_with_children` | `"never"`；`"chapters"` 跳过有编号下级的章；`"all"` 跳过所有有编号下级的节 | `"never"` |
 | `include_unnumbered` | 不编号的小标题也算一节 | `false` |
-| `exempt_titles` | 标题含这些词的节不查 | `[]` |
+| `exempt_titles` | 标题去掉章节号后与其中一项完全相同的节不查：“标识”放行“1.1 标识”，不放行“2.1.1 维护会议室标识” | `[]` |
 | `exempt_lines` | 本节自身内容里有一行整行等于其中一项时不查 | `[]` |
 
   “本节自身内容”从标题下一行到下一个同级或更高级标题、或下一个编号标题之前；不编号的下级标题算本节内容。
@@ -144,6 +144,7 @@ M11 的三种：`ul` 无序列表、`pre` 代码块、`folded_paren` 段落里�
 | I03 | 标题大纲 | 不报问题 | 无 |
 
 - 分句按“。”“！”“？”“；”“，”“、”切。
+- 照抄的原文（如界面上的名称）里正好有禁用词、过程注记的词或“上表”这类字时，把完整的名称加进 `words.allow`，如菜单“线上表单”、状态“待核实订单”：V01、V03、V06、V07 查之前先遮掉它，同一行里别处的“上表”“待核实”照报。名称与禁用词或注记的词完全相同时（如状态就叫“待核实”），放行了这个词在全文都不报。`allow` 对各项检查的作用见 config.md 3.7。
 - I 组总是算出来写进 JSON；文本输出里加 `--vocab`、`--stats`、`--outline` 才打印。I 组不影响退出码。
 
 ## 8 统一编号和合稿报的问题
@@ -182,5 +183,21 @@ def register(api):
 
 - 文件里提供 `register(api)`，用 `api.add_check(编号, 函数, 说明, params=参数缺省值)` 登记。编号是两个以上大写字母加两位数字（如 `BD01`），不和共用检查重名。
 - 检查的级别和参数照样写在 `checks` 里，也能写进 `scopes`；没写级别的不做。
-- 函数拿到的 `ctx`：`ctx.lines` 各行；`ctx.doc` 认好的文档（标题、图注表注、图片、表格、引用的判定结果，`skip_content[i]` 表示第 i 行在跳过区或前置部分里）；`ctx.part` 是不是单章自检；`ctx.params` 参数；`ctx.params_at(i)`、`ctx.level_at(i)`、`ctx.words_at(i)` 第 i 行生效的参数、级别、词表；`ctx.issue(i, 说明, 原文片段)` 报一个问题。行号 i 从 0 起。
+- 扩展发现参数或它要读的文件有错时，抛 `lib.config` 的 `UsageError`（`from lib.config import UsageError`），说明里写明是哪一项、哪个文件：check.py 照配置写错处理，打印说明，退出码 2。
 - 扩展只能报问题，不能改文件。
+
+函数拿到的 `ctx` 是下面这些，扩展只用它们。行号 i 从 0 起。
+
+| 接口 | 是什么 |
+|---|---|
+| `ctx.lines` | 各行 |
+| `ctx.part` | 是不是单章自检 |
+| `ctx.params` | 本检查在全文生效的参数 |
+| `ctx.params_at(i)`、`ctx.level_at(i)`、`ctx.words_at(i)` | 第 i 行生效的参数、级别、词表 |
+| `ctx.image_path(image)` | `ctx.doc.images` 里一个图片的文件路径（`pathlib.Path`），从图片基准目录（config.md 3.4）起算 |
+| `ctx.issue(i, 说明, 原文片段)` | 报一个问题；i 写 `None` 时问题不落在某一行 |
+| `ctx.doc.doc_headings` | 本文档的标题，依次排列，照录区里的标题不算（recognition.md 第 1、2 节）。每个标题有 `line`（行号）、`level`（几级）、`title`（“#”后面的全部文字）、`number`（章节号，不编号的是 `None`）、`parts`（章节号的各段）、`text`（去掉章节号的标题）、`front`（在不在前置部分里） |
+| `ctx.doc.images` | 独占一行的图片（recognition.md 第 3 节），前置部分里的也在。每个图片有 `line`、`path`（Markdown 里写的路径）、`alt`（替代文字）、`front` |
+| `ctx.doc.skip_content[i]` | 第 i 行在跳过区或前置部分里 |
+| `ctx.doc.table_row[i]` | 第 i 行是表格行 |
+| `ctx.doc.cfg` | 合并后的配置：`cfg['figures']` 这样取一节（字段见 config.md 第 3 节）；`cfg.params(编号)` 取一项检查在全文生效的参数，缺省值已补上；`cfg.files` 是用到的配置文件，按读的先后排列 |

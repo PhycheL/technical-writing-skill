@@ -390,7 +390,7 @@
 | 3 需求条目漏填、写错前缀 | scripts/mapping_table.py；srs.md 第 6 节；suite.md 第 4 节 | 按表头“需求编号”认需求条目表，每一行的第一格都要是完整编号，带行号报 |
 | 4 给了 `--design` 时反查 | scripts/mapping_table.py；suite.md 第 4 节；srs.md 第 6 节 | 需求一侧照查照报；每条编号都要落进映射表的某一行；章自己有需求又有下级节时章也出一行 |
 | 5 固定提示所在的节只有这一句 | scripts/manual_checks.py（SP01）；config/manual.json 的 `extensions` 和 SP01；manual.md 第 6 节 | 提示句取 F12 的 `exempt_lines`；tests/doc-output/word/run_word.py 两处建配置时载入扩展 |
-| 6 手册截图的数量 | manual.md 第 3 节第 2 章、第 5 节“数量”；shared.md 第 3 节末句；config/manual.json F12 的 `_依据` | 没有下级节的编号节才要求配图，与 `skip_with_children: all` 一致；`exempt_titles` 按包含词匹配，记进交接清单 |
+| 6 手册截图的数量 | manual.md 第 3 节第 2 章、第 5 节“数量”；shared.md 第 3 节末句；config/manual.json F12 的 `_依据` | 没有下级节的编号节才要求配图，与 `skip_with_children: all` 一致；`exempt_titles` 按整个标题匹配，列的是骨架里不配图的节的完整标题 |
 | 7 手册不写另两份的表号、需求编号 | config/manual.json 的 `words.forbid_patterns` | 按表名写的照样通过；run.py 有三反一正 |
 | 8 禁用词补“已实现” | config/srs.json、design.json | “待定”不加，留给审阅 |
 | 9 图的数量上限不抄 | figures.md 第 2 节；design.md 第 5 节 1.6 | 指向画图技能 uml.md“一张图画多少”和各图的规定文件 |

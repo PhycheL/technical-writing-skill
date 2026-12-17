@@ -1,8 +1,8 @@
 """投标技术方案自己的检查，经 config/bid.json 的 extensions 接入出稿工具的 check.py。
 
 每项检查的含义、缺省级别和参数见本技能的 references/checks.md。
-函数收到出稿工具的 ExtensionContext；行号从 0 起，与 doc.lines 的下标相同。
-只用标准库，Python 3.9 能运行。
+函数收到出稿工具的 ExtensionContext，只用出稿工具 references/checks.md 第 9 节列出的接口；
+行号从 0 起，与 ctx.lines 的下标相同。只用标准库，Python 3.9 能运行。
 """
 import json
 import re
@@ -65,41 +65,27 @@ def _first_match(items, line):
     return None
 
 
-def _end(doc, heading):
-    """小节的止行（不含）：下一个同级或更高级标题，照录区里的标题也算。"""
-    for other in doc.headings:
+def _end(ctx, heading):
+    """小节的止行（不含）：下一个同级或更高级标题。"""
+    for other in ctx.doc.doc_headings:
         if other.line > heading.line and other.level <= heading.level:
             return other.line
-    return doc.n
-
-
-def _heading_lines(doc):
-    return {h.line for h in doc.headings}
+    return len(ctx.lines)
 
 
 def _body_lines(ctx, lines=None):
     """要查的正文行：跳过区、前置部分、标题行以外，本检查在这一行开着。"""
     doc = ctx.doc
-    heads = _heading_lines(doc)
-    for i in (range(doc.n) if lines is None else sorted(lines)):
+    heads = {h.line for h in doc.doc_headings}
+    for i in (range(len(ctx.lines)) if lines is None else sorted(lines)):
         if doc.skip_content[i] or i in heads or ctx.level_at(i) == 'off':
             continue
         yield i, ctx.lines[i]
 
 
 def _config_dir(ctx):
-    """参数里的相对路径相对项目配置（没给项目配置时是文档配置）所在的目录。"""
-    files = getattr(ctx.doc.cfg, 'files', None) or []
-    if files:
-        return Path(files[-1]).parent
-    return Path(ctx.doc.path).parent if ctx.doc.path else Path('.')
-
-
-def _image_path(ctx, image):
-    base = getattr(ctx, '_ctx', None)
-    if base is not None and hasattr(base, 'image_path'):
-        return Path(base.image_path(image))
-    return (Path(ctx.doc.path).parent if ctx.doc.path else Path('.')) / image.path
+    """参数里的相对路径相对项目配置（没给项目配置时是文档配置）所在的目录：最后读的那份配置。"""
+    return Path(ctx.doc.cfg.files[-1]).parent
 
 
 def _item(cid, items, index, keys):
@@ -120,15 +106,15 @@ def _target(ctx, item, title):
     """
     doc = ctx.doc
     under = item.get('under')
-    scope = (-1, doc.n)
+    scope = (-1, len(ctx.lines))
     where = '全文'
     if under:
         parents = [h for h in doc.doc_headings if h.text == under]
         if not parents:
             return None, f'没有标题为“{under}”的小节', scope, False
-        scope = (parents[0].line, _end(doc, parents[0]))
+        scope = (parents[0].line, _end(ctx, parents[0]))
         where = f'“{under}”下'
-    found = [h for h in doc.headings if h.text == title and scope[0] < h.line < scope[1]]
+    found = [h for h in doc.doc_headings if h.text == title and scope[0] < h.line < scope[1]]
     if not found:
         return None, f'{where}没有标题为“{title}”的小节', scope, False
     if len(found) > 1:
@@ -156,7 +142,7 @@ def check_schedule_holidays(ctx):
     risk = set()
     for h in doc.doc_headings:
         if ctx.level_at(h.line) != 'off' and any(t in h.text for t in ctx.params_at(h.line)['risk_titles']):
-            risk.update(range(h.line, _end(doc, h)))
+            risk.update(range(h.line, _end(ctx, h)))
     for i, line in _body_lines(ctx):
         if i in risk:
             continue
@@ -201,7 +187,7 @@ def check_feasibility_perf(ctx):
               if any(t in h.text for t in p['titles']) and not any(x in h.text for x in p['except_titles'])]
     lines = set()
     for h in marked:
-        end = _end(doc, h)
+        end = _end(ctx, h)
         if any(h.line < other.line < end for other in marked):
             continue  # 下面另有可行性分析小节的（如“关键技术实现方案与可行性分析”），只查那些小节
         lines.update(range(h.line + 1, end))
@@ -220,7 +206,7 @@ def check_requirement_sequence(ctx):
     for image in doc.images:
         if image.front or ctx.level_at(image.line) == 'off':
             continue
-        definition = _image_path(ctx, image).with_suffix(ext)
+        definition = ctx.image_path(image).with_suffix(ext)
         if not definition.is_file():
             continue
         try:
@@ -271,7 +257,6 @@ def _first_difference(actual, expected):
 
 
 def check_requirement_copy(ctx):
-    doc = ctx.doc
     p = ctx.params
     copies = p['copies']
     for index in range(len(copies)):
@@ -285,7 +270,7 @@ def check_requirement_copy(ctx):
         if not source.is_absolute():
             source = _config_dir(ctx) / source
         expected = _source_section(source, item['section'])
-        body = '\n'.join(doc.lines[heading.line + 1:_end(doc, heading)]).strip('\n')
+        body = '\n'.join(ctx.lines[heading.line + 1:_end(ctx, heading)]).strip('\n')
         if body != expected:
             ctx.issue(heading.line, f'“{heading.title}”与 {source.name} 的“{item["section"]}”不是逐字相同：'
                                     f'{_first_difference(body, expected)}', heading.title)
@@ -386,15 +371,15 @@ def _fragment(ctx, pending, checked):
     只认根不是章的分稿（第一个编号标题至少两段），已经对照过的范围不算。
     返回 (框图, 图的 id, 次序, 基准级别, 范围, 第一个标题) 或 None；几张图都对得上时取对上名称最多的。
     """
-    doc = ctx.doc
-    if not doc.numbered or len(doc.numbered[0].parts) < 2:
+    numbered = [h for h in ctx.doc.doc_headings if h.number and not h.front]
+    if not numbered or len(numbered[0].parts) < 2:
         return None
     best = None
     for diagram, did, order, scope in pending:
         rels = {}
         for rel, name, _ in _layer_items(diagram, order):
             rels.setdefault(name, set()).add(rel)
-        heads = [h for h in doc.numbered if scope[0] < h.line < scope[1]
+        heads = [h for h in numbered if scope[0] < h.line < scope[1]
                  and not any(a < h.line < b for a, b in checked)]
         bases = {}
         for h in heads:
@@ -405,7 +390,7 @@ def _fragment(ctx, pending, checked):
             continue
         base = max(sorted(bases), key=lambda b: bases[b])
         first = next(h for h in heads if base < h.level <= base + 3)
-        end = next((h.line for h in doc.headings if h.line > first.line and h.level <= base), scope[1])
+        end = next((h.line for h in ctx.doc.doc_headings if h.line > first.line and h.level <= base), scope[1])
         score = sum(1 for h in heads if first.line <= h.line < end and h.level - base in rels.get(h.text, ()))
         if score and (best is None or score > best[0]):
             best = (score, (diagram, did, order, base, (first.line - 1, end), first))
@@ -413,7 +398,6 @@ def _fragment(ctx, pending, checked):
 
 
 def check_layer_headings(ctx):
-    doc = ctx.doc
     p = ctx.params
     items = p['layers']
     pending = []   # 分稿里找不到功能设计标题的，最后按名称认
@@ -434,7 +418,7 @@ def check_layer_headings(ctx):
             else:
                 pending.append((diagram, did, order, scope))
             continue
-        region = (heading.line, _end(doc, heading))
+        region = (heading.line, _end(ctx, heading))
         checked.append(region)
         _compare(ctx, diagram, did, order, heading.level, region, heading, f'“{heading.title}”的标题', bool(ctx.part))
     found = _fragment(ctx, pending, checked) if pending else None
@@ -450,7 +434,7 @@ def check_generic_titles(ctx):
     for h in doc.doc_headings:
         if h.text not in ctx.params_at(h.line)['parent_titles']:
             continue
-        end = _end(doc, h)
+        end = _end(ctx, h)
         for other in doc.doc_headings:
             if h.line < other.line < end and ctx.level_at(other.line) != 'off' \
                     and other.text in ctx.params_at(other.line)['titles']:

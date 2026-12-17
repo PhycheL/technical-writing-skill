@@ -2506,6 +2506,468 @@
      ]
     }
    ]
+  },
+  {
+   "id": "A22",
+   "audit": "工作包 ⑫ 第 1 项",
+   "desc": "V06 也先遮掉 words.allow 里的词：放行了完整的界面名称“线上表单”，它就不报，同一份稿子里、同一行里真的“上表”照报；没有放行时照报。两份手册的配置一样",
+   "config": "skills/user-manual/config/manual.json",
+   "files": {
+    "t.md": [
+     "## 1 概述",
+     "",
+     "在“线上表单”里选择要申领的物品。",
+     "",
+     "各状态的含义如上表所示。",
+     "",
+     "在“线上表单”里填写，各项的含义如上表所示。"
+    ],
+    "allow.json": {
+     "words": {
+      "allow": {
+       "add": [
+        "线上表单"
+       ]
+      }
+     }
+    }
+   },
+   "steps": [
+    {
+     "run": "check",
+     "args": [
+      "t.md",
+      "--only",
+      "V06"
+     ],
+     "exit": 1,
+     "issues": [
+      [
+       "V06",
+       3,
+       "error"
+      ],
+      [
+       "V06",
+       5,
+       "error"
+      ],
+      [
+       "V06",
+       7,
+       "error"
+      ]
+     ]
+    },
+    {
+     "run": "check",
+     "args": [
+      "t.md",
+      "--only",
+      "V06",
+      "--project",
+      "allow.json"
+     ],
+     "exit": 1,
+     "issues": [
+      [
+       "V06",
+       5,
+       "error"
+      ],
+      [
+       "V06",
+       7,
+       "error"
+      ]
+     ],
+     "messages": [
+      [
+       "V06",
+       7,
+       "有相对说法“上表”"
+      ]
+     ]
+    },
+    {
+     "run": "check",
+     "args": [
+      "t.md",
+      "--only",
+      "V06",
+      "--allow",
+      "线上表单"
+     ],
+     "exit": 1,
+     "issues": [
+      [
+       "V06",
+       5,
+       "error"
+      ],
+      [
+       "V06",
+       7,
+       "error"
+      ]
+     ]
+    },
+    {
+     "run": "check",
+     "config": "skills/software-project-docs/config/manual.json",
+     "args": [
+      "t.md",
+      "--only",
+      "V06"
+     ],
+     "exit": 1,
+     "issues": [
+      [
+       "V06",
+       3,
+       "error"
+      ],
+      [
+       "V06",
+       5,
+       "error"
+      ],
+      [
+       "V06",
+       7,
+       "error"
+      ]
+     ]
+    },
+    {
+     "run": "check",
+     "config": "skills/software-project-docs/config/manual.json",
+     "args": [
+      "t.md",
+      "--only",
+      "V06",
+      "--project",
+      "allow.json"
+     ],
+     "exit": 1,
+     "issues": [
+      [
+       "V06",
+       5,
+       "error"
+      ],
+      [
+       "V06",
+       7,
+       "error"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "A23",
+   "audit": "工作包 ⑫ 第 2 项",
+   "desc": "F12 的 exempt_titles 按整个标题认：“标识”放行“1.1 标识”，不放行“2.1.1 维护会议室标识”；“术语和缩略语”放行同名的节；项目配置追加完整的标题才放行。成套手册、需求规格说明、单独的手册各按自己的放行标题",
+   "config": "skills/software-project-docs/config/manual.json",
+   "files": {
+    "t.md": [
+     "## 1 概述",
+     "",
+     "### 1.1 标识",
+     "",
+     "本文档适用于会议室预约系统。",
+     "",
+     "### 1.2 术语和缩略语",
+     "",
+     "术语列在下面的表格里。",
+     "",
+     "## 2 会议室维护",
+     "",
+     "### 2.1 会议室信息维护",
+     "",
+     "#### 2.1.1 维护会议室标识",
+     "",
+     "在“会议室”页面修改门牌上的标识。"
+    ],
+    "exempt.json": {
+     "checks": {
+      "F12": {
+       "params": {
+        "exempt_titles": {
+         "add": [
+          "维护会议室标识"
+         ]
+        }
+       }
+      }
+     }
+    },
+    "contains.json": {
+     "checks": {
+      "F12": {
+       "params": {
+        "exempt_titles": {
+         "add": [
+          "会议室"
+         ]
+        }
+       }
+      }
+     }
+    }
+   },
+   "steps": [
+    {
+     "run": "check",
+     "args": [
+      "t.md",
+      "--only",
+      "F12"
+     ],
+     "exit": 1,
+     "issues": [
+      [
+       "F12",
+       15,
+       "error"
+      ]
+     ],
+     "messages": [
+      [
+       "F12",
+       15,
+       "“2.1.1 维护会议室标识”有 0 张图"
+      ]
+     ]
+    },
+    {
+     "run": "check",
+     "args": [
+      "t.md",
+      "--only",
+      "F12",
+      "--project",
+      "exempt.json"
+     ],
+     "exit": 0,
+     "issues": []
+    },
+    {
+     "run": "check",
+     "args": [
+      "t.md",
+      "--only",
+      "F12",
+      "--project",
+      "contains.json"
+     ],
+     "exit": 1,
+     "issues": [
+      [
+       "F12",
+       15,
+       "error"
+      ]
+     ]
+    },
+    {
+     "run": "check",
+     "config": "skills/software-project-docs/config/srs.json",
+     "args": [
+      "t.md",
+      "--only",
+      "F12"
+     ],
+     "exit": 1,
+     "issues": [
+      [
+       "F12",
+       13,
+       "error"
+      ],
+      [
+       "F12",
+       15,
+       "error"
+      ]
+     ]
+    },
+    {
+     "run": "check",
+     "config": "skills/user-manual/config/manual.json",
+     "args": [
+      "t.md",
+      "--only",
+      "F12"
+     ],
+     "exit": 0,
+     "issues": [
+      [
+       "F12",
+       3,
+       "warning"
+      ],
+      [
+       "F12",
+       15,
+       "warning"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "A24",
+   "audit": "工作包 ⑫ 审计后待确认第 1 条",
+   "desc": "V03 也先遮掉 words.allow 里的词：放行了完整的界面名称“待核实订单”，它就不报，同一份稿子里、同一行里真的“待核实”照报；没有放行时照报；放行的词与注记的词完全相同（“待核实”）时，这个词整个不报。成套手册、需求规格说明的配置一样",
+   "config": "skills/software-project-docs/config/manual.json",
+   "files": {
+    "t.md": [
+     "## 1 概述",
+     "",
+     "在“待核实订单”里找到这张订单。",
+     "",
+     "这一段的数字待核实。",
+     "",
+     "在“待核实订单”里找到它，金额待核实。"
+    ],
+    "allow.json": {
+     "words": {
+      "allow": {
+       "add": [
+        "待核实订单"
+       ]
+      }
+     }
+    },
+    "allow-word.json": {
+     "words": {
+      "allow": {
+       "add": [
+        "待核实"
+       ]
+      }
+     }
+    }
+   },
+   "steps": [
+    {
+     "run": "check",
+     "args": [
+      "t.md",
+      "--only",
+      "V03"
+     ],
+     "exit": 1,
+     "issues": [
+      [
+       "V03",
+       3,
+       "error"
+      ],
+      [
+       "V03",
+       5,
+       "error"
+      ],
+      [
+       "V03",
+       7,
+       "error"
+      ]
+     ]
+    },
+    {
+     "run": "check",
+     "args": [
+      "t.md",
+      "--only",
+      "V03",
+      "--project",
+      "allow.json"
+     ],
+     "exit": 1,
+     "issues": [
+      [
+       "V03",
+       5,
+       "error"
+      ],
+      [
+       "V03",
+       7,
+       "error"
+      ]
+     ],
+     "messages": [
+      [
+       "V03",
+       7,
+       "有过程注记“待核实”"
+      ]
+     ]
+    },
+    {
+     "run": "check",
+     "args": [
+      "t.md",
+      "--only",
+      "V03",
+      "--allow",
+      "待核实订单"
+     ],
+     "exit": 1,
+     "issues": [
+      [
+       "V03",
+       5,
+       "error"
+      ],
+      [
+       "V03",
+       7,
+       "error"
+      ]
+     ]
+    },
+    {
+     "run": "check",
+     "args": [
+      "t.md",
+      "--only",
+      "V03",
+      "--project",
+      "allow-word.json"
+     ],
+     "exit": 0,
+     "issues": []
+    },
+    {
+     "run": "check",
+     "config": "skills/software-project-docs/config/srs.json",
+     "args": [
+      "t.md",
+      "--only",
+      "V03",
+      "--project",
+      "allow.json"
+     ],
+     "exit": 1,
+     "issues": [
+      [
+       "V03",
+       5,
+       "error"
+      ],
+      [
+       "V03",
+       7,
+       "error"
+      ]
+     ]
+    }
+   ]
   }
  ]
 }

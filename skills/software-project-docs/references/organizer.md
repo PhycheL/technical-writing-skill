@@ -65,7 +65,7 @@
 要交的，做到什么算完：
 
 - 分给自己的每一节都写完，承接的依据条目都有着落（行文 3.2）。
-- 分稿自检退出码 0：
+- 分稿自检退出码 0；手册只剩照抄的界面原文被用词检查报出时，照 manual.md 第 1 节交稿：
 
 ```
 python3 <出稿工具>/scripts/check.py <分稿> --part --image-base <文档目录> --config <本技能>/config/<srs、design 或 manual>.json --project <工作目录>/project.json

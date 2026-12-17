@@ -1,7 +1,7 @@
 """载入文档技能自己的检查（配置的 extensions）。
 
 每个文件提供 register(api)，在里面调用 api.add_check(编号, 函数, 说明, params=参数缺省值)。
-编号是两个以上大写字母加两位数字，如 BD01。函数收到一个 ExtensionContext（见 checks.py）。
+编号是两个以上大写字母加两位数字，如 BD01。函数收到一个 ExtensionContext（checks.py），接口见 references/checks.md 第 9 节。
 """
 from __future__ import annotations
 

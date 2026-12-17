@@ -22,8 +22,9 @@
    第 8 步 转 Visio 退出码 0，除 ui- 外每张图都有 .vsdx。
    第 9 步 转 Word 退出码 0，输出“检查通过”。
 三 反例：在分稿、成稿、进度数据里改出本技能不许的写法，BD01～BD11 和进度数据的检查都报得出，级别和退出码相符；
-   项目配置关掉 BD04、改 BD09 的次序、放行 F12 时照配置报；不该报的写法（没有号的“对应技术要求”、实现方案里的
-   毫秒、功能小节里不编号的小标题）不报。进度数据：缺 scope、deliverable 时报错、不出表，起止时间和阶段的格由
+   项目配置关掉 BD04、改 BD09 的次序、放行 F12 时照配置报（F12 按整个层名放行，只写一部分照报）；
+   不该报的写法（没有号的“对应技术要求”、实现方案里的毫秒、功能小节里不编号的小标题）不报。
+   进度数据：缺 scope、deliverable 时报错、不出表，起止时间和阶段的格由
    脚本推出、表里没有“（补上……）”，--doc 查表头和每一格，short_month、node_label 也查；关掉 BD04 时写“里程碑”
    的数据检查、出表、出甘特图（--allow-milestones）都通过。
 四 拆开与独立成篇：
@@ -777,6 +778,9 @@ def negatives(result, work):
         part_case(result, work, s1, rest, '', project, [('F12', 'error')], 'F12 一层只有一张图')
         exempt = project_with(work, 'project-f12.json', {'checks': {'F12': {'params': {'exempt_titles': {'add': ['借阅业务']}}}}})
         part_case(result, work, s1, rest, '', exempt, [], 'F12 项目配置放行这一层后不报', expect=0, absent=('F12',))
+        # 放行按整个标题认：只写层名的一部分不放行（checks.md 第 3 节第 9 条）
+        partial = project_with(work, 'project-f12-partial.json', {'checks': {'F12': {'params': {'exempt_titles': {'add': ['借阅']}}}}})
+        part_case(result, work, s1, rest, '', partial, [('F12', 'error')], 'F12 放行只写层名的一部分时照报')
 
     # 成稿：BD08、BD09 找不到要核对的分系统时报出
     wrong = project_with(work, 'project-wrong-under.json', {'checks': {'BD08': {'params': {'copies': [

@@ -6,7 +6,8 @@
 一条命令跑完：
 1 样稿（fixtures/*/*/expected.json）：逐条比对问题（编号、行号、级别）、写没写文件、退出码、成稿全文、改号清单。
 2 句子集（fixtures/references/cases.json）：每句放进宿主文档，比对判定、问题、改号后的文字、写没写文件。
-3 扩展检查（extension/）：能登记、能由配置定级别、和共用检查在同一次输出里。
+3 扩展检查（extension/）：能登记、能由配置定级别、和共用检查在同一次输出里；公开的 ctx.image_path 从图片基准目录起算；
+  扩展发现参数写错时抛 UsageError，退出码 2。
 4 合稿写文件之前查路径：各种会覆盖来源的写法都报错退出，目录里什么都不变。
 5 配置继承（extends）：软件项目文档的两份配置展开后和拆分前的快照（fixtures/configs/）逐字段相同；列表、多层、循环、缺文件。
 6 文档里的例子（skills/doc-output 的 SKILL.md 和 references/）：JSON 能解析且是合法配置，命令行参数脚本都认。
@@ -387,6 +388,30 @@ def test_extension(f, work):
     f.check(got == Counter([('V01', 7, 'error')]), where + '（--skip 扩展检查）', f'实际 {dict(got)}')
     proc, _ = run('check.py', ['sample.md', '--config', 'bad-ext-config.json'], d)
     f.check(proc.returncode == 2, where + '（编号不合规）', f'退出码应是 2，实际 {proc.returncode}')
+    # 公开的 ctx.image_path：图片路径从图片基准目录起算，缺省是文档所在目录，--image-base 改它
+    tiny_png(d / 'base' / 'images' / 'a.png')
+    (d / 'other').mkdir()
+    for args, want, text in (([], [('TS02', 7, 'error')], '找不到图片文件 images/a.png'),
+                             (['--image-base', 'base'], [], None),
+                             (['--image-base', 'other'], [('TS02', 7, 'error')], '找不到图片文件 other/images/a.png')):
+        label = f'{where}（ctx.image_path，{" ".join(args) or "不给 --image-base"}）'
+        proc, data = run('check.py', ['image-sample.md', '--config', 'image-config.json', '--json'] + args, d)
+        if not f.check(data is not None, label, f'没有 JSON 输出：{proc.stderr[:300]}'):
+            continue
+        got = [(i['check'], i['line'], i['level']) for i in data['issues']]
+        f.check(got == want, label, f'应报 {want}，实际 {got}')
+        f.check(proc.returncode == (1 if want else 0), label, f'退出码 {proc.returncode}')
+        if text:
+            messages = [i['message'] for i in data['issues']]
+            f.check(messages == [text], label, f'说明应是“{text}”，实际 {messages}')
+    # 扩展发现参数写错时抛 lib.config 的 UsageError：check.py 照配置写错处理，打印说明，退出码 2
+    proc, data = run('check.py', ['sample.md', '--config', 'param-config.json', '--json'], d)
+    got = Counter((i['check'], i['line'], i['level']) for i in (data or {}).get('issues', []))
+    f.check(proc.returncode == 1 and got == Counter([('TS03', 5, 'error'), ('TS03', 13, 'error')]),
+            where + '（参数正确时照常报）', f'退出码 {proc.returncode}，实际 {dict(got)}')
+    proc, _ = run('check.py', ['sample.md', '--config', 'param-config.json', '--project', 'param-bad-project.json'], d)
+    f.check(proc.returncode == 2 and 'TS03 的参数 pattern 写错了' in proc.stderr and 'Traceback' not in proc.stderr,
+            where + '（扩展抛 UsageError）', f'退出码 {proc.returncode}：{proc.stderr.strip()[:300]}')
 
 
 # ---------------------------------------------------------------- 4 写文件之前查路径

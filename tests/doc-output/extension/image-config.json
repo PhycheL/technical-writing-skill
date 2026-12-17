@@ -1,0 +1,9 @@
+{
+  "_说明": "扩展检查测试用的文档配置：登记 TS02，它用公开的 ctx.image_path 找图片文件；别的检查都不开。",
+  "structure": {"chapter_level": 2},
+  "extensions": ["image_check.py"],
+  "checks": {
+    "TS02": {"level": "error"},
+    "F14": {"level": "off"}
+  }
+}

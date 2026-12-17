@@ -62,7 +62,8 @@ async function resolveRect(target) {
 }
 
 /**
- * 在页面最上层叠加标注：红框（可带红字标签）与箭头。重复调用会先清掉上一次的标注。返回前等两帧，让标注画稳。
+ * 在页面最上层叠加标注：红框（可带红字标签）与箭头。框和标签都限在视口以内。重复调用会先清掉上一次的标注。
+ * 返回前等两帧，让标注画稳。
  * @param {any} page Playwright 页面
  * @param {{ boxes?: Array<{ target: any, label?: string, label_side?: 'top'|'bottom'|'left'|'right', padding?: number }>, arrows?: Array<{ from: any, to: any }> }} spec 标注
  * @returns {Promise<void>}
@@ -89,11 +90,27 @@ export async function annotate(page, { boxes = [], arrows = [] } = {}) {
     ({ box_list, arrow_list, OVERLAY_ID, RED }) => {
       document.getElementById(OVERLAY_ID)?.remove();
       const ns = 'http://www.w3.org/2000/svg';
+      /** 标签基线离视口顶边至少这么远，14 号字的上沿才在视口里 */
+      const LABEL_TOP = 14;
+      /** 框线宽 2，一半在框外：框的边离视口的边至少这么远，框线才整条在视口里 */
+      const FRAME_MARGIN = 1;
+      /** 框越出视口的那一条边收回视口里，没越出的边不动 */
+      const fitFrame = (frame) => {
+        const b = { ...frame };
+        const [right, bottom] = [window.innerWidth - FRAME_MARGIN, window.innerHeight - FRAME_MARGIN];
+        if (b.x < FRAME_MARGIN) [b.width, b.x] = [b.width - (FRAME_MARGIN - b.x), FRAME_MARGIN];
+        if (b.y < FRAME_MARGIN) [b.height, b.y] = [b.height - (FRAME_MARGIN - b.y), FRAME_MARGIN];
+        if (b.x + b.width > right) b.width = right - b.x;
+        if (b.y + b.height > bottom) b.height = bottom - b.y;
+        return b;
+      };
       const svg = document.createElementNS(ns, 'svg');
       svg.id = OVERLAY_ID;
       svg.setAttribute('width', String(window.innerWidth));
       svg.setAttribute('height', String(window.innerHeight));
       svg.style.cssText = 'position:fixed;left:0;top:0;pointer-events:none;z-index:2147483647;overflow:visible';
+      // 先放进页面：下面要量标签排出来的大小
+      document.body.appendChild(svg);
       const defs = document.createElementNS(ns, 'defs');
       defs.innerHTML = `<marker id="${OVERLAY_ID}-head" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="${RED}"/></marker>`;
       svg.appendChild(defs);
@@ -123,7 +140,8 @@ export async function annotate(page, { boxes = [], arrows = [] } = {}) {
         line.setAttribute('marker-end', `url(#${OVERLAY_ID}-head)`);
         svg.appendChild(line);
       }
-      for (const b of box_list) {
+      for (const frame of box_list) {
+        const b = fitFrame(frame);
         const rect = document.createElementNS(ns, 'rect');
         rect.setAttribute('x', String(b.x));
         rect.setAttribute('y', String(b.y));
@@ -145,23 +163,32 @@ export async function annotate(page, { boxes = [], arrows = [] } = {}) {
         text.setAttribute('stroke-width', '3');
         text.setAttribute('paint-order', 'stroke');
         const side = b.label_side;
+        let x;
+        let y;
         if (side === 'bottom') {
-          text.setAttribute('x', String(b.x));
-          text.setAttribute('y', String(b.y + b.height + 16));
+          [x, y] = [b.x, b.y + b.height + 16];
         } else if (side === 'left') {
-          text.setAttribute('x', String(b.x - 6));
-          text.setAttribute('y', String(b.y + b.height / 2 + 5));
+          [x, y] = [b.x - 6, b.y + b.height / 2 + 5];
           text.setAttribute('text-anchor', 'end');
         } else if (side === 'right') {
-          text.setAttribute('x', String(b.x + b.width + 6));
-          text.setAttribute('y', String(b.y + b.height / 2 + 5));
+          [x, y] = [b.x + b.width + 6, b.y + b.height / 2 + 5];
         } else {
-          text.setAttribute('x', String(b.x));
-          text.setAttribute('y', String(Math.max(14, b.y - 6)));
+          [x, y] = [b.x, Math.max(LABEL_TOP, b.y - 6)];
         }
+        text.setAttribute('x', String(x));
+        text.setAttribute('y', String(y));
         svg.appendChild(text);
+        // 标签限在视口以内：左右越出的横着挪回来；越出顶边的照放在上方的标签，基线挪到 LABEL_TOP；越出底边的往上挪
+        const label_box = text.getBBox();
+        let shift_x = 0;
+        if (label_box.x < 0) shift_x = -label_box.x;
+        else if (label_box.x + label_box.width > window.innerWidth) shift_x = Math.max(-label_box.x, window.innerWidth - label_box.x - label_box.width);
+        let shift_y = 0;
+        if (y < LABEL_TOP) shift_y = LABEL_TOP - y;
+        else if (label_box.y + label_box.height > window.innerHeight) shift_y = window.innerHeight - label_box.y - label_box.height;
+        if (shift_x) text.setAttribute('x', String(x + shift_x));
+        if (shift_y) text.setAttribute('y', String(y + shift_y));
       }
-      document.body.appendChild(svg);
     },
     { box_list, arrow_list, OVERLAY_ID, RED },
   );

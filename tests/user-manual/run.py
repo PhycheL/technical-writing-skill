@@ -19,8 +19,10 @@
    第 8 步 合稿退出码 0、没有 N06；成稿与 sample/expected/ 逐字相同，图号按出现次序重编成 1～8；检查退出码 0，
           只有 3.2 节的 F12 预警。
    第 11 步 转 Word 退出码 0、“检查通过”，预警只有代码块；目录在书名之后、卷首信息之前；嵌了 8 张 PNG。
-三 反例：在分稿里改出 rules.md 不许的写法，分稿自检报得出（期望的检查项都在，退出码相符）；合稿后的检查报得出
-   指向不存在的节的引用；并验证 rules.md 第 2 节第 10 条讲的原因：标题不加引号、“节”与标题首字连读时，引用认不出。
+三 反例：在分稿里改出 rules.md 不许的写法，分稿自检报得出（期望的检查项都在，退出码相符）；照抄的界面名称“线上表单”
+   报 V06，照 SKILL.md 第 5 步把完整的名称加进项目配置的 words.allow 后不报，同一份分稿里真的“如上表所示”照报；
+   合稿后的检查报得出指向不存在的节的引用；并验证 rules.md 第 2 节第 10 条讲的原因：标题不加引号、“节”与标题首字连读时，
+   引用认不出。
 四 另一种分工：一章分给两个写作者、一个写作者有两份分稿（A-1、A-2）。带章标题、只写本章第一节、引用同章别人写的节的
    分稿，从一章中间起、接着写下一章的分稿，自检退出码都是 0；合稿、检查与样稿一样过。合稿后引用改成不存在的节报 R01，
    跳号报 L04，而改过的分稿自检仍是 0（这三项分稿自检不查，rules.md 第 6 节）。
@@ -591,6 +593,50 @@ def test_part_cases(result, work, part_argv):
             part.write_text(original, encoding='utf-8')
 
 
+ALLOW_NAME = '线上表单'
+ALLOW_EDITS = {
+    # 照抄的界面名称里正好有“上表”：B 的第一步改成在名为“线上表单”的标签页里选物品
+    'name': ('1. 在“物品”里选择要申领的物品。', f'1. 在“{ALLOW_NAME}”里选择要申领的物品。'),
+    # 真的相对说法
+    'real': ('- “状态”一列显示申领单的进度：草稿、待审批、已退回、已发放。', '- “状态”一列显示申领单的进度，各状态的含义如上表所示。'),
+}
+
+
+def test_allow_case(result, work, part_argv):
+    """SKILL.md 第 5 步：自检报出照抄的界面名称时，组织者把完整的名称加进项目配置的 words.allow，再跑自检。
+    放行了“线上表单”后它不再报 V06，同一份分稿里真的“如上表所示”照报；没有放行时照报。"""
+    part = work / 'parts' / 'B.md'
+    original = part.read_text(encoding='utf-8')
+    if not all(result.check(original.count(old) == 1, '放行界面名称：原文在 B.md 里只出现一次', old)
+               for old, _ in ALLOW_EDITS.values()):
+        return
+    project = json.loads((work / 'project.json').read_text(encoding='utf-8'))
+    project.setdefault('words', {})['allow'] = {'add': [ALLOW_NAME]}
+    allowed = work / 'project-allow.json'
+    allowed.write_text(json.dumps(project, ensure_ascii=False, indent=2), encoding='utf-8')
+    argv = part_argv['B']
+    at = argv.index('--project')
+    allow_argv = argv[:at + 1] + [str(allowed)] + argv[at + 2:]
+    cases = [
+        ('没有放行时，照抄的“线上表单”报 V06', ['name'], argv, ['name']),
+        ('完整的名称加进 words.allow 后不报', ['name'], allow_argv, []),
+        ('放行了名称，同一份分稿里真的“如上表所示”照报', ['name', 'real'], allow_argv, ['real']),
+    ]
+    try:
+        for name, edits, case_argv, reported in cases:
+            text = original
+            for key in edits:
+                text = text.replace(*ALLOW_EDITS[key])
+            part.write_text(text, encoding='utf-8')
+            want = sorted(('V06', 'error', line_of(part, ALLOW_EDITS[key][1])) for key in reported)
+            code, issues = issues_of(case_argv)
+            result.check(code == (1 if want else 0) and issues == want, f'放行界面名称：{name}',
+                         f'实际 {code}，{issues}；期望 {want}')
+    finally:
+        part.write_text(original, encoding='utf-8')
+        allowed.unlink()
+
+
 ASSEMBLED_CASES = [
     # (说明, B.md 的原文, 改成, 成稿检查要报的检查项；None 表示只剩 3.2 节的 F12 预警)
     ('章节引用指向不存在的节', '改法同 2.1 节“新建申领单”', '改法同 2.9 节“新建申领单”', 'R01'),
@@ -759,6 +805,7 @@ def main():
         print('三 反例')
         if set(part_argv) == set(WRITERS):
             test_part_cases(result, work, part_argv)
+            test_allow_case(result, work, part_argv)
         test_assembled_cases(result, work, book, steps, tmp)
         print('四 另一种分工')
         test_split(result, work, book, steps, tmp)

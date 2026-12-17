@@ -231,6 +231,8 @@ node <画图>/assets/examples/shot-example.mjs <工作目录>/试截.png
 python3 <出稿工具>/scripts/check.py <分稿> --part --image-base <文档目录> --config <本技能>/config/manual.json --project <工作目录>/project.json
 ```
 
+写作者报告里列出的照抄界面原文，照 manual.md 第 1 节核实、放行，再跑这条自检。
+
 做完：每份分稿都审过、自检退出码 0；返工都已交回并复查过。
 
 ### 乙 7 合稿检查

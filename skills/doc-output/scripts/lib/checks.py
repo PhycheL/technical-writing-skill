@@ -455,7 +455,7 @@ def check_figures_per_section(ctx):
                     targets.append(pos)
     for pos in targets:
         h = heads[pos]
-        if any(word in h.text for word in p['exempt_titles']):
+        if h.text in p['exempt_titles']:
             continue
         if p['skip_with_children'] == 'all' and has_numbered_child(pos):
             continue
@@ -744,7 +744,10 @@ def check_words(ctx, i, raw, text, is_heading, is_image, is_row):
                     break
     for cid, label in (('V03', '过程注记'), ('V06', '相对说法')):
         if level(cid) != 'off':
-            hit = next((w for w in ctx.params(cid, i)['words'] if w and w in text), None)
+            # 界面上的名称里正好有“待核实”“上表”这类字（如“待核实订单”“线上表单”）：放行了完整的名称，就先遮掉它
+            words = words or ctx.words_at(i)
+            target = mask_allow(text, words['allow'])
+            hit = next((w for w in ctx.params(cid, i)['words'] if w and w in target), None)
             if hit:
                 suffix = '，要写明图表号' if cid == 'V06' else ''
                 ctx.add(cid, i, f'有{label}“{hit}”{suffix}', raw.strip())
@@ -897,7 +900,7 @@ def run_all(ctx):
 
 
 class ExtensionContext:
-    """交给扩展检查的东西。行号从 0 起，和 doc.lines 的下标相同。"""
+    """交给扩展检查的东西，接口见 references/checks.md 第 9 节。行号从 0 起，和 lines 的下标相同。"""
 
     def __init__(self, ctx, cid):
         self._ctx = ctx
@@ -909,6 +912,10 @@ class ExtensionContext:
 
     def issue(self, line, message, excerpt=''):
         self._ctx.add(self.id, line, message, excerpt)
+
+    def image_path(self, image):
+        """图片文件的路径：图片基准目录（--image-base，缺省是文档所在目录）接上 Markdown 里写的路径。"""
+        return self._ctx.image_path(image)
 
     def level_at(self, line):
         return self._ctx.level(self.id, line)

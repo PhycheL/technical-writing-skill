@@ -16,7 +16,7 @@
 - 图文件名带分稿代号、分稿放 `parts/` 用合稿清单、不搬旧检查按功能小节打印字数图数的做法（执行者定，主会话认可）：`btp/references/figures.md` 第 2 节，`btp/references/framework.md` 第 5 节，`btp/references/briefs.md` 第 1 节第 4 条。
 - 独立成篇的几份文档各用自己的项目配置（主会话定）：共用的写进 `项目配置.json`，每份文档另有一份 `"extends": "项目配置.json"` 的配置，只写它的 BD08、BD09 参数，这份文档的命令都给它（`btp/references/checks.md` 第 3 节第 8 条、`framework.md` 第 3 节第 2 条）。写几个分系统时共用的口径仍写一份全书基线里用得上的几节，只写一个时写进它的设计基线（`framework.md` 第 3 节第 1 条、`baselines.md` 开头）。
 - 3.2.2 节末的服务表缺省必写，用户的框架明确不要的照用户的（主会话定）：`btp/references/overall.md` 第 2 节第 2 条，`writing.md` 第 1 节“行文 11.2”一行。
-- 功能小节按内容配图（主会话定）：选了原型的配原型加一张设计图，没选的配两张讲不同侧面的设计图，职责极简的只读查询可以只配一张，它所在的层要放行 F12（`btp/references/subsystem.md` 4.2 第 6 条、`checks.md` 第 3 节第 9 条）。放行写在项目配置的 `checks.F12.params.exempt_titles`，按层的标题放行（执行者定）：F12 数的是层，标题含这个词的层不再查，所以写层名，不写功能名。
+- 功能小节按内容配图（主会话定）：选了原型的配原型加一张设计图，没选的配两张讲不同侧面的设计图，职责极简的只读查询可以只配一张，它所在的层要放行 F12（`btp/references/subsystem.md` 4.2 第 6 条、`checks.md` 第 3 节第 9 条）。放行写在项目配置的 `checks.F12.params.exempt_titles`，按层的标题放行（执行者定）：F12 数的是层，放行按整个标题认，标题去掉章节号后与它一字不差的层不再查，所以写层名，不写功能名。
 - 用户给的、不出自招标文件的进度节点叫“项目进度节点”（主会话定）；数据里写 `"node_source": "rfp"` 加 `"node_label": "项目进度节点"`（执行者定）：`rfp` 表示节点是给定的，脚本不按“自己设计的节点不超过三个”提醒（`btp/references/schedule.md` 第 1 节）。
 - 阶段没写 `scope`、`deliverable` 时表里这一格怎样填（执行者定，修订清单第 7 条要执行者定）：范围依次合并各任务的范围，按“、”拆开去重；交付成果取挂在它任务上的进度节点，没有节点的依次列出各任务的交付成果，用“；”隔开（`btp/references/schedule.md` 第 4 节）。合出来不通顺的，在数据里写明。
 - BD09 带 `--part` 时怎样算“写到的层”（执行者定）：修订清单写的是“只核对分稿里有的层、分区、功能，不报缺”。现在以层为单位：一层里有一个名称出现在编号标题里，这一层的各级标题都要在，层里少了的照报缺（功能标题丢了编号也报）；没写到的层不报。所以按层分稿时一层只放在一份里（`btp/references/framework.md` 第 5 节第 1 条）。从一层写起、没有功能设计标题的分稿，只认根不是章的文件，免得把整章分稿里碰巧同名的标题当成功能（`btp/references/checks.md` 第 2 节）。
@@ -27,9 +27,9 @@
 ## 等三个文档技能做完后由主会话安排
 
 - 甘特图脚本里写死的投标约定：`fig/scripts/gen_gantt.mjs` 第 975～979 行生成时禁“旬”“春节”，不加 `--allow-milestones` 时禁“里程碑”和 M1～M9；第 249 行进度节点缺省叫“招标进度节点”“项目进度节点”。这些是投标的规定，放在共用的画图脚本里，别的文档画甘特图也受它管。投标这一侧的规定写在 `btp/references/schedule.md` 第 1～3 节，由 `btp/scripts/check_schedule.py` 和 BD02～BD04 查。建议把这几样禁词改由调用的文档技能给，缺省不禁；节点的缺省称呼改成“进度节点”。
-- `fig/scripts/render-figures.mjs` 用 Node 的 `parseArgs` 读参数，以“-”开头的文件名关键字（如投标自检用的“-s1-”）会被当成认不出的选项，报错退出；要在关键字前加 `--`，`btp/references/figures.md` 第 3 节第 3 条照这样写了。`fig/references/uml.md` 第 18、30 行讲关键字时没提这一点。
+- 已做（工作包 ⑫）：`fig/scripts/render-figures.mjs` 直接认以“-”开头的文件名关键字（如投标自检用的“-s1-”）：脚本只有“--”开头的选项，单个“-”开头、又不是选项取值的参数都当关键字；关键字前加 `--` 照样认，所以 `btp/references/figures.md` 第 3 节第 3 条的命令照旧，说明改成“`--` 可写可不写”。参数写错时退出码 2、打印用法（原来抛栈、退出码 1）；`--per-sheet` 只认 4、5、6（审计后主会话定，原来 4.5 也放过）。`fig/references/uml.md`“命令”一节和“render-figures.mjs”一节写明了。测试在 `tests/doc-figures/run.mjs` 第十三节。
 - F12 只数到功能设计的直接下级（层）：`btp/config/bid.json` 的 F12 是 `"targets": "children_of"` 加 `"unit": "subtree"`，“每个功能小节至少两张图”检查管不到每个功能小节，由审阅查，放行也只能按层（见上）。要管到功能小节，F12 要加一种取法，如“`parent_titles` 下面没有编号下级的各节”。
-- 扩展检查拿不到图片的路径：`btp/scripts/bid_checks.py` 的 `_image_path` 用了 `ExtensionContext` 的内部属性 `_ctx.image_path`（BD07 找图片同名的定义），取不到时退回按文档所在目录拼。`out/references/checks.md` 第 185 行列的接口里没有公开取图片路径的方法；加上以后同时改 bid_checks.py 这一处。
+- 已做（工作包 ⑫）：`ExtensionContext` 有了公开的 `ctx.image_path(image)`，从图片基准目录起算；`out/references/checks.md` 第 9 节把扩展能用的接口列成一张表。`btp/scripts/bid_checks.py` 的 BD07 改用它，不再碰内部属性。bid_checks.py 和 `spd/scripts/manual_checks.py` 用到的其余属性也照这张表核对过：`doc_headings`、`images`、`skip_content`、`table_row`、`cfg`（取一节、`cfg.params`、`cfg.files`）写进了表；`doc.headings`、`doc.numbered`、`doc.lines`、`doc.n`、`doc.path` 改用表里有的；`doc.zones` 不公开，SP01 不再跳过整行的 HTML 注释，把它也当这一节里别的内容报（主会话定，M07 同时报它）。测试在 `tests/doc-output/run_tests.py` 第 3 部分（`extension/image_check.py`）。
 - 扩展参数里的相对路径：BD08、BD09 参数里的 `file` 相对最后载入的那份配置所在的目录（`cfg.files[-1]`）。项目配置用 `extends` 叠在别的目录里的配置上时，写在被叠的那份里的路径也按最后一份的目录算；所以独立成篇时每份文档自己的项目配置与共用的放在同一个目录（`btp/references/checks.md` 第 3 节第 8 条）。要精确，得在合并配置时记下每个参数出自哪一份。
 
 ## 收尾：试写小样稿

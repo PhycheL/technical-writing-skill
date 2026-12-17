@@ -26,14 +26,12 @@ try {
 
   await page.goto(page_url('home.html'));
   await page.waitForTimeout(300);
-  // 菜单贴着窗口左边，框往里收一点，框下的标签才不会被裁掉
-  const first = await page.locator('#menu a').first().boundingBox();
-  const last = await page.locator('#menu a').last().boundingBox();
-  const menu_rect = { x: first.x + 6, y: first.y, width: first.width - 12, height: last.y + last.height - first.y };
+  // 菜单贴着窗口左边：框越出视口的左边由 shot.mjs 收回视口里，标签也是
+  const menu = page.locator('#menu a');
   await annotate(page, {
     boxes: [
       { target: page.locator('#top .name'), label: '顶栏', label_side: 'right' },
-      { target: menu_rect, label: '菜单区', label_side: 'bottom' },
+      { target: [menu.first(), menu.last()], label: '菜单区', label_side: 'bottom' },
       { target: page.locator('#work .panel'), label: '工作区', label_side: 'bottom' },
     ],
   });

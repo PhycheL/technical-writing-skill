@@ -26,6 +26,10 @@
  *   改动 12：甘特图的进度数据 month_weeks、weeks_per_month 都不写时按真实公历周次算（一周归它的星期四所在的月），旧脚本按每月 4 周；
  *            打印的时槽数取算出来的数，数据不写 total_slots 时旧脚本打印“undefined”。技能里的甘特图样例因此改成真实周次（第五节）；
  *            新旧对照仍用原样例作输入，它写了 weeks_per_month: 4，两边输出相同
+ *   改动 13：shot.mjs 的框和标签都限在视口以内：框越出视口的那一条边收回来，标签挪回视口里；旧脚本只让放在上方的标签不越出顶边。
+ *            现有样例的框和标签都在视口里，截图不变（第六节）
+ *   改动 14：render-figures.mjs 认以“-”开头的文件名关键字，前面加 -- 也认；参数写错时退出码 2、打印用法，旧脚本抛栈；
+ *            --per-sheet 只认 4、5、6，旧脚本 4.5 也放过（第十三节）
  *
  * 技能里有三个 UML 样例照规定改过内容（见 CHANGED_SAMPLE_MAP），不再与原样例相同，改查它们能生成、自检没有问题；
  * 新旧对比仍用原样例作输入。
@@ -1049,6 +1053,75 @@ console.log('\n六、截图标注');
   const example_run = run(path.join(ASSETS, 'shot-example.mjs'), [example_png], NEW_ENV);
   check('样例 shot-example.mjs 跑得通', example_run.status === 0 && fs.existsSync(example_png), lastLine(example_run));
   comparePng('样例截图与对照截图相同', example_png, png_new);
+
+  // 改动 13：贴着视口边的框，框越出视口的边收回来，标签挪回视口里。上面的样例截图新旧逐字节相同，说明本来在视口里的都不动
+  const edge_driver = path.join(FIXTURES, 'shot-edge-driver.mjs');
+  const edge_png = path.join(NEW_ROOT, 'shot', 'edge.png');
+  const edgeOf = (result) => {
+    try {
+      return JSON.parse(result.stdout.trim().split('\n').at(-1));
+    } catch {
+      return null;
+    }
+  };
+  const edge_new_run = run(edge_driver, [path.join(NEW, 'shot.mjs'), edge_png], NEW_ENV);
+  const edge_old_run = run(edge_driver, [OLD.shot], OLD_ENV);
+  const [edge_new, edge_old] = [edgeOf(edge_new_run), edgeOf(edge_old_run)];
+  const edge_note = edge_new && edge_old ? `新的 ${edge_new.frame_list.length} 个框、${edge_new.label_list.length} 个标签，旧的 ${edge_old.frame_list.length} 个框、${edge_old.label_list.length} 个标签` : `${lastLine(edge_new_run)}；${lastLine(edge_old_run)}`;
+  if (check('贴边的框：新旧脚本都标得出、量得出框和标签', Boolean(edge_new && edge_old), edge_note)) {
+    const { width, height } = edge_new;
+    const near = (a, b) => Math.abs(a - b) < 0.5;
+    const frameOf = (data, label) => data.frame_list.find((item) => item.label === label);
+    const labelOf = (data, text) => data.label_list.find((item) => item.text === text);
+    // 框：框线宽 2、一半在 rect 外面，rect 的四条边离视口的边至少 1 像素，框线才整条看得见
+    const bad_frame_list = edge_new.frame_list.filter((item) => item.x < 0.5 || item.y < 0.5 || item.right > width - 0.5 || item.bottom > height - 0.5);
+    check(
+      `贴边的框：${edge_new.frame_list.length} 个框的框线都整条在视口 ${width}×${height} 里`,
+      edge_new.frame_list.length === 8 && !bad_frame_list.length,
+      bad_frame_list.map((item) => `${item.label}（${item.x}～${item.right}，${item.y}～${item.bottom}）`).join('、') || '都在',
+    );
+    // 越出视口的那一条边收回来（左上收到 1，右下收到视口宽高减 1），别的边照旧：目标加 4 像素的留白
+    const frame_expect_list = [
+      ['菜单区', '贴左边：左边收到 1，另三条边照旧', { x: 1, y: 296, right: 184, bottom: 424 }],
+      ['右侧', '贴右边：右边收到视口宽减 1，另三条边照旧', { x: 1336, y: 296, right: width - 1, bottom: 334 }],
+      ['底边', '贴下边：下边收到视口高减 1，另三条边照旧', { x: 596, y: 856, right: 804, bottom: height - 1 }],
+      ['顶边', '贴上边：上边收到 1，另三条边照旧', { x: 896, y: 1, right: 1004, bottom: 14 }],
+      ['中间', '不贴边：四条边照旧', { x: 596, y: 396, right: 704, bottom: 434 }],
+    ];
+    for (const [label, what, want] of frame_expect_list) {
+      const item = frameOf(edge_new, label);
+      const ok = Boolean(item) && Object.entries(want).every(([key, value]) => near(item[key], value));
+      check(`贴边的框：${what}`, ok, item ? `框 ${item.x}～${item.right}，${item.y}～${item.bottom}` : '没有这个框');
+    }
+    // 标签：照收回来的框放，越出视口的再挪回来
+    const outside_list = edge_new.label_list.filter((item) => item.x < -0.5 || item.right > width + 0.5 || item.bottom > height + 0.5 || item.attr_y < 14);
+    check(
+      `贴边的框：${edge_new.label_list.length} 个标签都在视口 ${width}×${height} 里（越出顶边的照放在上方的标签，基线不高于 14）`,
+      edge_new.label_list.length === 8 && !outside_list.length,
+      outside_list.map((item) => `${item.text}（${item.side}）`).join('、') || '都在',
+    );
+    const expect_list = [
+      ['菜单区', '贴左边、标签在下方：与收回来的框左边对齐，竖直不动', (item) => near(item.x, 1) && item.attr_y === 440],
+      ['左上', '贴左边、标签在上方：与收回来的框左边对齐，竖直不动', (item) => near(item.x, 1) && item.attr_y === 490],
+      ['左侧', '贴左边、标签在左侧：挪到左边 0', (item) => near(item.x, 0) && item.attr_y === 620],
+      ['右侧', '贴右边、标签在右侧：挪到右边', (item) => near(item.right, width) && item.attr_y === 320],
+      ['右上方的长标签', '贴右边、标签在上方、比框宽：挪到右边', (item) => near(item.right, width) && item.attr_y === 390],
+      ['底边', '贴下边、标签在下方：往上挪到底边', (item) => near(item.bottom, height) && item.attr_x === 596],
+      ['顶边', '贴上边、标签在左侧：基线挪到 14', (item) => item.attr_y === 14 && item.attr_x === 890],
+      ['中间', '不贴边：位置照旧（框左边、框上方 6 像素）', (item) => item.attr_x === 596 && item.attr_y === 390],
+    ];
+    for (const [text, what, ok] of expect_list) {
+      const item = labelOf(edge_new, text);
+      check(`贴边的框：${what}`, Boolean(item) && ok(item), item ? `外框 ${item.x}～${item.right}，${item.y}～${item.bottom}；基线 ${item.attr_y}` : '没有这个标签');
+    }
+    // 同一组框交给旧脚本：框和标签都越出视口，说明这组框能把问题查出来
+    const [old_frame, old_menu, old_bottom] = [frameOf(edge_old, '菜单区'), labelOf(edge_old, '菜单区'), labelOf(edge_old, '底边')];
+    check('贴边的框：旧脚本的框和标签越出视口（菜单区的框和标签越出左边，底边的标签越出底边）',
+      Boolean(old_frame && old_menu && old_bottom) && old_frame.x < 0 && old_menu.x < -0.5 && old_bottom.bottom > height + 0.5,
+      old_frame && old_menu && old_bottom ? `菜单区框左边 ${old_frame.x}、标签左边 ${old_menu.x}，底边标签下沿 ${old_bottom.bottom}` : '没有量到');
+    check('贴边的框：截得出整个视口', fs.existsSync(edge_png) && pngSize(edge_png).join('×') === `${width * 2}×${height * 2}`, fs.existsSync(edge_png) ? pngSize(edge_png).join('×') : '没有截图');
+    expectDiff(13, 'shot.mjs 的框和标签都限在视口以内：框越出视口的那一条边收回来，框线整条看得见；标签照收回来的框放，左右越出的横着挪，越出顶边的基线挪到 14（与放在上方的标签相同），越出底边的往上挪。旧脚本只让放在上方的标签不越出顶边。现有样例的框和标签都在视口里，截图逐字节不变');
+  }
 }
 
 // ---------- 七、改动 1：浏览器的查找 ----------
@@ -1697,11 +1770,57 @@ console.log('\n十二、上色');
   }
 }
 
+// ---------- 十三、改动 14：render-figures.mjs 的文件名关键字以“-”开头 ----------
+
+console.log('\n十三、改动 14：以“-”开头的文件名关键字');
+{
+  // 几个写作者共用一个图目录，各拿“-代号-”当关键字只截自己的图
+  const dir = path.join(NEW_ROOT, 'keyword');
+  fs.mkdirSync(dir, { recursive: true });
+  const source = path.join(NEW_ROOT, 'uml-asset');
+  const name_map = { 'seq-s1-publish': 'sequence-version-publish', 'flow-s1-publish': 'activity-version-publish', 'state-s2-form': 'state-form-version' };
+  for (const [name, from] of Object.entries(name_map)) fs.copyFileSync(path.join(source, `${from}.html`), path.join(dir, `${name}.html`));
+  const shotOf = (result) => result.stdout.split('\n').map((line) => line.match(/^([\w-]+)\.html：/)?.[1]).filter(Boolean).sort().join('、');
+  const pngOf = () => fs.readdirSync(dir).filter((name) => name.endsWith('.png')).sort().join('、');
+  const clean = () => fs.readdirSync(dir).filter((name) => name.endsWith('.png')).forEach((name) => fs.rmSync(path.join(dir, name)));
+  const render = path.join(NEW, 'render-figures.mjs');
+  const sheet_dir = path.join(NEW_ROOT, 'keyword-sheet');
+  const case_list = [
+    { name: '关键字直接写在目录后面：render-figures.mjs <目录> -s1-', args: [dir, '-s1-'], status: 0, shot: 'flow-s1-publish、seq-s1-publish' },
+    { name: '照旧在关键字前加 --：render-figures.mjs <目录> -- -s1-', args: [dir, '--', '-s1-'], status: 0, shot: 'flow-s1-publish、seq-s1-publish' },
+    { name: '关键字后面接选项：-s2- --allow Foo --per-sheet 5 --sheet <目录>', args: [dir, '-s2-', '--allow', 'Foo', '--per-sheet', '5', '--sheet', sheet_dir], status: 0, shot: 'state-s2-form', sheet: true },
+    { name: '选项写在前面：--allow=Foo <目录> -s2-', args: ['--allow=Foo', dir, '-s2-'], status: 0, shot: 'state-s2-form' },
+  ];
+  for (const item of case_list) {
+    clean();
+    const result = run(render, item.args, NEW_ENV);
+    const ok = result.status === item.status && shotOf(result) === item.shot && pngOf() === item.shot.split('、').map((name) => `${name}.png`).join('、')
+      && (!item.sheet || fs.existsSync(path.join(sheet_dir, 'sheet-1.png')));
+    check(`文件名关键字：${item.name}，只截 ${item.shot}`, ok, `退出码 ${result.status}，截了 ${shotOf(result) || '无'}；${lastLine(result)}`);
+  }
+  // 参数写错：退出码 2，打印用法，不抛栈
+  const bad_arg_list = [
+    ['认不出的选项 --nosuch', [dir, '--nosuch']],
+    ['--per-sheet 后面没给值', [dir, '--per-sheet']],
+    ['--per-sheet 不是整数（4.5）', [dir, '--per-sheet', '4.5', '--sheet', sheet_dir]],
+    ['位置参数多了一个', [dir, '-s1-', 'extra']],
+  ];
+  for (const [name, args] of bad_arg_list) {
+    const result = run(render, args, NEW_ENV);
+    check(`参数写错（${name}）：退出码 2，打印用法，不抛栈`, result.status === 2 && result.stderr.includes('用法：') && !result.stderr.includes('    at '), `退出码 ${result.status}；${lastLine(result)}`);
+  }
+  // 旧脚本把“-s1-”当成选项，抛栈退出
+  clean();
+  const old = run(path.join(OLD.figure, 'render-figures.mjs'), [dir, '-s1-'], OLD_ENV);
+  const ok = check('旧脚本不认“-s1-”：退出码不为 0，一张也不截', old.status !== 0 && !pngOf(), `退出码 ${old.status}`);
+  if (ok) expectDiff(14, 'render-figures.mjs 认以“-”开头的文件名关键字（只有“--”开头的才是选项），关键字前加 -- 照样认；参数写错时退出码 2、打印用法，旧脚本抛栈、退出码 1；--per-sheet 只认 4、5、6，旧脚本 4.5 也放过');
+}
+
 // ---------- 汇总 ----------
 
 const fail_list = result_list.filter(({ ok }) => !ok);
 console.log('\n与旧脚本的差别，按改动归类：');
-for (const change of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]) {
+for (const change of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]) {
   for (const { what } of diff_list.filter((item) => item.change === change)) console.log(`  改动 ${change}：${what}`);
 }
 console.log(`样例：${Object.keys(CHANGED_SAMPLE_MAP).length} 个 UML 样例照规定改过内容，查的是能生成、自检没有问题：${Object.keys(CHANGED_SAMPLE_MAP).join('、')}`);
