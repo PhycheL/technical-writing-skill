@@ -15,7 +15,7 @@
  *   主题文件写错，或给的数据就是主题文件时，报错、不生成，退出码 1。
  *
  * 用法：
- *   node gen_gantt.mjs <schedule-data.json> <输出.html> [--png <输出.png>] [--no-png] [--allow-milestones] [--node-label <名称>]
+ *   node gen_gantt.mjs <schedule-data.json> <输出.html> [--png <输出.png>] [--no-png] [--node-label <名称>]
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -47,7 +47,7 @@ function inkOf(theme) {
 
 function usage() {
   console.error(
-    '用法：node gen_gantt.mjs <schedule-data.json> <输出.html> [--png <输出.png>] [--no-png] [--allow-milestones] [--node-label <名称>]'
+    '用法：node gen_gantt.mjs <schedule-data.json> <输出.html> [--png <输出.png>] [--no-png] [--node-label <名称>]'
   );
   process.exit(2);
 }
@@ -56,7 +56,6 @@ function parseArgs(argv) {
   const pos = [];
   let pngPath = '';
   let noPng = false;
-  let allowMilestones = false;
   let nodeLabelOverride = '';
   for (let i = 0; i < argv.length; i += 1) {
     const a = argv[i];
@@ -65,8 +64,6 @@ function parseArgs(argv) {
       if (!pngPath) usage();
     } else if (a === '--no-png') {
       noPng = true;
-    } else if (a === '--allow-milestones') {
-      allowMilestones = true;
     } else if (a === '--node-label') {
       nodeLabelOverride = argv[++i] || '';
       if (!nodeLabelOverride) usage();
@@ -85,7 +82,7 @@ function parseArgs(argv) {
   const resolvedPng = noPng
     ? ''
     : path.resolve(pngPath || htmlPath.replace(/\.html?$/i, '.png'));
-  return { dataPath, htmlPath, pngPath: resolvedPng, noPng, allowMilestones, nodeLabelOverride };
+  return { dataPath, htmlPath, pngPath: resolvedPng, noPng, nodeLabelOverride };
 }
 
 function esc(str) {
@@ -977,20 +974,6 @@ async function main() {
 
   const built = buildGanttSvg(data, { ...opts, ink: inkOf(theme) });
   const htmlOut = buildHtml(data, built);
-
-  const forbiddenChecks = [
-    ['旬', /旬/g],
-    ['春节', /春节/g],
-  ];
-  if (!opts.allowMilestones) {
-    forbiddenChecks.push(['里程碑', /里程碑/g], ['M1~M9', /\bM[1-9]\b/g]);
-  }
-  for (const [label, re] of forbiddenChecks) {
-    const hits = htmlOut.match(re) || [];
-    if (hits.length > 0) {
-      throw new Error(`禁词拦截：甘特图 HTML/SVG 中检出“${label}”共 ${hits.length} 处！`);
-    }
-  }
 
   fs.mkdirSync(path.dirname(opts.htmlPath), { recursive: true });
   fs.writeFileSync(opts.htmlPath, htmlOut, 'utf-8');

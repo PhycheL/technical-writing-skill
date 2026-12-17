@@ -5,16 +5,15 @@
 ## 命令
 
 ```text
-node <技能目录>/scripts/gen_gantt.mjs <进度数据.json> <输出.html> [--png <输出.png>] [--no-png] [--allow-milestones] [--node-label <名称>]
+node <技能目录>/scripts/gen_gantt.mjs <进度数据.json> <输出.html> [--png <输出.png>] [--no-png] [--node-label <名称>]
 ```
 
 - 生成 HTML，再用本机 Chrome 截 2 倍像素的 PNG 并量几何。PNG 缺省与 HTML 同名同目录。
 - `--no-png` 只出 HTML 和尺寸估算，不开浏览器。
-- `--allow-milestones`：放开“里程碑”和 M1～M9 这类写法，任务的依据（如招标文件、合同）明写要里程碑时才用。
 - `--node-label <名称>`：改进度节点的称呼，优先于数据里的 `node_label`。
 - 打印数据汇总（阶段数、任务数、关键与非关键任务数、时槽数、节点数）、画布尺寸、按 620 像素排版宽折算的高和几何实测结果。
 - 有几何告警时打印“发现几何告警”并逐条列出，退出码 1；参数不对、找不到数据时退出码 2。
-- 下面这些情形打印“错误：……”，不出图，退出码 1：数据不是合法的 JSON；`start_month` 不是 `YYYY-MM`；`total_months`、`weeks_per_month` 或 `month_weeks` 的某一项不是正整数，`month_weeks` 的项数不等于总月数；`total_slots` 与各月周数之和对不上；`phases` 为空；左栏和末端的节点标签占去太多宽度，时间轴排不下；出现禁用的写法（见“自检”）。
+- 下面这些情形打印“错误：……”，不出图，退出码 1：数据不是合法的 JSON；`start_month` 不是 `YYYY-MM`；`total_months`、`weeks_per_month` 或 `month_weeks` 的某一项不是正整数，`month_weeks` 的项数不等于总月数；`total_slots` 与各月周数之和对不上；`phases` 为空；左栏和末端的节点标签占去太多宽度，时间轴排不下。
 - 别的数据脚本不核对，照样出图。比如进度节点的 `task_wbs` 对不上任何任务时，说明栏里照样列出这个节点，横条上却没有它的菱形；`slot` 不等于那项任务的 `end_slot` 时，菱形不在横条末端。这些靠看图查出来。
 
 ## 数据的写法
@@ -46,6 +45,5 @@ node <技能目录>/scripts/gen_gantt.mjs <进度数据.json> <输出.html> [--p
 
 ## 自检
 
-- 生成时查图里的文字：出现“旬”“春节”就报错停下；没有加 `--allow-milestones` 时，“里程碑”和 M1～M9 也报错停下。
 - 截图时在浏览器里量，下面这些报告警：文字越出画布或越过右边界；左栏文字贴住分界线；相邻周次的刻度太挤；节点标签框的内边距不足或越过右边界；底部说明栏各列太挤；按 620 像素排版宽折算的图高超过 850（这时合并过细的任务行）。
 - 看图：用 Read 打开 PNG，逐个核对进度节点：说明栏里的每个节点在图上都有菱形，菱形在它那项任务横条的末端。

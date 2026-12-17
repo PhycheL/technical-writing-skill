@@ -152,7 +152,7 @@ Q01～Q11：Q01 → `scopes`；Q03 → bid.json 的 `scopes.perf`；Q08 的配�
 | H19 | bid.json 的 `words.forbid`；删掉的词见下面“词表”一节 |
 | H20 | bid.json 的 `scopes.requirements.words` |
 | H21 | bid.json 的 `scopes.schedule.words` |
-| H22～H24 | ⑧（C32） |
+| H22～H24 | ⑧（C32）；其中 H23（进度章的“里程碑”和 M1～M9）后来照用户的决定不再查，见 `tests/bid-technical-proposal/coverage.md` 第 12 节 |
 | H25 | bid.json 的 `checks.V02.params.patterns`，去掉“外部契约适配层” |
 | H26 | ⑧（C28） |
 | H27 | ⑧（C33） |
@@ -173,7 +173,7 @@ Q01～Q11：Q01 → `scopes`；Q03 → bid.json 的 `scopes.perf`；Q08 的配�
 | H42 | `scopes`；bid.json 设 requirements、schedule、perf 三个；旧的 overall、subsystem 没有专门规则，不再设 |
 | H43 | bid.json 的 `structure.verbatim_sections` |
 | H44 | `figures.source.exempt_prefixes` |
-| H45 | ⑧（C32） |
+| H45 | ⑧（C32）；`--allow-milestones` 后来连同 H23 一起去掉，见 `tests/bid-technical-proposal/coverage.md` 第 12 节 |
 | H46 | `checks.F08.params` |
 | H47 | `checks.V08.params.max_chars` |
 | H48 | `checks.F09`、`checks.T06` 的 `max_chars` |

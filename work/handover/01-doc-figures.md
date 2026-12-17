@@ -34,10 +34,10 @@
 ## ⑧ 投标技术方案
 
 - 甘特图每月几周：规定按真实周次（`bid/references/chapter-schedule.md:84、101`），脚本缺省每月 4 周（`fig/scripts/gen_gantt.mjs:6、114`，原文件 `bid/scripts/schedule/gen_gantt.mjs:6、123`），样例写 4（`fig/assets/examples/schedule-example.json:8`），检查脚本取不到时也按 4 算（`bid/scripts/schedule/check_schedule.py:54-90`）。AGENTS.md 已定以规定为准，这四处一起改。
-- 甘特图脚本里写死的投标约定：禁“旬”“春节”，不加 `--allow-milestones` 时禁“里程碑”和 M1～M9（`fig/scripts/gen_gantt.mjs:905-917`，原文件 `:914-926`）；进度节点缺省叫“招标进度节点”（`fig/scripts/gen_gantt.mjs:7、196`，原文件 `:7、205`）。定它们留在脚本还是挪进配置。
+- 已做（工作包 ⑮，用户定）：甘特图脚本不再查“旬”“春节”“里程碑”和 M1～M9，`--allow-milestones` 删去，`fig/references/gantt.md` 跟着改，测试在 `tests/doc-figures/run.mjs` 的改动 18。时间单位的写法归写作原则（行文 5.6），节点叫法的禁用由文档技能的项目配置给（`skills/bid-technical-proposal/references/schedule.md` 第 1 节）。还剩：进度节点的缺省称呼“招标进度节点”“项目进度节点”（`fig/scripts/gen_gantt.mjs:253`）没动，留在脚本还是改成“进度节点”仍待定。
 - 进度数据检查脚本 `bid/scripts/schedule/check_schedule.py` 留在投标；表和图共用一份 `schedule-data.json` 的规定在 `bid/references/chapter-schedule.md:97-104`。
 - 甘特图脚本不核对进度节点：`task_wbs` 对不上任何任务时不报错，说明栏照样列出这个节点，图上没有菱形；`slot` 不等于那项任务的 `end_slot` 时，菱形不在横条末端（`fig/scripts/gen_gantt.mjs:349-356、597-600`，原文件 `:358-365、606-609`）。这两条由投标的进度数据检查查（`bid/scripts/schedule/check_schedule.py:8、278-296`）；画图的 `fig/references/gantt.md` 改成看图时核对，脚本没动。⑧ 写步骤时让出图前先跑进度数据检查。
-- 正式甘特图不画风险因素：春节等节假日的压缩、外部环境的延迟不上图，归进度风险分析一节（`bid/references/chapter-schedule.md:64`）。任务的颗粒度止于“公共基础底座 + 各分系统”，分系统内部的子组件不单列（`bid/references/chapter-schedule.md:88-89`）。画图的甘特图脚本只禁“旬”“春节”等写法，不管任务拆到多细。
+- 正式甘特图不画风险因素：春节等节假日的压缩、外部环境的延迟不上图，归进度风险分析一节（`bid/references/chapter-schedule.md:64`）。任务的颗粒度止于“公共基础底座 + 各分系统”，分系统内部的子组件不单列（`bid/references/chapter-schedule.md:88-89`）。画图的甘特图脚本不查图里的文字（工作包 ⑮ 起），也不管任务拆到多细。
 - 各章配哪种图、各章的边界：`bid/references/diagrams-and-visio.md:5-12`；需求章（`bid/references/chapter-requirements.md:22、33、44、51`）；总体章（`bid/references/chapter-overall-and-perf.md:22-24`）；分系统章（`bid/references/chapter-subsystem.md:9-10、53-57`）。
 - 总体层次框图、部署架构图在正文里怎样引出、怎样讲：总述引图、图与图注、空间布局与主干流向、有序分述四步（`bid/references/chapter-overall-and-perf.md:70-77`）。
 - 分系统的交互图只画确实存在的兄弟服务、自有数据存储与外部组件，不编造外部网关、外部系统节点；平台兄弟服务用全书基线的正式全称（`bid/references/chapter-subsystem.md:27`）。画图的 `fig/references/component.md` 只写了“组件按真实的服务和模块划分”。

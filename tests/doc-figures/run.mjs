@@ -35,6 +35,9 @@
  *   改动 16：甘特图的进度节点在菱形旁的标签、图例、说明栏三处统一用 display_id（没写时用 id）；旧脚本前两处用 id。新旧逐字节比
  *            的输入去掉 display_id，两边输出相同；样例去掉两个脚本都不读的 end_month 和任务上的 node（第五节）
  *   改动 17：gen-layers.mjs 的 limits 可以写在单张图里，逐项盖过外层的；只影响自检，页面不变（第四节）
+ *   改动 18：甘特图脚本不查图里的文字：数据里写了“里程碑”“M1”“旬”“春节”照样出图；--allow-milestones 去掉了，按未知选项处理
+ *            （退出码 2、打印用法、不写文件）。旧脚本出现“旬”“春节”报“禁词拦截”、不出图，没加 --allow-milestones 时“里程碑”和
+ *            M1～M9 也报。样例里没有这几样，新旧逐字节比的输出不变（第五节）
  *
  * 部署图的运行环境画成 UML 的关键字 «executionEnvironment»；定义里写 executionEnvironment，旧写法 execution environment 照样认（第十节）。
  * 技能里有三个 UML 样例照规定改过内容（见 CHANGED_SAMPLE_MAP），不再与原样例相同，改查它们能生成、自检没有问题；
@@ -1115,6 +1118,69 @@ console.log('\n五、组成图与甘特图');
     check(`甘特图每月几周（改动 12）：${item.name}${item.error ? '，报错、不出图' : `，${item.slots} 个时槽`}`, ok, lastLine(result));
   });
   expectDiff(12, '甘特图的进度数据两个字段都不写时按真实公历周次画（旧脚本每月 4 周），表头写“共 N 周”或“按真实公历划分，全年 N 周”；技能里的样例改成真实周次');
+
+  // 改动 18：甘特图脚本不查图里的文字。以新旧逐字节比的那份数据为底，四样写法各改进一份：新脚本照样出图，图里有这几个字
+  // （底稿的图里没有）；旧脚本报“禁词拦截”、不写 HTML。--allow-milestones 去掉了，新脚本按未知选项处理，旧脚本认它
+  {
+    const dir_in = path.join(IN_ROOT, 'gantt-words');
+    const [dir_old, dir_new] = [path.join(OLD_ROOT, 'gantt-words'), path.join(NEW_ROOT, 'gantt-words')];
+    for (const dir of [dir_in, dir_old, dir_new]) fs.mkdirSync(dir, { recursive: true });
+    const base = JSON.parse(fs.readFileSync(schedule_same, 'utf8'));
+    const base_file = path.join(NEW_ROOT, 'gantt', 'gantt.html');
+    const base_html = fs.existsSync(base_file) ? fs.readFileSync(base_file, 'utf8') : '';
+    const word_case_list = [
+      { word: '里程碑', where: 'node_label（进度节点的称呼）', edit: (data) => { data.node_label = '里程碑'; } },
+      { word: 'M1', where: 'display_id（进度节点的名称）', edit: (data) => { data.nodes[0].display_id = 'M1'; } },
+      { word: '旬', where: '任务名', edit: (data) => { data.phases[0].tasks[0].name = '9 月上旬启动调研与接口边界确认'; } },
+      { word: '春节', where: '节点要求', edit: (data) => { data.nodes[1].title = '春节前完成功能开发与联调'; } },
+    ];
+    const writeCase = (name, edit_list) => {
+      const data = JSON.parse(JSON.stringify(base));
+      for (const edit of edit_list) edit(data);
+      const file = path.join(dir_in, `${name}.json`);
+      fs.writeFileSync(file, JSON.stringify(data, null, 2));
+      return file;
+    };
+    const old_note_list = [];
+    word_case_list.forEach((item, index) => {
+      const file = writeCase(`word-${index}`, [item.edit]);
+      const [html_old, html_new] = [path.join(dir_old, `word-${index}.html`), path.join(dir_new, `word-${index}.html`)];
+      const gen_new = run(path.join(NEW, 'gen_gantt.mjs'), [file, html_new, '--no-png'], NEW_ENV);
+      const html = fs.existsSync(html_new) ? fs.readFileSync(html_new, 'utf8') : '';
+      check(
+        `甘特图不查用词（改动 18）：${item.where}写“${item.word}”，照样出图，图里有这几个字`,
+        gen_new.status === 0 && Boolean(base_html) && !base_html.includes(item.word) && html.includes(item.word),
+        lastLine(gen_new),
+      );
+      const gen_old = run(OLD.gantt, [file, html_old, '--no-png'], OLD_ENV);
+      if (gen_old.status !== 1 || !gen_old.stderr.includes('禁词拦截') || fs.existsSync(html_old)) old_note_list.push(`${item.word}：退出码 ${gen_old.status}，${lastLine(gen_old)}`);
+    });
+    // 四样写在一份数据里，连同截图走一遍
+    const all_file = writeCase('word-all', word_case_list.map((item) => item.edit));
+    const all_html = path.join(dir_new, 'word-all.html');
+    const all_run = run(path.join(NEW, 'gen_gantt.mjs'), [all_file, all_html], NEW_ENV);
+    const all_text = fs.existsSync(all_html) ? fs.readFileSync(all_html, 'utf8') : '';
+    check(
+      '甘特图不查用词（改动 18）：四样写在一份数据里，出 HTML 和 PNG，自检没有告警',
+      all_run.status === 0 && fs.existsSync(path.join(dir_new, 'word-all.png')) && word_case_list.every((item) => all_text.includes(item.word)),
+      lastLine(all_run),
+    );
+    // --allow-milestones：新脚本按未知选项处理；旧脚本认它，放行“里程碑”
+    const flag_file = path.join(dir_in, 'word-0.json');
+    const [flag_old, flag_new] = [path.join(dir_old, 'flag.html'), path.join(dir_new, 'flag.html')];
+    const new_flag = run(path.join(NEW, 'gen_gantt.mjs'), [flag_file, flag_new, '--no-png', '--allow-milestones'], NEW_ENV);
+    check(
+      '甘特图带 --allow-milestones（改动 18）：按未知选项处理，退出码 2，打印用法，不写文件',
+      new_flag.status === 2 && new_flag.stderr.includes('未知选项：--allow-milestones') && new_flag.stderr.includes('用法：') && !fs.existsSync(flag_new),
+      `退出码 ${new_flag.status}；${lastLine(new_flag)}`,
+    );
+    const old_flag = run(OLD.gantt, [flag_file, flag_old, '--no-png', '--allow-milestones'], OLD_ENV);
+    if (old_flag.status !== 0 || !fs.existsSync(flag_old)) old_note_list.push(`带 --allow-milestones：退出码 ${old_flag.status}，${lastLine(old_flag)}`);
+    const old_ok = check('旧脚本：四样各报“禁词拦截”、不写 HTML；带 --allow-milestones 时放行“里程碑”', !old_note_list.length, old_note_list.join('；'));
+    if (old_ok) {
+      expectDiff(18, '甘特图脚本不查图里的文字：数据里写了“里程碑”“M1”“旬”“春节”照样出图；旧脚本出现“旬”“春节”报“禁词拦截”、不写 HTML，没加 --allow-milestones 时“里程碑”和 M1～M9 也报。--allow-milestones 去掉了：新脚本按未知选项处理，退出码 2、打印用法、不写文件；旧脚本认它，放行“里程碑”');
+    }
+  }
 }
 
 // ---------- 六、截图标注 ----------
@@ -1982,7 +2048,7 @@ console.log('\n十三、改动 14：以“-”开头的文件名关键字');
 
 const fail_list = result_list.filter(({ ok }) => !ok);
 console.log('\n与旧脚本的差别，按改动归类：');
-for (const change of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17]) {
+for (const change of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18]) {
   for (const { what } of diff_list.filter((item) => item.change === change)) console.log(`  改动 ${change}：${what}`);
 }
 console.log(`样例：${Object.keys(CHANGED_SAMPLE_MAP).length} 个 UML 样例照规定改过内容，查的是能生成、自检没有问题：${Object.keys(CHANGED_SAMPLE_MAP).join('、')}`);

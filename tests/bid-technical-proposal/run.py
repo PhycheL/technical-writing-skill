@@ -10,7 +10,8 @@
    2. 点名的共用技能文件和目录都在；后面写了“第 N 节”“x.y”“第 N 步”或加引号的标题的，那一节在。
    3. 写作原则的条目号（“行文 x.y”“标题 x.y”“组织 x.y”，含“～”“、”连写的，以及“行文第 N 组”）都指得到条目；
       文件之间的“xx.md 第 N 节第 M 条”“xx.md x.y”“xx.md“标题””“全书基线第 N 节”“设计基线第 N 节”“第 N 步”都指得到。
-   4. 本技能的检查 BD01～BD12：bid_checks.py 注册的、checks.md 第 2 节表里的、config/bid.json 用到的三处一致；
+   4. 本技能的检查 BD01～BD03、BD05～BD12（BD04 删去了，别的号不变）：bid_checks.py 注册的、checks.md 第 2 节表里的、
+      config/bid.json 用到的三处一致；
       SKILL.md“参考”列全了 references/ 和 scripts/ 的文件。
 二 样稿走一遍（sample/）：样稿复制到临时目录，一里的命令换上样稿的文件，照步骤依次跑，退出码与各步的完成标准相符：
    第 2 步 层次框图：gen-layers --split、check-layers、拷 PNG。
@@ -26,12 +27,15 @@
    部署图自检；进度数据检查、出表（与分稿里的表相同）、出甘特图、--doc 核对；八份分稿自检退出码 0、没有错误和
    预警；合稿退出码 0，成稿与 trial/交付/ 里的逐字相同，收进 images/ 的文件与 trial/交付/images/ 的相同；检查成稿
    退出码 0、没有错误和预警；转 Visio 21 张都有 .vsdx；转 Word 输出“检查通过”。
-四 反例：在分稿、成稿、进度数据里改出本技能不许的写法，BD01～BD12 和进度数据的检查都报得出，级别和退出码相符；
-   项目配置关掉 BD04、改 BD09 的次序、放行 F12 时照配置报（F12 按整个层名放行，只写一部分照报）；
+四 反例：在分稿、成稿、进度数据里改出本技能不许的写法，BD01～BD03、BD05～BD12 和进度数据的检查都报得出，级别和退出码
+   相符；项目配置改 BD09 的次序、放行 F12 时照配置报（F12 按整个层名放行，只写一部分照报）；
    不该报的写法（没有号的“对应技术要求”、实现方案里的毫秒、功能小节里不编号的小标题）不报。
+   进度章的正文和进度数据写“里程碑”“M1”：项目配置没有禁它、完全不给项目配置时，分稿、成稿的检查和进度数据的检查
+   都不报；项目配置把“里程碑”加进项目实施计划章的禁用词以后，分稿、成稿的检查（正文报 V01，甘特图的进度数据报 F11，
+   节点的称呼 node_label 和显示名 display_id 都查）和进度数据的检查都报。“旬”、节假日（BD02）照旧报。
    进度数据：缺 scope、deliverable 时报错、不出表，起止时间和阶段的格由
-   脚本推出、表里没有“（补上……）”，--doc 查表头和每一格，short_month、node_label 也查；关掉 BD04 时写“里程碑”
-   的数据检查、出表、出甘特图（--allow-milestones）都通过。
+   脚本推出、表里没有“（补上……）”，--doc 查表头和每一格，short_month、node_label 也查；节点叫“里程碑”、写 M1 的
+   数据检查、出表、出甘特图都通过，出甘特图带 --allow-milestones 时按未知选项报错（退出码 2）。
    用试写小样的原话（在三的副本上）：第 3 章小节与分系统同名时 BD08、BD09、BD12 找对分系统，同名又认不出时报出
    各处的行；需求理解分析写“门禁设备”不报、写“质量门禁”报；对照表多列全系统的条款、漏一句原文、一句只剩前半句
    或后半句都报 BD12；任务的
@@ -458,9 +462,9 @@ def test_bd_checks(result):
     checks_text = (SKILL / 'references' / 'checks.md').read_text(encoding='utf-8')
     section = checks_text.split('## 2 ', 1)[1].split('\n## ', 1)[0]
     listed = re.findall(r'^\| (BD\d\d) \|', section, flags=re.M)
-    expected = [f'BD{i:02d}' for i in range(1, 13)]
-    result.check(registered == expected, 'bid_checks.py 依次注册 BD01～BD12', str(registered))
-    result.check(listed == expected, 'checks.md 第 2 节的表依次列 BD01～BD12', str(listed))
+    expected = [f'BD{i:02d}' for i in range(1, 13) if i != 4]
+    result.check(registered == expected, 'bid_checks.py 依次注册 BD01～BD03、BD05～BD12', str(registered))
+    result.check(listed == expected, 'checks.md 第 2 节的表依次列 BD01～BD03、BD05～BD12', str(listed))
     config = json.loads((SKILL / 'config' / 'bid.json').read_text(encoding='utf-8'))
     used = set(k for k in config.get('checks', {}) if k.startswith('BD'))
     for scope in config.get('scopes', {}).values():
@@ -883,11 +887,35 @@ def negatives(result, work):
               project, [('BD02', 'error')], 'BD02 进度安排写“节假日”')
     part_case(result, work, s5, '各阶段的设计文档、', '测试照 GB/T 8567—2006 编写文档。各阶段的设计文档、',
               project, [('BD03', 'warning')], 'BD03 进度章写标准号', expect=0)
-    part_case(result, work, s5, '设两个项目进度节点：', '设两个里程碑：',
-              project, [('BD04', 'warning')], 'BD04 进度章写里程碑', expect=0)
-    allow = project_with(work, 'project-milestone.json', {'scopes': {'schedule': {'checks': {'BD04': {'level': 'off'}}}}})
-    part_case(result, work, s5, '设两个项目进度节点：', '设两个里程碑：', allow, [], 'BD04 项目配置关掉后不报',
-              expect=0, absent=('BD04',))
+    # “里程碑”“M1”技能里不禁；招标文件不许用某个叫法时，项目配置把它加进本章的禁用词（schedule.md 第 1 节）
+    issues = part_case(result, work, s5, '设两个项目进度节点：', '设两个里程碑（M1、M2）：',
+                       project, [], '进度章写“里程碑”“M1”，项目配置没有禁它', expect=0)
+    result.check(issues == [], '进度章写“里程碑”“M1”，项目配置没有禁它时一项也不报', str(issues))
+    forbid = project_with(work, 'project-forbid-milestone.json', {'scopes': {'schedule': {'words': {'forbid': {'add': ['里程碑']}}}}})
+    part_case(result, work, s5, '设两个项目进度节点：', '设两个里程碑（M1、M2）：',
+              forbid, [('V01', 'error')], '进度章写“里程碑”，项目配置把它加进本章的禁用词后报 V01')
+    # 甘特图的进度数据里写“里程碑”：没有禁它时不报，禁了以后分稿的检查报 F11（数据是甘特图的定义）。
+    # 印在图上的进度节点的称呼 node_label、节点的显示名 display_id 都查
+    gantt_data = work / 'parts' / 'images' / 'plan-gantt-c5.json'
+    original = gantt_data.read_text(encoding='utf-8')
+    edits = (('node_label', lambda d: d.update(node_label='里程碑')),
+             ('nodes[0].display_id', lambda d: d['nodes'][0].update(display_id='里程碑 1')))
+    try:
+        for key, edit in edits:
+            data = json.loads(original)
+            edit(data)
+            gantt_data.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding='utf-8')
+            code, issues = issues_of(check_argv(work / 'parts' / s5, project), work)
+            result.check(code == 0 and issues == [], f'甘特图的进度数据 {key} 写“里程碑”，项目配置没有禁它时不报',
+                         f'退出码 {code}，{issues}')
+            code, issues = issue_list(check_argv(work / 'parts' / s5, forbid), work)
+            found = [(i['check'], i['level'], key in i['message']) for i in issues or []]
+            result.check(code == 1 and found == [('F11', 'error', True)],
+                         f'甘特图的进度数据 {key} 写“里程碑”，项目配置禁了它时报 F11，报在 {key} 上', f'退出码 {code}，{issues}')
+    finally:
+        gantt_data.write_text(original, encoding='utf-8')
+    part_case(result, work, s5, '按真实公历周次排期，', '按真实公历周次排期，3 月上旬启动，',
+              project, [('V01', 'error')], '进度章写“旬”报 V01（本章的禁用词）')
     part_case(result, work, s5, '偏差的分级和响应见表 5-2。', '偏差在 4 小时内上报，分级和响应见表 5-2。',
               project, [('BD05', 'warning')], 'BD05 进度章写假精度的承诺', expect=0)
     part_case(result, work, s3, '技术上成熟可控。', '技术上成熟可控，读取一次约 500 毫秒。',
@@ -930,17 +958,68 @@ def negatives(result, work):
     code, issues = issues_of(check_argv(work / 'delivery' / f'{TITLE}.md', wrong, part=False), work)
     result.check(code == 1 and ('BD08', 'error') in (issues or []), '成稿反例：BD08 的 under 指错时报“无从核对”', f'{code} {issues}')
 
-    schedule_negatives(result, work, allow)
+    milestone_checks(result, work, forbid)
+    schedule_negatives(result, work, forbid)
 
 
-def schedule_negatives(result, work, allow):
+def milestone_checks(result, work, forbid):
+    """进度章正文写“里程碑（M1、M2）”，进度数据写“里程碑”“M1”（分稿和成稿收进 images/ 的两份）：完全不给项目配置时，
+    分稿、成稿的检查和进度数据的检查都不报；forbid 把“里程碑”加进本章的禁用词以后，成稿的检查（不带 --part）
+    正文报 V01、进度数据报 F11。改动都在临时目录里，用完还原。"""
+    part = work / 'parts' / '05-项目实施计划.md'
+    book = work / 'delivery' / f'{TITLE}.md'
+    gantts = [work / 'parts' / 'images' / 'plan-gantt-c5.json',
+              *sorted((work / 'delivery' / 'images').glob('*plan-gantt-c5.json'))]
+    files = [part, book, *gantts]
+    if not result.check(len(gantts) == 2 and all(p.is_file() for p in files),
+                        '里程碑：分稿、成稿和两份进度数据都在', str([rel(p) for p in files])):
+        return
+    originals = {p: p.read_text(encoding='utf-8') for p in files}
+    old, new = '设两个项目进度节点：', '设两个里程碑（M1、M2）：'
+    if not result.check(all(old in originals[p] for p in (part, book)), '里程碑：分稿和成稿里都有要改的原文', old):
+        return
+    try:
+        for doc in (part, book):
+            doc.write_text(originals[doc].replace(old, new, 1), encoding='utf-8')
+        for path in gantts:
+            data = json.loads(originals[path])
+            data['node_label'] = '里程碑'
+            data['nodes'][0]['display_id'] = 'M1'
+            data['phases'][0]['deliverable'] = '对应里程碑 M1（2027 年 1 月）：完成需求与设计评审定稿'
+            path.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding='utf-8')
+        # 不给项目配置就没有 Pandoc 的桩程序，跳过要运行 Pandoc 的 M11，结果不随本机装没装 Pandoc 变
+        for doc, is_part, name in ((part, True, '分稿'), (book, False, '成稿')):
+            argv = [sys.executable, '-B', CHECK_PY, doc, '--config', BID_JSON, *(['--part'] if is_part else []), '--skip', 'M11']
+            code, issues = issues_of(argv, work)
+            result.check(code == 0 and issues == [], f'里程碑：完全不给项目配置，{name}的检查一项也不报', f'退出码 {code}，{issues}')
+        proc = run([sys.executable, '-B', SCHEDULE_PY, gantts[0], '--check-subsystems', '借阅分系统'], cwd=work)
+        result.check(proc.returncode == 0 and '里程碑' not in proc.stdout, '里程碑：完全不给项目配置，进度数据的检查通过、不报',
+                     f'退出码 {proc.returncode}\n{proc.stdout[-600:]}{proc.stderr[-400:]}')
+        code, issues = issue_list(check_argv(book, forbid, part=False), work)
+        found = sorted((i['check'], i['level']) for i in issues or [])
+        says = all('里程碑' in i['message'] for i in issues or [])
+        result.check(code == 1 and found == [('F11', 'error'), ('V01', 'error')] and says,
+                     '里程碑：项目配置禁了它，成稿的检查正文报 V01、进度数据报 F11', f'退出码 {code}，{issues}')
+    finally:
+        for path, text in originals.items():
+            path.write_text(text, encoding='utf-8')
+
+
+def schedule_negatives(result, work, forbid):
+    """forbid 是把“里程碑”加进项目实施计划章禁用词的项目配置。"""
     def rename(data, text):
         data['phases'][1]['tasks'][0]['name'] = text
 
     schedule_case(result, work, '任务名写春节', lambda d: rename(d, '借阅分系统开发（春节后）'), 1)
-    schedule_case(result, work, '交付成果写里程碑', lambda d: d['phases'][0].update(deliverable='里程碑 1：完成设计评审'), 1)
-    schedule_case(result, work, '项目配置关掉 BD04 后放行里程碑',
-                  lambda d: d['phases'][0].update(deliverable='里程碑 1：完成设计评审'), 0, project=allow)
+    schedule_case(result, work, '任务名写“旬”', lambda d: rename(d, '借阅分系统开发（3 月上旬起）'), 1)
+
+    def milestone(data):
+        data['phases'][0]['deliverable'] = '里程碑 M1：完成设计评审'
+
+    proc = schedule_case(result, work, '交付成果写“里程碑”“M1”，项目配置没有禁它时通过', milestone, 0)
+    result.check('里程碑' not in proc.stdout, '交付成果写“里程碑”“M1”，项目配置没有禁它时不报', proc.stdout[-600:])
+    proc = schedule_case(result, work, '交付成果写“里程碑”，项目配置把它加进本章的禁用词后报', milestone, 1, project=forbid)
+    result.check('deliverable 有禁用的“里程碑”' in proc.stdout, '项目配置禁了“里程碑”时报在 deliverable 上', proc.stdout[-600:])
     proc = schedule_case(result, work, '起止时间与时槽不符只提醒',
                          lambda d: d['phases'][1]['tasks'][0].update(time_range='2027 年 2 月第 1 周—3 月第 3 周'), 0)
     result.check('[WARN]' in proc.stdout and 'time_range' in proc.stdout, '起止时间与时槽不符时提醒', proc.stdout[-600:])
@@ -1002,8 +1081,11 @@ def schedule_negatives(result, work, allow):
 
     # 进度节点：short_month 与时槽的月不符；node_label 印在图上，也查用词
     schedule_case(result, work, 'short_month 与时槽的月不符', lambda d: d['nodes'][0].update(short_month='2月'), 1)
-    proc = schedule_case(result, work, 'node_label 写里程碑', lambda d: d.update(node_label='里程碑'), 1)
-    result.check('node_label' in proc.stdout, 'node_label 写里程碑时报在 node_label 上', proc.stdout[-600:])
+    schedule_case(result, work, 'node_label 写里程碑，项目配置没有禁它时通过', lambda d: d.update(node_label='里程碑'), 0)
+    proc = schedule_case(result, work, 'node_label 写里程碑，项目配置禁了它', lambda d: d.update(node_label='里程碑'), 1,
+                         project=forbid)
+    result.check('node_label 有禁用的“里程碑”' in proc.stdout, 'node_label 写里程碑、项目配置禁了它时报在 node_label 上',
+                 proc.stdout[-600:])
 
     def by_month(data):
         data.update(weeks_per_month=1, total_months=4)
@@ -1017,26 +1099,31 @@ def schedule_negatives(result, work, allow):
 
 
 def milestone_path(result, work, groups):
-    """招标文件要求里程碑：关掉 BD04，照 schedule.md 第 4 节检查数据、出表、出甘特图（加 --allow-milestones）。"""
+    """招标文件把进度节点叫“里程碑”、编号写 M1：项目配置照常（没有禁它），照 schedule.md 第 4 节检查数据、出表、
+    出甘特图都通过；出甘特图带 --allow-milestones 时按未知选项报错。"""
     data = json.loads((work / 'parts' / 'images' / 'plan-gantt-c5.json').read_text(encoding='utf-8'))
     data.update(node_source='rfp', node_label='里程碑')
-    data['phases'][0]['deliverable'] = '对应里程碑 1（2027 年 1 月）：完成需求与设计评审定稿'
+    data['nodes'][0]['display_id'] = 'M1'
+    data['phases'][0]['deliverable'] = '对应里程碑 M1（2027 年 1 月）：完成需求与设计评审定稿'
     (work / 'parts' / 'images' / 'milestone-gantt.json').write_text(json.dumps(data, ensure_ascii=False, indent=2),
                                                                    encoding='utf-8')
-    subs = {'plan-gantt-c5': 'milestone-gantt', '项目配置.json': 'project-milestone.json'}
+    subs = {'plan-gantt-c5': 'milestone-gantt'}
     for kind in ('schedule', 'table'):
         for where, command in groups.get(kind, []):
             proc = run(to_argv(command, dict(SUBS, **subs)), cwd=work)
-            result.check(proc.returncode == 0, f'里程碑：关掉 BD04 后 {kind}（{where}）退出码 0', proc.stdout[-800:] + proc.stderr[-800:])
+            result.check(proc.returncode == 0, f'里程碑：{kind}（{where}）退出码 0', proc.stdout[-800:] + proc.stderr[-800:])
             if kind == 'table':
-                result.check('里程碑' in proc.stdout, '里程碑：出的表里有“里程碑”', proc.stdout[-400:])
+                result.check('对应里程碑 M1（2027 年 1 月）' in proc.stdout, '里程碑：出的表里有“里程碑 M1”', proc.stdout[-400:])
+    png = work / 'parts' / 'images' / 'milestone-gantt.png'
     for where, command in groups.get('gantt', []):
         argv = to_argv(command, dict(SUBS, **subs))
         proc = run(argv, cwd=work)
-        result.check(proc.returncode == 1, f'里程碑：出甘特图不加 --allow-milestones 时退出码 1（{where}）', proc.stdout[-400:])
-        proc = run(argv + ['--allow-milestones'], cwd=work)
-        result.check(proc.returncode == 0, f'里程碑：出甘特图加 --allow-milestones 时退出码 0（{where}）',
+        result.check(proc.returncode == 0 and png.is_file(), f'里程碑：出甘特图退出码 0，出了 PNG（{where}）',
                      proc.stdout[-800:] + proc.stderr[-800:])
+        proc = run(argv + ['--allow-milestones'], cwd=work)
+        result.check(proc.returncode == 2 and '未知选项：--allow-milestones' in proc.stderr,
+                     f'里程碑：出甘特图带 --allow-milestones 时按未知选项报错，退出码 2（{where}）',
+                     f'退出码 {proc.returncode}\n{proc.stderr[-400:]}')
 
 
 def trial_negatives(result, work, delivery):

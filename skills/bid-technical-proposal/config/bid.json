@@ -32,9 +32,9 @@
       "text_keys": [
         "title", "name", "text", "label", "guard", "note", "activity", "attributes",
         "atoms", "sources", "support", "side", "root", "modules", "children",
-        "gantt_label", "node_label", "project_name"
+        "gantt_label", "node_label", "display_id", "project_name"
       ],
-      "_text_keys": "图定义里放文字的键：UML 各图、层次框图、组成图、甘特图。"
+      "_text_keys": "图定义里放印在图上的文字的键：UML 各图、层次框图、组成图、甘特图。"
     },
     "_source": "每张图在同目录有同名的 .html 图源，转 Visio 要用；界面原型（ui- 开头）是截图，没有图源。"
   },
@@ -186,7 +186,6 @@
       "checks": {
         "BD02": {"level": "error"},
         "BD03": {"level": "warning"},
-        "BD04": {"level": "warning"},
         "BD05": {"level": "warning"}
       }
     },

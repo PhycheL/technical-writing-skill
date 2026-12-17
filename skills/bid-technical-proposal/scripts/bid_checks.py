@@ -32,7 +32,6 @@ CLAUSE_PATTERNS = [
     r'[（(]\s*(?:对应|响应|见)?\s*(?:技术要求|招标文件)?\s*第?\s*' + _DOTTED + r'\s*[条款]?\s*[）)]',
     r'(?:对应|响应|满足|符合)\s*(?:技术要求|招标文件)?\s*' + _DOTTED + r'(?!\s*[节章])',
 ]
-MILESTONE_PATTERNS = ['里程碑', r'(?<![A-Za-z0-9_])M[1-9](?![0-9A-Za-z_])']
 PRECISION_PATTERNS = [
     r'15\s*分钟站会', r'[1-9]\d?\s*小时内?(?:上报|升级|响应|修复)',
     r'(?:24|48|72)\s*小时内?(?:完成|修复|解决|响应)', r'提前\s*[2-9]\s*周(?:发单|下单|预警)',
@@ -154,7 +153,7 @@ def check_clause_reporting(ctx):
                       line.strip())
 
 
-# ---------------------------------------------------------------- BD02～BD05 进度章
+# ---------------------------------------------------------------- BD02、BD03、BD05 进度章
 
 def check_schedule_holidays(ctx):
     doc = ctx.doc
@@ -180,14 +179,6 @@ def check_schedule_standards(ctx):
         m = pattern.search(line)
         if m:
             ctx.issue(i, f'进度章写了标准号“{m.group(0)}”：依据的标准只列在概述的参考标准里', line.strip())
-
-
-def check_schedule_milestones(ctx):
-    for i, line in _body_lines(ctx):
-        m = _first_match(ctx.params_at(i)['patterns'], line)
-        if m:
-            ctx.issue(i, f'进度章写了“{m.group(0)}”：统一叫进度节点；招标文件明文要求里程碑时，项目配置关掉这一项',
-                      line.strip())
 
 
 def check_schedule_precision(ctx):
@@ -571,7 +562,6 @@ def register(api):
     api.add_check('BD02', check_schedule_holidays, '进度安排不写节假日',
                   params={'words': ['春节', '国庆', '节假日', '假期'], 'risk_titles': ['风险控制', '风险与应对']})
     api.add_check('BD03', check_schedule_standards, '进度章不写标准号', params={})
-    api.add_check('BD04', check_schedule_milestones, '进度章不写里程碑', params={'patterns': MILESTONE_PATTERNS})
     api.add_check('BD05', check_schedule_precision, '进度章不写假精度的承诺', params={'patterns': PRECISION_PATTERNS})
     api.add_check('BD06', check_feasibility_perf, '可行性分析不写性能算术',
                   params={'titles': ['可行性分析'], 'except_titles': ['性能'], 'patterns': PERF_PATTERNS})

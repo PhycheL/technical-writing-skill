@@ -12,9 +12,8 @@
    自己设计节点（node_source 为 self）时节点不多于 3 个。
 4. 依赖与关键路径：depends_on 的任务存在；与前置任务重叠时提醒，任务写了 allow_overlap 为真（有意搭接）的
    不提醒；非关键任务紧贴节点时提醒。
-5. 用词：数据里的文字（含印在图上的 node_label）不含禁用词（本技能配置里项目实施计划一章的词表，
-   加上节假日的词）、标准号（配置的 references.standard_codes）、里程碑（项目配置关掉 BD04 时放行）；
-   --check-subsystems 给出的分系统都在任务里出现。
+5. 用词：数据里的文字（含印在图上的 node_label）不含禁用词（文档配置和项目配置里项目实施计划一章的词表，
+   加上节假日的词）、标准号（配置的 references.standard_codes）；--check-subsystems 给出的分系统都在任务里出现。
 6. --doc：文档里的详细进度表表头正是五列，每行五格，每一格与数据相同。--emit-table：照数据打印这张表，
    数据有错误时不打印。阶段没写 scope、deliverable 的，表里的这一格由任务推出（见 build_expected_rows）。
 
@@ -76,16 +75,12 @@ def load_rules(args: argparse.Namespace) -> dict:
     scope_ids = (SCOPE,) if SCOPE in cfg['scopes'] else ()
     checks = cfg.scope_checks(scope_ids)
     words = cfg.scope_words(scope_ids)
-    rules = {
+    return {
         'forbid': list(words['forbid']),
         'allow': list(words['allow']),
         'holidays': list(cfg.params('BD02', checks)['words']),
         'codes': [c for c in cfg['references']['standard_codes'] if c],
-        'milestones': None,
     }
-    if cfg.level('BD04', checks) != 'off':
-        rules['milestones'] = [re.compile(p) for p in cfg.params('BD04', checks)['patterns']]
-    return rules
 
 
 def code_regex(codes: list[str]):
@@ -358,11 +353,6 @@ def validate_schedule_data(data: dict, rules: dict, subsystems: list[str]) -> tu
                 errors.append(f'{fpath} 有禁用的“{word}”：“{val[:60]}”')
         if codes and codes.search(val):
             errors.append(f'{fpath} 写了标准号“{codes.search(val).group(0)}”：依据的标准只列在概述的参考标准里')
-        for pattern in rules['milestones'] or []:
-            m = pattern.search(val)
-            if m:
-                errors.append(f'{fpath} 写了“{m.group(0)}”：统一叫进度节点；招标文件明文要求里程碑时，项目配置关掉 BD04')
-                break
     blob = '\n'.join(task_text)
     for name in subsystems:
         if name not in blob:
