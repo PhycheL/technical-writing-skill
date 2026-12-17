@@ -4,11 +4,14 @@
 1. 包结构：每个部件有内容类型，关系的目标存在，XML 良构；没有缩略图、stylesWithEffects 这类模板残留。
 2. 页面与页脚：纸张、页边距、页眉页脚距离与配置一致；正文节的页脚正好一个 PAGE 域，前后缀、字号、对齐照配置；
    目录单独成节时，目录那一节不显示页码，正文节从 1 起编。
-3. 样式：正文、文档名、标题 1～6、前置标题、目录 1 到目录深度、图注表注、图段落、表格文字、列表的字体、字号、
-   加粗、颜色（黑色）、行距、段距、缩进、对齐与配置一致；没有主题字体；文档默认语言是中文。
+3. 样式：正文、文档名、标题 1～6、前置标题、目录 1 到目录深度、图注表注、图段落、表格文字、列表、代码的字体、字号、
+   加粗、颜色（黑色）、行距、段距、缩进、对齐与配置一致；代码样式另查西文字体的 ascii 和 hAnsi 两项、四边框线、底纹、
+   不查拼写、中文与西文和数字之间不自动加空隙；没有主题字体；文档默认语言是中文。
 4. 设置与文档属性：兼容模式 15、打开时更新域、默认制表位、标题等属性。
 5. 与 Markdown 逐块对照：段落的文字和样式（行内代码、照原文排的段落按字面比）、目录条目、表格每个单元格的文字、
-   图注；分页（目录后另起一页落在目录后面第一个正文标题上）、与下段同页、表后段距、项目符号编号的字体和字号。
+   图注；代码块是一个段落，按换行符拆开与 Markdown 逐行相同（含行首空格和空行），段落上不另设段距、框线、底纹、对齐，
+   行间只有换行符，首尾有空格的文字写明 xml:space="preserve"；分页（目录后另起一页落在目录后面第一个正文标题上）、
+   与下段同页、表后段距、项目符号编号的字体和字号。
 6. 公式：每个不为空；能导入 latex2mathml 时按原稿重新转一遍，与文档里的逐个比，转不了的应是原文；
    不能导入时只查不为空，结果里写明公式内容没有核对。
 7. 表格：通栏固定布局、各列宽度（与生成同一算法）、边框、单元格边距、表头底纹、表头跨页重复（读 w:tblHeader
@@ -42,6 +45,7 @@ A = '{http://schemas.openxmlformats.org/drawingml/2006/main}'
 WP = '{http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing}'
 CT = '{http://schemas.openxmlformats.org/package/2006/content-types}'
 REL = '{http://schemas.openxmlformats.org/package/2006/relationships}'
+XML_SPACE = '{http://www.w3.org/XML/1998/namespace}space'
 DC = '{http://purl.org/dc/elements/1.1/}'
 CP = '{http://schemas.openxmlformats.org/package/2006/metadata/core-properties}'
 RT_PACKAGE = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships/package'
@@ -424,6 +428,15 @@ class Checker:
             body_like += [L.ordered_style[0], L.bullet_style[0]]
         for sid in body_like:
             self.expect_style(sid, **body_expect)
+        c = w['code']
+        border = ('single', str(L.code_border_sz), str(int(c['padding_pt'])), c['border_color'])
+        self.expect_style(L.code_style[0], east_asia=c['east_asia'], latin=c['latin'], latin_hansi=c['latin'],
+                          sz=str(pt_to_half_pt(c['size_pt'])), bold=False, color=BLACK, no_proof=True, jc='left',
+                          **spacing(c['space_before_pt'], c['space_after_pt'], c['line_multiple']),
+                          ind_left=L.code_indent, ind_right=L.code_indent, ind_first=0, ind_hanging=0,
+                          keep_next=False, page_break_before=False,
+                          borders={side: border for side in ('top', 'left', 'bottom', 'right')},
+                          fill=c['fill'] or None, auto_space_de=False, auto_space_dn=False)
 
     # ------------------------------------------------------------ 页面、页脚、设置、属性
 
@@ -597,6 +610,12 @@ class Checker:
             elif kind == 'math_block':
                 item = {'kind': 'p', 'style': L.math_style[0],
                         'parts': [Formula(b['latex'], '\n'.join(b.get('raw', [])), True)]}
+            elif kind == 'code':
+                # 一块一个段落，按换行符拆开逐行比；块前块后的空白在样式里，不算表后段落
+                items.append({'kind': 'p', 'style': L.code_style[0], 'code_lines': b['lines'] or [''],
+                              'text': '\n'.join(b['lines']), 'line': b['line']})
+                prev = kind
+                continue
             elif kind == 'table':
                 page_col = detect_page_ref_col(b['rows'], b.get('heading', ''), w['page_refs']) if L.page_refs else None
                 # 和生成时一样：全文没有编号的节时页码列照原文排
@@ -731,10 +750,15 @@ class Checker:
             self.mismatch_err(f'{where}：段落样式为 {sid}，应为 {item["style"]}（“{item["text"][:30]}”）')
             return
         stream = para_stream(p)
-        ok, found = self.match_parts(item['parts'], stream)
-        if not ok:
-            self.mismatch_err(f'{where}：文字不同：文档“{stream_text(stream)[:40]}”，Markdown“{item["text"][:40]}”')
-            return
+        if 'code_lines' in item:
+            if not self.check_code_text(item, stream):
+                return
+            found = []
+        else:
+            ok, found = self.match_parts(item['parts'], stream)
+            if not ok:
+                self.mismatch_err(f'{where}：文字不同：文档“{stream_text(stream)[:40]}”，Markdown“{item["text"][:40]}”')
+                return
         self.check_formulas(found, where)
         if HEADING_STYLE_RE.fullmatch(sid):
             self.stats['headings'] += 1
@@ -758,6 +782,34 @@ class Checker:
                 self.err(f'{where}：表格后的段落段前应为 {want} twips')
         if item.get('bullet'):
             self.check_bullet(p, where)
+        if 'code_lines' in item:
+            self.check_code_paragraph(p, ppr, where)
+
+    def check_code_text(self, item: dict, stream: list) -> bool:
+        """代码块的段落按换行符拆开，与 Markdown 逐行相同（含行首空格和空行）；对不上时报出第一处不同的那一行。"""
+        want = item['code_lines']
+        got = stream_text(stream).split('\n')
+        if got == want and all(isinstance(x, str) for x in stream):
+            return True
+        k = next((i for i, (a, b) in enumerate(zip(got, want)) if a != b), min(len(got), len(want)))
+        shown = [f'“{lines[k]}”' if k < len(lines) else '没有这一行' for lines in (got, want)]
+        self.mismatch_err(f'第 {item["line"] + 1 + k} 行：代码块的文字不同：文档{shown[0]}，Markdown{shown[1]}'
+                          f'（文档 {len(got)} 行，Markdown {len(want)} 行）')
+        return False
+
+    def check_code_paragraph(self, p, ppr, where: str) -> None:
+        """代码块的段落：段距、框线、底纹、对齐都由“代码”样式定，段落上不另设；行与行之间只有换行符，没有分页符、
+        分栏符；首尾有空格的文字写明 xml:space="preserve"，行首的空格才不会被当成可去掉的空白。"""
+        for tag, name in (('spacing', '段距'), ('pBdr', '框线'), ('shd', '底纹'), ('jc', '对齐')):
+            if ppr is not None and ppr.find(W + tag) is not None:
+                self.err(f'{where}：代码块的段落直接设了{name}，应由“代码”样式定')
+        if any(br.get(W + 'type') not in (None, 'textWrapping') for br in p.iter(W + 'br')):
+            self.err(f'{where}：代码块里有分页符或分栏符，行与行之间只能是换行符')
+        for t in p.iter(W + 't'):
+            text = t.text or ''
+            if text != text.strip() and t.get(XML_SPACE) != 'preserve':
+                self.err(f'{where}：代码块里“{text[:20]}”首尾有空格，w:t 却没有写 xml:space="preserve"')
+                break
 
     def check_bullet(self, p, where: str) -> None:
         num_id = p.find(f'{W}pPr/{W}numPr/{W}numId')
@@ -1179,12 +1231,16 @@ class Checker:
 # ------------------------------------------------------------ 样式属性的合成
 
 DEFAULT_PROP = {'bold': False, 'keep_next': False, 'page_break_before': False, 'space_before': 0, 'space_after': 0,
-                'ind_left': 0, 'ind_right': 0, 'ind_first': 0, 'ind_hanging': 0, 'color': None}
-PROP_NAMES = {'east_asia': '东亚字体', 'latin': '西文字体', 'sz': '字号（半磅）', 'bold': '加粗', 'jc': '对齐',
+                'ind_left': 0, 'ind_right': 0, 'ind_first': 0, 'ind_hanging': 0, 'color': None, 'no_proof': False,
+                'borders': {}, 'fill': None, 'auto_space_de': True, 'auto_space_dn': True}
+PROP_NAMES = {'east_asia': '东亚字体', 'latin': '西文字体', 'latin_hansi': '西文字体（hAnsi）', 'sz': '字号（半磅）',
+              'bold': '加粗', 'jc': '对齐',
               'line': '行距值', 'rule': '行距规则', 'space_before': '段前（twips）', 'space_after': '段后（twips）',
               'ind_left': '左缩进（twips）', 'ind_right': '右缩进（twips）', 'ind_first': '首行缩进（twips）',
               'ind_hanging': '悬挂缩进（twips）', 'keep_next': '与下段同页', 'outline': '大纲级别',
-              'page_break_before': '段前分页', 'color': '文字颜色'}
+              'page_break_before': '段前分页', 'color': '文字颜色', 'no_proof': '不查拼写',
+              'borders': '框线（线型、八分之一磅、离文字的磅数、颜色）', 'fill': '底纹',
+              'auto_space_de': '中文与西文之间自动加空隙', 'auto_space_dn': '中文与数字之间自动加空隙'}
 
 
 def apply_rpr(prop: dict, rpr) -> None:
@@ -1192,6 +1248,7 @@ def apply_rpr(prop: dict, rpr) -> None:
     if rf is not None:
         prop['east_asia'] = rf.get(W + 'eastAsia', prop.get('east_asia'))
         prop['latin'] = rf.get(W + 'ascii', prop.get('latin'))
+        prop['latin_hansi'] = rf.get(W + 'hAnsi', prop.get('latin_hansi'))
     sz = rpr.find(W + 'sz')
     if sz is not None:
         prop['sz'] = sz.get(W + 'val')
@@ -1201,6 +1258,9 @@ def apply_rpr(prop: dict, rpr) -> None:
     color = rpr.find(W + 'color')
     if color is not None:
         prop['color'] = color.get(W + 'val')
+    no_proof = rpr.find(W + 'noProof')
+    if no_proof is not None:
+        prop['no_proof'] = _on(no_proof)
 
 
 def apply_ppr(prop: dict, ppr) -> None:
@@ -1224,7 +1284,8 @@ def apply_ppr(prop: dict, ppr) -> None:
                 prop[key] = round(int(ind.get(W + chars)) / 100 * size * 20)
             elif ind.get(W + attr) is not None:
                 prop[key] = int(ind.get(W + attr))
-    for tag, key in (('keepNext', 'keep_next'), ('pageBreakBefore', 'page_break_before')):
+    for tag, key in (('keepNext', 'keep_next'), ('pageBreakBefore', 'page_break_before'),
+                     ('autoSpaceDE', 'auto_space_de'), ('autoSpaceDN', 'auto_space_dn')):
         el = ppr.find(W + tag)
         if el is not None:
             prop[key] = _on(el)
@@ -1234,6 +1295,21 @@ def apply_ppr(prop: dict, ppr) -> None:
     tabs = ppr.find(W + 'tabs')
     if tabs is not None:
         prop['tabs'] = [(t.get(W + 'val'), t.get(W + 'leader'), t.get(W + 'pos')) for t in tabs.findall(W + 'tab')]
+    bdr = ppr.find(W + 'pBdr')
+    if bdr is not None:
+        # 逐边合成：下层样式写了的边盖过上层的；写成 nil 或 none 的边等于没有
+        borders = dict(prop.get('borders') or {})
+        for side in bdr:
+            name = side.tag[len(W):]
+            if side.get(W + 'val') in ('nil', 'none'):
+                borders.pop(name, None)
+            else:
+                borders[name] = (side.get(W + 'val'), side.get(W + 'sz'), side.get(W + 'space'), side.get(W + 'color'))
+        prop['borders'] = borders
+    shd = ppr.find(W + 'shd')
+    if shd is not None:
+        fill = shd.get(W + 'fill')
+        prop['fill'] = None if shd.get(W + 'val') == 'nil' or fill in (None, 'auto') else fill
 
 
 def check_docx(md_path: Path, docx_path: Path, cfg: dict, parsed, vsdx_dir=None, embed_mode=None,

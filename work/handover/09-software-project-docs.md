@@ -14,7 +14,7 @@
 - 一级标题写“<软件名称> <文档名称>”，中间空一格（主会话定，修订清单 A，照 ref-spd/SKILL.md:159 和 placement 的 M87）；书名号里的《<软件名称>需求规格说明》照旧不空格。
 - 六级标题禁用，检查报 V01（执行者定，`work/handover/04-to-word.md` ⑨ 第 3 条）：common.json、manual.json 的 `words.forbid_patterns` 各加了一条。
 - 成套手册与另两份一样写修订记录和目录，`toc.refresh` 改为 true，合稿和统一编号按标题重建目录（执行者定，04 ⑨ 第 6 条）。
-- 成套手册的检查不再放行行内代码（M02）和 HTML（M06），只放行带语言标注的代码块（执行者定，04 ⑨ 第 1 条）。手册里有代码块时转 Word 缺省报错；用户同意排成普通段落的，在项目配置里写 `{"word": {"unsupported": "warning"}}`（spd/SKILL.md 乙 12）。manual.json 自己不写这一项：tests/doc-output/word/run_word.py 要求三份配置的 `word` 一节只差 `embed_mode`。
+- 成套手册的检查不再放行行内代码（M02）和 HTML（M06），只放行带语言标注的代码块（执行者定，04 ⑨ 第 1 条）。转 Word 时代码块照出稿工具的代码块版式排，不再报错，也不用在项目配置里改 `unsupported`（工作包 ⑬，spd/references/manual.md 第 4 节）；manual.json 的 `word` 一节照旧只写 `embed_mode`。
 - 时序图里界面部件当参与者，放在角色和服务之间（执行者定，`work/handover/01-doc-figures.md` ⑨ 第 5 条；照 ref-spd 原来的做法，投标不这样画）。
 - `figures.source.exempt_prefixes` 保持 `[]`（执行者定，03、04 的同一条）：需求规格说明、设计方案里没有截图和原型图，手册的图一律嵌 PNG。
 - common.json 里 29 个产品名和 vue 扩展名照留（执行者定，02 ⑨ 一条）：都是通行的技术名称，项目词检查零命中。
@@ -36,7 +36,7 @@
 ## 以后改出稿工具时（归谁未定）
 
 - 已做（工作包 ⑫）：F12 的 `exempt_titles` 改成标题去掉章节号后与某一项完全相同才放行，“2.1.1 维护会议室标识”没有图照报。配置照骨架里不配图的节核对过完整标题：common.json 是“标识、文档概述、术语和缩略语、引用文档、需求与设计映射表”（srs.md 第 4 节、design.md 第 5 节），成套手册是“标识、系统概述、文档概述、术语和缩略语、用户与角色、运行环境、功能组成”（manual.md 第 3、5 节）；修订记录、目录是不编号的前置部分，F12 本来不查，两份都去掉；“追踪表”不在任何骨架里，去掉。测试在 `tests/doc-output` 的复现稿 A23 和 `tests/software-project-docs/run.py` 第三部分。
-- Word 版式排不了代码块：手册里有代码块时只能报错，或经项目配置排成普通段落（out/references/word.md 第 4 节）。出稿工具加了代码块的版式后，spd/SKILL.md 乙 12 第一条和本清单“主会话”一节的代码块一条跟着改。
+- 已做（工作包 ⑬）：出稿工具加了代码块的版式（out/references/word.md 第 3、6 节，`word.code`），代码块不再算排不了的写法。spd/SKILL.md 乙 12 去掉了“有代码块时报错、经项目配置排成普通段落”一条；spd/references/manual.md 第 4 节代码块一条的末句、本清单“主会话”一节的代码块一条跟着改了。样稿的手册里没有自然该放代码块的内容，没有硬加；tests/software-project-docs/run.py 另用一份带代码块的小稿走乙 12 的命令。
 - `check.py --vocab` 把放行了的英文词也照列。spd/SKILL.md 甲 5 已写明；出稿工具要是改成不列放行的词，甲 5 那一条跟着改。
 
 ## 以后改画图时（归谁未定）

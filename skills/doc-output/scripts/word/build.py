@@ -7,7 +7,8 @@ r"""按配置把解析好的块写成 Word (.docx)。依赖 python-docx 1.2.0；
    图放进 1 列 2 行的图框表（第 1 行图，第 2 行图注），或者图段落加图注段落。
 3. 公式：$...$、\(...\)、$$...$$、\[...\] 转成 Word 公式（OMML）；转不了或没装 latex2mathml 时保留原文并计数，
    块公式的原文照原样分行写回。
-4. 结构：文档名、修订记录和目录这类前置标题、目录域、六级标题、公文三级编号与列表、表格（含表注、单元格里的 <br>）。
+4. 结构：文档名、修订记录和目录这类前置标题、目录域、六级标题、公文三级编号与列表、表格（含表注、单元格里的 <br>）、
+   代码块（一块一个“代码”样式的段落，行与行之间是换行符，框线写在样式里；文档里有代码块时才建这个样式）。
 5. 按页码引用章节的表（word.page_refs 打开时）：单元格里按 word.page_refs.cite 写的节号写成起止页码域，
    节的起止处加书签。
 一块生成时出的错（图不是 PNG、.vsdx 打不开这类）报成 BuildError，带这一块在 Markdown 里的行号。
@@ -73,15 +74,16 @@ def line_spacing_xml(L: Layout, space_before_pt: float = 0.0, space_after_pt: fl
 
 
 def rpr_xml(east_asia: str, latin: str, size_pt: float, bold: bool = False, no_underline: bool = False,
-            char_spacing: bool = False) -> str:
+            char_spacing: bool = False, no_proof: bool = False) -> str:
     sz = pt_to_half_pt(size_pt)
     bold_xml = '<w:b/><w:bCs/>' if bold else '<w:b w:val="0"/><w:bCs w:val="0"/>'
     u_xml = '<w:u w:val="none"/>' if no_underline else ''
     spacing_xml = '<w:spacing w:val="0"/><w:kern w:val="0"/>' if char_spacing else ''
+    proof_xml = '<w:noProof/>' if no_proof else ''   # 不标拼写、语法错误；按 CT_RPr 的次序放在 w:color 前面
     return (
         f'<w:rPr {NS_DECL}>'
         f'<w:rFonts w:ascii="{latin}" w:hAnsi="{latin}" w:eastAsia="{east_asia}" w:cs="{latin}" w:hint="eastAsia"/>'
-        f'{bold_xml}<w:i w:val="0"/><w:iCs w:val="0"/><w:color w:val="000000"/>{spacing_xml}'
+        f'{bold_xml}<w:i w:val="0"/><w:iCs w:val="0"/>{proof_xml}<w:color w:val="000000"/>{spacing_xml}'
         f'<w:sz w:val="{sz}"/><w:szCs w:val="{sz}"/>{u_xml}</w:rPr>'
     )
 
@@ -125,7 +127,8 @@ def set_style(styles, style_id: str, name: str, ppr_inner: str, rpr: str | None,
         style.append(parse_xml(rpr))
 
 
-def setup_styles(document, L: Layout, content_w_twips: int) -> None:
+def setup_styles(document, L: Layout, content_w_twips: int, code: bool = False) -> None:
+    """建各段落样式。code 为真（文档里有代码块）时才建“代码”样式，没有代码块的文档样式表不变。"""
     w = L.w
     cs = L.char_spacing
     styles = document.styles.element
@@ -267,6 +270,22 @@ def setup_styles(document, L: Layout, content_w_twips: int) -> None:
         f'<w:jc w:val="center"/>{partial_zero}',
         None,
     )
+
+    # 代码块：一块排成一个段落，行与行之间是换行符。四边框线、缩进、块前块后的空白都写在样式里，段落上不另设；
+    # 左对齐，以换行符结尾的行不会被拉开；关掉中文与西文、数字之间自动加的空隙，按列对齐的内容不会错开
+    if code:
+        c = w['code']
+        border = (f'w:val="single" w:sz="{L.code_border_sz}" '
+                  f'w:space="{int(c["padding_pt"])}" w:color="{c["border_color"]}"')
+        fill_xml = f'<w:shd w:val="clear" w:color="auto" w:fill="{c["fill"]}"/>' if c['fill'] else ''
+        set_style(
+            styles, *L.code_style,
+            '<w:pBdr>' + ''.join(f'<w:{side} {border}/>' for side in ('top', 'left', 'bottom', 'right')) + '</w:pBdr>'
+            f'{fill_xml}<w:autoSpaceDE w:val="0"/><w:autoSpaceDN w:val="0"/>'
+            f'{line_spacing_xml(L, c["space_before_pt"], c["space_after_pt"], c["line_multiple"])}'
+            f'{ind_xml(L, left=L.code_indent, right=L.code_indent)}<w:jc w:val="left"/>',
+            rpr_xml(c['east_asia'], c['latin'], c['size_pt'], False, char_spacing=cs, no_proof=True),
+        )
 
     # 表头与表内文字
     tbl_cfg = w['table']
@@ -617,6 +636,15 @@ class DocxBuilder:
                 block_pages[b_idx] = consume(fig_h_pt)
             elif kind == 'math_block':
                 block_pages[b_idx] = consume(44.0)
+            elif kind == 'code':
+                # 西文按半个字宽、别的字按一个字宽估每行折成几行
+                c = w['code']
+                size = float(c['size_pt'])
+                usable = max(size, (self.content_w - 2 * self.L.code_indent) / 20.0)
+                rows = sum(max(1, int(-(-sum(size / 2 if ord(ch) < 128 else size for ch in text) // usable)))
+                           for text in (block['lines'] or ['']))
+                block_pages[b_idx] = consume(rows * size * float(c['line_multiple']) * 1.2 + 2 * float(c['padding_pt'])
+                                             + float(c['space_before_pt']) + float(c['space_after_pt']))
 
         # 每个编号节一对起止书签，与目录书签分开，Word 更新目录时不会弄坏页码引用
         self.section_bookmarks = {}
@@ -760,6 +788,20 @@ class DocxBuilder:
         apply_section_layout(body_sec, self.L)
         insert_sectpr_child_in_order(body_sec._sectPr, parse_xml(f'<w:type {NS_DECL} w:val="nextPage"/>'))
         attach_page_number_footer(body_sec, self.L, restart_at_one=True)
+
+    def add_code_block(self, block: dict):
+        """代码块：一块一个“代码”样式的段落，行与行之间是换行符（w:br），空行就是连着两个换行符。"""
+        line_no = block['line']
+        if block.get('unclosed'):
+            self.warnings.append(f'第 {line_no} 行：代码块到文末没有闭合，后面的内容都排进了这个代码块')
+        if self.previous_kind == 'code':
+            self.warnings.append(f'第 {line_no} 行：代码块紧跟在上一个代码块后面，两段的框线设置相同，'
+                                 '在 Word 里可能连成一个框；中间写一句正文就分开了')
+        p = self.document.add_paragraph(style=self.L.code_style[1])
+        text = '\n'.join(block['lines'])
+        if text:
+            p.add_run(text)   # python-docx 把 \n 写成 w:br；制表符已在解析时换成空格
+        return p._p
 
     def add_math_block(self, block: dict):
         p = self.document.add_paragraph(style=self.L.math_style[1])
@@ -1117,6 +1159,8 @@ class DocxBuilder:
             last_p = self.add_figure(block)
         elif kind == 'math_block':
             last_p = self.add_math_block(block)
+        elif kind == 'code':
+            last_p = self.add_code_block(block)
         if last_p is not None and b_idx in self.end_bookmarks:
             for e_name, e_id in self.end_bookmarks[b_idx]:
                 self._insert_zero_width_bookmark(last_p, e_name, e_id, at_start=False)
@@ -1149,7 +1193,7 @@ def build(md_path: Path, out_path: Path, cfg: dict, parsed, vsdx_dir, embed_mode
     for p in list(document.paragraphs):
         p._p.getparent().remove(p._p)
     content_w = setup_document(document, L, parsed.title, defer_page_number=defer_page_number)
-    setup_styles(document, L, content_w)
+    setup_styles(document, L, content_w, code=any(b['kind'] == 'code' for b in blocks))
     builder = DocxBuilder(document, L, md_path.parent, content_w, vsdx_dir, embed_mode)
     builder.build_blocks(blocks)
     out_path.parent.mkdir(parents=True, exist_ok=True)

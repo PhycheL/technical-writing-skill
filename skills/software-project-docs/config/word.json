@@ -81,6 +81,6 @@
     "explicit_zero_indent": false,
     "explicit_char_spacing": true,
     "unsupported": "error",
-    "_unsupported": "代码块、引用、HTML、链接这类排不了的写法报错，不出文档。"
+    "_unsupported": "行内代码、引用、HTML、链接这类排不了的写法报错，不出文档。"
   }
 }

@@ -21,13 +21,22 @@
    文档；一次转两份；命令行、配置、环境的错误；检查查得出改过的文档。
 五 写法、成套手册、输出、域与检查（fixtures/ 里其余的稿是审计复现稿）：块公式的三种写法和两种不算块公式的写法
    （认法与 check.py 的 M13 相同）；行内 \\(…\\)、加粗里的公式、多行块公式在装了和没装 latex2mathml 时；照原文排时
-   行内代码、代码块、表格里的 \\| 不改写；三份软件项目文档配置排同一份稿一样（前置标题、目录域、目录后分页的落点）；
+   行内代码、表格里的 \\| 不改写；三份软件项目文档配置排同一份稿一样（前置标题、目录域、目录后分页的落点）；
    目录条目的文字、第 4、5 级样式、照 Markdown 目录时按深度过滤；输出是输入时退出码 2，检查不通过时原来的 .docx
    不动；一份出错不中断整批；版心不大于 0；页码列在没有编号的节时照原文排、引用写法和前缀照配置；改坏的 .docx
    （域、目录、页脚、颜色、公式、图的尺寸、按配置能算出期望值的格式）检查都报得出。
 六 文档里的命令：references/word.md 和 SKILL.md“Markdown 转 Word”一节代码块里的命令，换上测试的路径都跑一遍
    （带 <文档技能>/config/<文档>.json 的，五份文档配置各跑一遍）；装环境的两行要联网，不跑，只核对装的包与下面
    “运行要求”相同。word.md 里输出的样子逐行与实际输出相同；参数表与命令认的参数相同。
+七 代码块（fixtures/code-block.md 和几份小稿）：缺省版式下逐项查“代码”样式（字体、字号、行距、段前段后、四边框线、
+   留白、与版心对齐的缩进、不查拼写、没有底纹、中文与西文和数字之间不自动加空隙）和代码块的段落（一块一个段落，行与行
+   之间是换行符，空行是连着两个换行符，行首空格、制表符、长行不截断，段落上不直接设段距）；紧挨标题、表格、图、列表、
+   正文时前后的块不乱；项目配置改了 word.code 的几项后照改的排，没改的照缺省，单独检查换回缺省配置就报；框线粗细取整后
+   缩进按同一个线宽算；颜色不是六位十六进制（代码块、表格、图框表的框线色和底纹）、框线粗细换成八分之一磅后不在 2～96，
+   按配置错退出 2、原来的 .docx 不动；列表里缩进的围栏、波浪线围栏、套在长围栏里的短围栏；空代码块；没闭合的到文末都算、
+   预警，行号与 check.py 的 M13 相同；两个代码块之间只有空行时预警；行内代码仍报排不了；word.unsupported 为 error 时
+   有代码块照常生成；改坏的代码块检查报得出（文字、换行、样式各项、段落上直接设的格式、xml:space、西文字体的 hAnsi）；
+   导出的工具照样排；samples/code-block/ 的样张与现在的脚本生成的逐部件相同（不同时用 to_word.py 重新生成样张）。
 
 运行要求（缺了就打印安装办法、退出码 2，不悄悄跳过）：
 - 生成用的虚拟环境：系统临时目录下的 doc-output-word/venv，装 python-docx 1.2.0 和 latex2mathml：
@@ -384,20 +393,23 @@ def section_assertions(f, work, figs):
     bid_text = (FIXTURES / 'bid-sample.md').read_text(encoding='utf-8')
     spd_text = (FIXTURES / 'spd-sample.md').read_text(encoding='utf-8')
 
-    # 1 排不了的写法
+    # 1 排不了的写法（代码块不算，照代码块的版式排）
     text = spd_text + SPD_UNSUPPORTED
     lines = text.split('\n')
-    where = (f'第 {lines.index("```text") + 1} 行：代码块；第 {lines.index("预约编号形如 `R-0001`。") + 1} 行：行内代码；'
+    where = (f'第 {lines.index("预约编号形如 `R-0001`。") + 1} 行：行内代码；'
              f'第 {lines.index("> 注：访问需要账号。") + 1} 行：引用')
     md = spd_sample(work / 'a1-error', figs, text)
     code, out = to_word(md, '--config', SRS_CONFIG)
-    f.check(code == 1 and where in out and not md.with_suffix('.docx').exists(),
-            '排不了的写法：软件项目文档的配置报错、列出行号、不出文档', tail(out))
+    f.check(code == 1 and f'有排不了的写法（{where}）' in out and not md.with_suffix('.docx').exists(),
+            '排不了的写法：软件项目文档的配置报错、列出行号（代码块不在其中）、不出文档', tail(out))
     project = work / 'a1-warning.json'
     project.write_text('{"word": {"unsupported": "warning"}}', encoding='utf-8')
     code, out = to_word(md, '--config', SRS_CONFIG, '--project', project)
-    f.check(code == 0 and f'预警：排不了的写法，照原文当正文排了：{where}' in out and '检查通过' in out,
-            '排不了的写法：改成 warning 后照原文排、预警里列出行号', tail(out))
+    f.check(code == 0 and f'预警：排不了的写法，照原文当正文排了：{where}\n' in out and '检查通过' in out,
+            '排不了的写法：改成 warning 后照原文排、预警里列出行号（代码块不在其中）', tail(out))
+    code_rows = [r for r in para_rows(md.with_suffix('.docx')) if r['style'] == 'CodeBlock'] if code == 0 else []
+    f.check([r['text'] for r in code_rows] == ['访问地址：内网'], '同一份稿里的代码块照代码块的版式排',
+            str(code_rows))
     md = spd_sample(work / 'a1-cells', figs, spd_text.replace('| XQ-2.1-02 | 冲突提示 | 时段已被占用时给出提示 |',
                                                                '| XQ-2.1-02 | 冲突提示 | 时段已被占用时给出提示 | 多余 |'))
     code, out = to_word(md, '--config', SRS_CONFIG)
@@ -743,17 +755,18 @@ def section_writing(f, work, figs):
     f.check(code == 0 and '内容没有核对' not in out, '检查用的 Python 装了 latex2mathml：重新转一遍逐个比，对得上就通过',
             tail(out))
 
-    # 照原文排时不改写原文：行内代码照字面，代码块保留行首空格；表格里的 \| 是格里的竖线
+    # 照原文排时不改写原文：行内代码照字面；表格里的 \| 是格里的竖线。代码块不算排不了的写法，不预警
     md = fixture(work / 'w-literal', 'literal.md')
     code, out = to_word(md, '--config', MANUAL_CONFIG)
     rows = para_rows(md.with_suffix('.docx')) if code == 0 else []
     by_text = {r['text']: r for r in rows}
-    f.check(code == 0 and '第 5 行：行内代码' in out and '第 7 行：代码块' in out and '多出表头的格' not in out
+    f.check(code == 0 and '预警：排不了的写法，照原文当正文排了：第 5 行：行内代码\n' in out and '多出表头的格' not in out
             and '公式（OMML 0，保留原文 0）' in out and '检查通过' in out,
-            '照原文排：预警行内代码和代码块，不当加粗和公式，检查按字面比', tail(out))
+            '照原文排：只预警行内代码，不当加粗和公式，检查按字面比；代码块不预警', tail(out))
     code_row = by_text.get('填写 `**必填**`，变量是 `$device_id$`。', {})
     f.check(code_row.get('bold') == '' and code_row.get('math') == 0, '行内代码里的 ** 和 $ 照字面排', str(code_row))
-    f.check('    port: 8080' in by_text, '代码块保留每行开头的空格', str(list(by_text)))
+    f.check(by_text.get('server:\n    port: 8080', {}).get('style') == 'CodeBlock',
+            '代码块排成一个“代码”样式的段落，行与行之间是换行符，保留行首的空格', str(list(by_text)))
     f.check('A | B' in by_text and '任一为真' in by_text, '表格里写成 \\| 的竖线留在格里，不拆格', str(list(by_text)))
 
 
@@ -1171,6 +1184,300 @@ def section_doc_commands(f, work, figs):
             f'表里 {sorted(table)}，命令 {sorted(accepted)}')
 
 
+# ---------------------------------------------------------------- 七 代码块
+
+SAMPLE_MD = HERE / 'samples' / 'code-block' / '代码块样张.md'
+SIDES4 = ('top', 'left', 'bottom', 'right')
+LONG_LINE = ('  path: /data/files/archive/2026/backup-of-uploaded-documents-and-generated-reports-kept-for-ninety-days'
+             '-before-removal')
+# fixtures/code-block.md 在缺省版式下正文顶层的块，('code', 各行) 是一个段落，行与行之间是换行符
+CODE_LAYOUT = [
+    ('p', 'Title', '文件服务安装说明'), ('p', 'Heading1', '1 安装'),
+    ('code', ['server:', '  host: 0.0.0.0', '', '    port: 8080', 'storage:', LONG_LINE]),
+    ('p', 'BodyText', '写好配置后，运行检查命令：'), ('code', ['check-config config.yaml']),
+    ('p', 'TableCaption', '表 1-1 配置项'), ('tbl', '配置项'), ('code', ['配置检查通过']),
+    ('p', 'BulletItem', '•  打开端口'), ('p', 'BulletItem', '•  启动服务'), ('code', ['服务已启动']),
+    ('p', 'OrderedL1', '1. 打开浏览器。'), ('p', 'OrderedL1', '2. 输入地址。'), ('code', ['http://localhost:8080']),
+    ('tbl', ''), ('code', ['登录成功']), ('p', 'Heading2', '1.1 卸载'), ('code', ['服务已停止']),
+    ('p', 'Heading1', '2 维护'), ('p', 'BodyText', '维护时先停止服务。'),
+]
+CODE_STYLE = {'name': '代码', 'fonts': ('Consolas', 'Consolas', '宋体'), 'size': '21', 'bold': '0', 'no_proof': True,
+              'spacing': ('120', '120', '240', 'auto'), 'indent': ('90', '90', '0'), 'jc': 'left',
+              'borders': {side: ('single', '4', '4', '000000') for side in SIDES4}, 'fill': None, 'keep_next': False,
+              'auto_space': ('0', '0')}
+
+
+def run_text(el):
+    """段落或单元格里各文字块的字：w:t 照抄，w:br 记作换行，w:tab 记作制表符。"""
+    pieces = {W_NS + 'br': '\n', W_NS + 'tab': '\t'}
+    return ''.join(x.text or '' if x.tag == W_NS + 't' else pieces.get(x.tag, '')
+                   for r in el.iter(W_NS + 'r') for x in r)
+
+
+def body_rows(docx):
+    """正文顶层的块：段落是 (p, 样式, 文字, 直接设的段前, 段后)，没设的为 None；表格是 (tbl, 第一格的文字)。"""
+    root = ET.fromstring(read_parts(docx)[DOC_XML])
+    rows = []
+    for el in root.find(W_NS + 'body'):
+        if el.tag == W_NS + 'p':
+            st = el.find(f'{W_NS}pPr/{W_NS}pStyle')
+            sp = el.find(f'{W_NS}pPr/{W_NS}spacing')
+            rows.append(('p', st.get(W_NS + 'val') if st is not None else '', run_text(el),
+                         sp.get(W_NS + 'before') if sp is not None else None,
+                         sp.get(W_NS + 'after') if sp is not None else None))
+        elif el.tag == W_NS + 'tbl':
+            rows.append(('tbl', run_text(next(el.iter(W_NS + 'tc')))))
+    return rows
+
+
+def expand_layout(layout):
+    """CODE_LAYOUT 这样的列表写成 body_rows 的样子：代码块是一个段落，各行用换行符连起来；段落上都不直接设段距。"""
+    out = []
+    for item in layout:
+        if item[0] == 'code':
+            out.append(('p', 'CodeBlock', '\n'.join(item[1]), None, None))
+        else:
+            out.append(item + (None, None) if item[0] == 'p' else item)
+    return out
+
+
+def style_props(docx, sid):
+    """样式自己写的几项（不沿 basedOn 合成）：名字、字体、字号、加粗、不查拼写、段距和行距、缩进、对齐、框线、底纹、与下段同页。"""
+    root = ET.fromstring(read_parts(docx)['word/styles.xml'])
+    st = next((s for s in root.iter(W_NS + 'style') if s.get(W_NS + 'styleId') == sid), None)
+    if st is None:
+        return None
+
+    def attr(path, name):
+        el = st.find(path)
+        return el.get(W_NS + name) if el is not None else None
+
+    ppr, rpr = f'{W_NS}pPr/{W_NS}', f'{W_NS}rPr/{W_NS}'
+    bdr = st.find(f'{ppr}pBdr')
+    return {
+        'name': attr(f'{W_NS}name', 'val'),
+        'fonts': tuple(attr(f'{rpr}rFonts', k) for k in ('ascii', 'hAnsi', 'eastAsia')),
+        'size': attr(f'{rpr}sz', 'val'),
+        'bold': attr(f'{rpr}b', 'val'),
+        'no_proof': st.find(f'{rpr}noProof') is not None,
+        'spacing': tuple(attr(f'{ppr}spacing', k) for k in ('before', 'after', 'line', 'lineRule')),
+        'indent': tuple(attr(f'{ppr}ind', k) for k in ('left', 'right', 'firstLine')),
+        'jc': attr(f'{ppr}jc', 'val'),
+        'borders': {} if bdr is None else {el.tag[len(W_NS):]: tuple(el.get(W_NS + k) for k in ('val', 'sz', 'space', 'color'))
+                                           for el in bdr},
+        'fill': attr(f'{ppr}shd', 'fill'),
+        'keep_next': st.find(f'{ppr}keepNext') is not None,
+        'auto_space': (attr(f'{ppr}autoSpaceDE', 'val'), attr(f'{ppr}autoSpaceDN', 'val')),
+    }
+
+
+def code_texts(docx):
+    """“代码”样式的段落，每段的文字（换行符记作 \\n）。"""
+    return [row[2] for row in body_rows(docx) if row[1] == 'CodeBlock']
+
+
+def same_parts(a, b):
+    return a.is_file() and b.is_file() and normalize(read_parts(a), set()) == normalize(read_parts(b), set())
+
+
+def section_code(f, work, figs):
+    print('\n七 代码块')
+    shot = [('images/ui-login.png', 'png')]
+
+    # 1 缺省版式：样式逐项，一块一个段落，紧挨着的块
+    md = fixture(work / 'c-default', 'code-block.md', figs, shot)
+    code, out = to_word(md)
+    docx = md.with_suffix('.docx')
+    f.check(code == 0 and '检查通过' in out and '预警' not in out, '缺省版式：有代码块的稿生成并检查通过，没有预警', tail(out))
+    props = style_props(docx, 'CodeBlock') if code == 0 else None
+    f.check(props == CODE_STYLE, '缺省版式的“代码”样式：西文 Consolas、中文宋体、五号不加粗、不查拼写；单倍行距、段前段后各 6 磅、'
+            '左对齐不缩首行、不与下段同页（可以跨页）；四边 0.5 磅黑色单线、离字 4 磅；没有底纹；中文与西文、数字之间不自动加空隙；'
+            '左右缩进 90 twips，即留白 4 磅加线宽 0.5 磅（框画在字外面，左右两边落在版心的边上）', str(props))
+    table_size = (style_props(docx, 'TableText') or {}).get('size') if code == 0 else None
+    f.check(table_size == '21' == (props or {}).get('size'), '代码与表格里的字同大（五号）', str(table_size))
+    rows = body_rows(docx) if code == 0 else []
+    want_rows = expand_layout(CODE_LAYOUT)
+    f.check(rows == want_rows, '一块一个段落，行与行之间是换行符（空行是连着两个换行符，行首空格照留，制表符换成 4 个空格，'
+            '长行整行照写），段落上不直接设段距；紧挨标题、正文、表注和表格、列表、图的代码块，前后的块都不乱',
+            '；'.join(f'{a} ≠ {b}' for a, b in zip(rows, want_rows) if a != b)[:600] or f'{len(rows)} 块，应为 {len(want_rows)} 块')
+    brs = re.findall(r'<w:br(?: [^>]*)?/>', read_parts(docx)[DOC_XML].decode('utf-8')) if code == 0 else []
+    f.check(brs == ['<w:br/>'] * 5, '第一个代码块 6 行，中间是 5 个普通换行符（空行那里连着两个），整份文档没有别的换行',
+            str(brs))
+
+    # 2 项目配置改 word.code 的几项：改了的照改的排，没改的照缺省；单独检查换回缺省配置就报
+    project = write_json(work / 'c-project.json', {'word': {'code': {
+        'latin': 'Courier New', 'size_pt': 9.0, 'line_multiple': 1.2, 'border_color': '808080', 'padding_pt': 6,
+        'fill': 'F2F2F2', 'space_before_pt': 3.0, 'tab_spaces': 2}}})
+    md = fixture(work / 'c-project', 'code-block.md', figs, shot)
+    code, out = to_word(md, '--project', project)
+    docx = md.with_suffix('.docx')
+    f.check(code == 0 and '检查通过' in out, '项目配置改了 word.code 的几项：生成并检查通过', tail(out))
+    props = style_props(docx, 'CodeBlock') if code == 0 else None
+    want = dict(CODE_STYLE, fonts=('Courier New', 'Courier New', '宋体'), size='18', spacing=('60', '120', '288', 'auto'),
+                indent=('130', '130', '0'), borders={side: ('single', '4', '6', '808080') for side in SIDES4},
+                fill='F2F2F2')
+    f.check(props == want, '照改的排：西文字体、字号、行距、框线颜色、留白（缩进跟着成了 130 twips）、底纹、块前 3 磅；'
+            '没改的中文字体、线宽、块后 6 磅照缺省', str(props))
+    texts = code_texts(docx) if code == 0 else []
+    f.check(texts[:1] == ['\n'.join(['server:', '  host: 0.0.0.0', '', '  port: 8080', 'storage:', LONG_LINE])],
+            '照改的排：制表符换成 2 个空格', str(texts[:1]))
+    code, out = check_only(md)
+    f.check(code == 1 and '样式 CodeBlock 的 字号' in out and '样式 CodeBlock 的 段前（twips） 为 60，配置要求 120' in out,
+            '单独检查换回缺省配置：查出样式的字号、块前的空白与配置不符', tail(out))
+    # 框线 0.3 磅：写进文件的线宽取整成 2 个八分之一磅，左右缩进按同一个线宽算
+    project = write_json(work / 'c-thin.json', {'word': {'code': {'border_size_pt': 0.3}}})
+    md = fixture(work / 'c-thin', 'code-block.md', figs, shot)
+    code, out = to_word(md, '--project', project)
+    props = style_props(md.with_suffix('.docx'), 'CodeBlock') if code == 0 else None
+    f.check(code == 0 and '检查通过' in out and props is not None and props['borders']['top'][1] == '2'
+            and props['indent'][:2] == ('85', '85'),
+            '框线 0.3 磅：文件里的线宽取整成 2（0.25 磅），左右缩进按同一个线宽算成 85 twips', f'{props}；{tail(out)}')
+
+    # 配置写错：颜色不是六位十六进制，框线换成八分之一磅后不在 2～96；按配置错退出 2，指明字段，原来的 .docx 不动
+    md = fixture(work / 'c-bad', 'code-block.md', figs, shot)
+    to_word(md)
+    docx = md.with_suffix('.docx')
+    before = docx.read_bytes() if docx.is_file() else b''
+    for k, (label, layer, field) in enumerate((
+        ('代码块的框线色带“#”', {'code': {'border_color': '#112233'}}, 'word.code.border_color'),
+        ('代码块的底纹只写三位', {'code': {'fill': 'abc'}}, 'word.code.fill'),
+        ('代码块的框线细于 0.25 磅', {'code': {'border_size_pt': 0.1}}, 'word.code.border_size_pt'),
+        ('代码块的框线粗于 12 磅', {'code': {'border_size_pt': 13}}, 'word.code.border_size_pt'),
+        ('表格的框线色写成颜色名', {'table': {'border_color': 'red'}}, 'word.table.border_color'),
+        ('表头底纹带“#”', {'table': {'header_fill': '#DCE6F4'}}, 'word.table.header_fill'),
+        ('图框表的框线色只写五位', {'figure_table': {'border_color': '12345'}}, 'word.figure_table.border_color'),
+    )):
+        project = write_json(work / f'c-bad-{k}.json', {'word': layer})
+        code, out = to_word(md, '--project', project)
+        f.check(code == 2 and field in out and bool(before) and docx.read_bytes() == before,
+                f'配置写错（{label}）：退出码 2，指明 {field}，原来的 .docx 不动', tail(out))
+
+    # 3 写法：列表里缩进三格的围栏、行尾的空白、波浪线围栏、尖括号和 & 照字面、套在长围栏里的短围栏、空代码块
+    markup = '<a href="x?a=1&b=2">**链接** $x$</a>'
+    text = ('# 说明\n\n## 1 写法\n\n1. 运行：\n\n   ```text\n   run --all   \n     --verbose\n   ```\n\n甲。\n\n'
+            f'~~~text\n{markup}\n~~~\n\n乙。\n\n````markdown\n```text\n里面的围栏\n```\n````\n\n丙。\n\n```text\n```\n\n完。\n')
+    md = fixture(work / 'c-forms', 'forms.md', text=text)
+    code, out = to_word(md)
+    rows = [row[1:3] for row in body_rows(md.with_suffix('.docx'))] if code == 0 else []
+    f.check(code == 0 and '检查通过' in out and '预警' not in out and '公式（OMML 0，保留原文 0）' in out and rows == [
+        ('Title', '说明'), ('Heading1', '1 写法'), ('OrderedL1', '1. 运行：'),
+        ('CodeBlock', 'run --all\n  --verbose'), ('BodyText', '甲。'),
+        ('CodeBlock', markup), ('BodyText', '乙。'),
+        ('CodeBlock', '```text\n里面的围栏\n```'), ('BodyText', '丙。'),
+        ('CodeBlock', ''), ('BodyText', '完。')],
+        '围栏缩进三格时每行去掉三格、多的照留，行尾的空白不排；波浪线围栏；尖括号、&、** 和 $ 照字面；'
+        '长围栏里的短围栏是内容；空代码块排成一个空的框', f'{rows}；{tail(out)}')
+
+    # 4 没闭合：到文末都排进这个代码块，预警；行号与 check.py 的 M13 相同；word.unsupported 为 error 时照样生成
+    text = '# 安装说明\n\n## 1 安装\n\n运行下面的命令：\n\n```text\ninstall.sh\n\n## 2 使用\n\n| 列 | 说明 |\n|---|---|\n| a | b |\n'
+    swallowed = ['install.sh', '', '## 2 使用', '', '| 列 | 说明 |', '|---|---|', '| a | b |']
+    warning = '预警：第 7 行：代码块到文末没有闭合，后面的内容都排进了这个代码块'
+    md = fixture(work / 'c-unclosed', 'unclosed.md', text=text)
+    code, out = to_word(md, '--config', BID_CONFIG)
+    f.check(code == 0 and warning in out and '标题 1 | 数据表 0' in out and '检查通过' in out
+            and code_texts(md.with_suffix('.docx')) == ['\n'.join(swallowed)],
+            '没闭合的代码块：后面的标题、表格都排进这个代码块，预警写出开头的行号', tail(out))
+    f.check(m13_lines(md, BID_CONFIG) == [7], '没闭合的代码块：check.py 的 M13 报同一行', str(m13_lines(md, BID_CONFIG)))
+    md = fixture(work / 'c-unclosed-srs', 'unclosed.md', text=text)
+    code, out = to_word(md, '--config', SRS_CONFIG)
+    f.check(code == 0 and warning in out and '检查通过' in out,
+            '没闭合的代码块：word.unsupported 为 error 时也照样生成、预警（不算排不了的写法）', tail(out))
+
+    # 5 两个代码块之间只有空行：两段的框线设置相同，Word 可能把两个框连成一个，预警
+    md = fixture(work / 'c-adjacent', 'adjacent.md', text='# 说明\n\n## 1 一\n\n```text\na\n```\n\n```text\nb\n```\n')
+    code, out = to_word(md)
+    f.check(code == 0 and '检查通过' in out and '预警：第 9 行：代码块紧跟在上一个代码块后面，两段的框线设置相同' in out
+            and code_texts(md.with_suffix('.docx')) == ['a', 'b'],
+            '两个代码块之间只有空行：各排一段，预警写出后一个的行号', tail(out))
+
+    # 6 word.unsupported 为 error：有代码块照常生成；行内代码仍是排不了的写法
+    text = '# 说明\n\n## 1 一\n\n运行：\n\n```text\nrun\n```\n\n完。\n'
+    md = fixture(work / 'c-strict', 'strict.md', text=text)
+    code, out = to_word(md, '--config', SRS_CONFIG)
+    f.check(code == 0 and '检查通过' in out and '预警' not in out and code_texts(md.with_suffix('.docx')) == ['run'],
+            'word.unsupported 为 error（软件项目文档的配置）：有代码块照常生成，没有预警', tail(out))
+    md = fixture(work / 'c-inline', 'inline.md', text=text.replace('运行：', '运行 `run`：'))
+    code, out = to_word(md, '--config', SRS_CONFIG)
+    f.check(code == 1 and '有排不了的写法（第 5 行：行内代码）' in out and not md.with_suffix('.docx').exists(),
+            '行内代码仍是排不了的写法：报错，只列行内代码那一行', tail(out))
+
+    # 7 检查报得出改坏的代码块
+    md = fixture(work / 'c-tamper', 'code-block.md', figs, shot)
+    to_word(md)
+    docx = md.with_suffix('.docx')
+    cases = [
+        ('一行的文字改了', DOC_XML, lambda x: change(x, '配置检查通过', '配置检查失败'), '文字不同'),
+        ('一行的行首少了两个空格', DOC_XML, lambda x: change(x, '>    port: 8080<', '>  port: 8080<'), '文字不同'),
+        ('样式少了右边的框线', 'word/styles.xml',
+         lambda x: change(x, '<w:right w:val="single" w:sz="4" w:space="4" w:color="000000"/>', '',
+                          where=style_where('CodeBlock')), '样式 CodeBlock 的 框线'),
+        ('样式加了底纹', 'word/styles.xml',
+         lambda x: change(x, '</w:pBdr>', '</w:pBdr><w:shd w:val="clear" w:color="auto" w:fill="EEEEEE"/>',
+                          where=style_where('CodeBlock')), '样式 CodeBlock 的 底纹'),
+        ('样式不再“不查拼写”', 'word/styles.xml',
+         lambda x: change(x, '<w:noProof/>', '', where=style_where('CodeBlock')), '样式 CodeBlock 的 不查拼写'),
+        ('样式又在中文与西文之间自动加空隙', 'word/styles.xml',
+         lambda x: change(x, '<w:autoSpaceDE w:val="0"/>', '', where=style_where('CodeBlock')),
+         '样式 CodeBlock 的 中文与西文之间自动加空隙'),
+        ('样式的段前改成 0', 'word/styles.xml',
+         lambda x: change(x, 'w:before="120"', 'w:before="0"', where=style_where('CodeBlock')),
+         '样式 CodeBlock 的 段前（twips） 为 0，配置要求 120'),
+        ('段落直接设了段距', DOC_XML,
+         lambda x: change(x, '<w:pStyle w:val="CodeBlock"/></w:pPr>',
+                          '<w:pStyle w:val="CodeBlock"/><w:spacing w:before="0"/></w:pPr>'), '直接设了段距'),
+        ('段落直接设了框线', DOC_XML,
+         lambda x: change(x, '<w:pStyle w:val="CodeBlock"/></w:pPr>',
+                          '<w:pStyle w:val="CodeBlock"/><w:pBdr><w:top w:val="single" w:sz="4" w:space="4" '
+                          'w:color="000000"/></w:pBdr></w:pPr>'), '直接设了框线'),
+        ('空行处的两个换行符少了一个', DOC_XML, lambda x: change(x, '<w:br/><w:br/>', '<w:br/>'), '代码块的文字不同'),
+        ('换行符换成了分页符', DOC_XML, lambda x: change(x, '<w:br/>', '<w:br w:type="page"/>'), '分页符或分栏符'),
+        ('行首有空格的一行没写 xml:space', DOC_XML,
+         lambda x: change(x, '<w:t xml:space="preserve">  host: 0.0.0.0</w:t>', '<w:t>  host: 0.0.0.0</w:t>'),
+         '没有写 xml:space="preserve"'),
+        ('段落直接设了居中', DOC_XML,
+         lambda x: change(x, '<w:pStyle w:val="CodeBlock"/></w:pPr>',
+                          '<w:pStyle w:val="CodeBlock"/><w:jc w:val="center"/></w:pPr>'), '直接设了对齐'),
+        ('样式的 hAnsi 改成了别的字体', 'word/styles.xml',
+         lambda x: change(x, 'w:hAnsi="Consolas"', 'w:hAnsi="Calibri"', where=style_where('CodeBlock')),
+         '样式 CodeBlock 的 西文字体（hAnsi）'),
+    ]
+    for k, (label, part, edit, needle) in enumerate(cases):
+        bad = tampered(docx, md.parent / f'改-{k}.docx', part, edit)
+        code, out = check_only(md, '-o', bad) if bad else (None, '没改成')
+        f.check(code == 1 and needle in out, f'检查：代码块{label}，报得出', tail(out))
+
+    # 8 导出的工具照样排代码块
+    exported = work / 'c-exported'
+    code, out = to_word('--export', exported)
+    f.check(code == 0 and '"code"' in (exported / 'word-config.json').read_text(encoding='utf-8'),
+            '导出：合并后的配置带着 word.code', tail(out))
+    ref = fixture(work / 'c-export-ref', 'code-block.md', figs, shot)
+    to_word(ref)
+    md = fixture(work / 'c-export-run', 'code-block.md', figs, shot)
+    code, out = run([VENV_DOCX_ONLY, exported / 'to_word.py', md.name, '--config', exported / 'word-config.json'],
+                    cwd=md.parent)
+    f.check(code == 0 and '检查通过' in out and same_parts(ref.with_suffix('.docx'), md.with_suffix('.docx')),
+            '导出的工具（只装 python-docx、在技能目录以外）排代码块，与技能里的命令生成的相同', tail(out))
+
+    # 9 样张：缺省版式转出来与仓库里的 .docx 逐部件相同
+    committed = SAMPLE_MD.with_suffix('.docx')
+    d = work / 'c-sample'
+    d.mkdir()
+    md = d / SAMPLE_MD.name
+    shutil.copy(SAMPLE_MD, md)
+    code, out = to_word(md)
+    f.check(code == 0 and '检查通过' in out and '预警' not in out, '样张：缺省版式生成并检查通过，没有预警', tail(out))
+    f.check(same_parts(committed, md.with_suffix('.docx')), '样张：仓库里的 .docx 与现在的脚本生成的逐部件相同',
+            f'不同时重新生成样张：{VENV} -B {TO_WORD} {SAMPLE_MD}')
+    code, out = check_only(md, '-o', committed)
+    f.check(code == 0 and '检查通过' in out, '样张：仓库里的 .docx 单独检查通过', tail(out))
+    rows = body_rows(committed) if committed.is_file() else []
+    codes = [row[2].split('\n') for row in rows if row[1] == 'CodeBlock']
+    f.check(len(codes) == 1 and 6 <= len(codes[0]) <= 7 and any(t.startswith('  ') for t in codes[0])
+            and any(row[0] == 'tbl' for row in rows) and sum(1 for row in rows if row[1] == 'BodyText') >= 3,
+            '样张有标题、几段正文、一个六七行带缩进的代码块、一张表', str(rows))
+
+
 def write_json(path, data):
     path.write_text(json.dumps(data, ensure_ascii=False), encoding='utf-8')
     return path
@@ -1209,6 +1516,7 @@ def main():
         section_fields(f, work, figs)
         section_tampered(f, work, figs)
         section_doc_commands(f, work, figs)
+        section_code(f, work, figs)
     finally:
         if args.keep:
             print(f'\n临时目录保留在 {work}')

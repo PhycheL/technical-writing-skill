@@ -15,7 +15,9 @@
    甲 2 试图；figures.md 第 3 节批量出图、单张出图、组成图；乙 2 试截和样稿的截图脚本；
    需求规格说明（分写）：分稿自检、样例的检查、合稿、检查、查编号；设计方案（一人写）：样例的检查、统一编号、生成映射表、
    再统一编号、检查；用户手册（分写）：分稿自检、合稿、检查；丙 2 查现状；mermaid.md 的备文件、出图、查字和转 Visio；
-   甲 9 转 Visio、转 Word、导出；乙 12 手册转 Word、导出；README 模板里的改图、转 Visio、旧图出图、用导出的工具转 Word。
+   甲 9 转 Visio、转 Word、导出；乙 12 手册转 Word、导出，另用 code-block/ 里一份带代码块的小手册走乙 12 的命令
+   （样稿的手册里没有要照录的输入或输出）：没有预警，代码块排成一个“代码”样式的段落，行间是换行符；
+   README 模板里的改图、转 Visio、旧图出图、用导出的工具转 Word。
    另查：srs.md、design.md、manual.md 的样例块原样出现在成稿里；临时号都重编了；图注去掉图号与图的定义的 title 相同。
 三 反例：映射表后面还有章、需求变了以后 --check、需求编号不连续、设计方案正文里写需求编号、文件不在（退出码 2）；
    需求条目表的编号空着、前缀不对；章自己有需求又有下级节；编号里的节不存在；
@@ -46,6 +48,8 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import xml.etree.ElementTree as ET
+import zipfile
 from pathlib import Path
 
 sys.dont_write_bytecode = True
@@ -453,6 +457,18 @@ def expect(r, what, result, code=0, contains=(), absent=()):
     return out
 
 
+def code_paragraphs(docx):
+    """.docx 里用“代码”样式的段落，每段的文字，换行符记作 \\n；没有这份文件时为 None。"""
+    if not docx.is_file():
+        return None
+    w = '{http://schemas.openxmlformats.org/wordprocessingml/2006/main}'
+    with zipfile.ZipFile(docx) as z:
+        root = ET.fromstring(z.read('word/document.xml'))
+    return [''.join(x.text or '' if x.tag == w + 't' else '\n' if x.tag == w + 'br' else ''
+                    for r in p.iter(w + 'r') for x in r)
+            for p in root.iter(w + 'p') if [s.get(w + 'val') for s in p.findall(f'{w}pPr/{w}pStyle')] == ['CodeBlock']]
+
+
 def markdown_blocks(path):
     return ['\n'.join(line for _, line in body) + '\n'
             for _start, info, body in code_blocks(path.read_text(encoding='utf-8')) if info == 'markdown']
@@ -610,9 +626,19 @@ def walk(r, docs, root):
                                                                    ('config/srs.json', 'config/design.json'))))
     same = (book / 'tools' / 'word' / 'word-config.json').read_bytes() == (root / 'word-design' / 'word-config.json').read_bytes()
     r.check(same, '需求规格说明、设计方案导出的 Word 配置相同，一份工具两份都能用')
-    expect(r, '乙 12 转 Word（用户手册）', run_doc(docs.find('SKILL.md', 'to_word.py <文档目录>/用户手册.md'), subs),
-           contains=('检查通过', 'Visio 0，PNG 4'))
+    manual_word = docs.find('SKILL.md', 'to_word.py <文档目录>/用户手册.md')
+    expect(r, '乙 12 转 Word（用户手册）', run_doc(manual_word, subs), contains=('检查通过', 'Visio 0，PNG 4'))
     expect(r, '乙 12 导出转 Word 的工具', run_doc(docs.find('SKILL.md', 'to_word.py --export <文档目录>/tools/word-manual'), subs))
+    # 乙 12 手册里有代码块：样稿的手册里没有要照录的输入或输出，另用 code-block/ 里一份带代码块的小稿走同一条命令
+    code_book = root / 'code-book'
+    shutil.copytree(HERE / 'code-block', code_book)
+    expect(r, '乙 12 转 Word（手册里有代码块）', run_doc(manual_word, dict(subs, **{'<文档目录>': code_book})),
+           contains=('检查通过',), absent=('预警',))
+    want = [line for line in (code_book / '用户手册.md').read_text(encoding='utf-8').split('```csv\n')[1].split('```')[0]
+            .split('\n') if line]
+    got = code_paragraphs(code_book / '用户手册.docx')
+    r.check(len(want) == 3 and got == ['\n'.join(want)], '乙 12：手册里的代码块排成一个“代码”样式的段落，按换行符拆开与原文逐行相同',
+            f'{got}，应为 {want}')
 
     # README 模板里的命令：在文档目录里执行
     readme = SKILL / 'assets' / 'README-template.md'

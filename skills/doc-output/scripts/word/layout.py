@@ -1,4 +1,4 @@
-"""从合并后的配置算出生成和检查共用的版式取值：页面、样式名、表格列宽、图的显示尺寸。只用标准库。
+"""从合并后的配置算出生成和检查共用的版式取值：页面、样式名、代码块的缩进、表格列宽、图的显示尺寸。只用标准库。
 
 word 一节的字段见 references/config.md 3.12；目录深度、图源前缀等取自配置的其他节。
 """
@@ -76,6 +76,12 @@ class Layout:
         self.ordered2_style = ('OrderedL2', '公文二级条目')
         self.ordered3_style = ('OrderedL3', '公文三级条目')
         self.math_style = ('MathBlock', '公式段落')
+        # 代码块：一块一个段落，框线写在样式里。Word 把段落框线画在文字外面、隔着留白，左右缩进取留白加线宽，
+        # 框的左右两边才落在版心的边上，与通栏表格的边齐
+        code = w['code']
+        self.code_style = ('CodeBlock', '代码')
+        self.code_border_sz = round(float(code['border_size_pt']) * 8)   # 写进 w:sz 的线宽，八分之一磅
+        self.code_indent = pt_to_twips(float(code['padding_pt']) + self.code_border_sz / 8)
         fig = w['figure']
         self.max_figure_w_in = max(1.0, (self.content_w - int(fig['width_reserve_twips'])) / 1440.0)
         self.max_figure_h_in = float(fig['max_height_cm']) / 2.54

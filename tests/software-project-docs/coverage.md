@@ -38,7 +38,7 @@
 | M33 | 只写界面上真有的功能（成套也成立） | manual.md 第 1 节第 1、5 条；review.md 第 3 节第 1 条 | “真实运行的软件”照原则 5 改成“界面：运行的软件或原型” |
 | M34 | 缺陷造成的现象写成中性说法（成套也成立） | manual.md 第 7 节第 3 条；review.md 第 3 节第 7 条 | 例子换成会议室清单 |
 | M45 | 操作动词统一（成套也成立） | manual.md 第 4 节“本文档的例外和取值”第 5 条 | 原样收 |
-| M98 | 代码用带语言标注的代码块（成套也成立） | manual.md 第 4 节“代码块”一条；shared.md 第 2 节“行文 9.1”一行；config/manual.json 的 M01 | 行文 9.1 的例外；转 Word 的处理见乙 12 |
+| M98 | 代码用带语言标注的代码块（成套也成立） | manual.md 第 4 节“代码块”一条；shared.md 第 2 节“行文 9.1”一行；config/manual.json 的 M01 | 行文 9.1 的例外；转 Word 时照出稿工具的代码块版式排（manual.md 第 4 节同一条的末句） |
 | M117 | 截图上的标注（成套也成立） | manual.md 第 5 节“标注”一条 | 样式和用法在 fig/references/screenshot.md |
 | M54、M55、M63 手册一半 | 叫法、界面文字、开头写解决什么 | manual.md 第 2 节、第 1 节、第 4 节第 1 条 | 同上几行 |
 | M97 | 段落标签“功能说明：”“操作步骤：”“注意：” | manual.md 第 4 节“段落标签”一条；shared.md 第 2 节“标题 3.5”一行 | 成套手册照 um 的格式用段落标签（执行者定） |
@@ -93,7 +93,7 @@
 
 | 条目 | 去处 | 说明 |
 |---|---|---|
-| ⑨ 第 1 条 成套手册放行代码块等，与 `unsupported` 为错误冲突 | config/manual.json 关掉行内代码（M02）、HTML（M06），只放行代码块；乙 12 第一条：有代码块时告诉用户，用户同意的在项目配置里加 `{"word": {"unsupported": "warning"}}` | manual.json 不能自己写 `unsupported`：tests/doc-output/word/run_word.py 要求三份配置的 `word` 一节只差 `embed_mode`；建议出稿工具加代码块版式（回报） |
+| ⑨ 第 1 条 成套手册放行代码块等，与 `unsupported` 为错误冲突 | config/manual.json 关掉行内代码（M02）、HTML（M06），只放行代码块；代码块转 Word 照出稿工具的代码块版式排（工作包 ⑬ 加的），不再报错，乙 12 不用再提 | `unsupported` 仍为 `error`，管别的排不了的写法；manual.json 的 `word` 一节照旧只写 `embed_mode` |
 | ⑨ 第 2 条 转 Word 前先统一编号和检查 | 甲 9 第一段“转之前，第 5 步的命令……” | 原样收 |
 | ⑨ 第 3 条 六级标题禁不禁 | shared.md 第 1 节“标题层级”；config/common.json、manual.json 的 `forbid_patterns`（V01） | 禁（执行者定） |
 | ⑨ 第 4 条 旧命令换 to_word.py、`--export` | 甲 9、乙 12；assets/README-template.md“转 Word” | 原样收 |

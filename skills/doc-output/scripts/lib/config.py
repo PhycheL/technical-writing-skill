@@ -151,6 +151,11 @@ DEFAULTS = {
         'figure_table': {'enabled': True, 'show_borders': False, 'border_color': '000000', 'border_size_pt': 0.5},
         'lists': {'mode': 'text', 'indent_twips': 840, 'hanging_twips': 360, 'space_after_pt': 2.0,
                   'bullet': '●', 'bullet_font': '宋体', 'bullet_size_pt': 8.0},
+        'code': {
+            'latin': 'Consolas', 'east_asia': '宋体', 'size_pt': 10.5, 'line_multiple': 1.0,
+            'border_size_pt': 0.5, 'border_color': '000000', 'padding_pt': 4, 'fill': '',
+            'space_before_pt': 6.0, 'space_after_pt': 6.0, 'tab_spaces': 4,
+        },
         'after_table_space_pt': 0.0,
         'default_tab_stop_twips': None,
         'explicit_zero_indent': True,
@@ -437,6 +442,15 @@ WORD_NULLABLE = {
     'figure_caption.line_multiple': 'number',
     'default_tab_stop_twips': 'int',
 }
+# word 一节：颜色字段，写六位十六进制（如 "8C9BB0"）；值为真的是底纹，可以写空串表示不加
+WORD_COLORS = {
+    'table.border_color': False,
+    'table.header_fill': True,
+    'figure_table.border_color': False,
+    'code.border_color': False,
+    'code.fill': True,
+}
+HEX_COLOR_RE = re.compile(r'[0-9A-Fa-f]{6}')
 
 
 def _number(path, value):
@@ -447,7 +461,7 @@ def _number(path, value):
 
 
 def _validate_word(path, value, default):
-    """word 一节按缺省值的样子查：对象逐键走，键要在缺省里；类型照缺省值，另见 WORD_CHOICES、WORD_NULLABLE。"""
+    """word 一节按缺省值的样子查：对象逐键走，键要在缺省里；类型照缺省值，另见 WORD_CHOICES、WORD_NULLABLE、WORD_COLORS。"""
     key = path[len('word.'):]
     if isinstance(default, dict):
         _check_keys(path, value, default)
@@ -466,7 +480,12 @@ def _validate_word(path, value, default):
         else:
             _number(path, value)
         return
-    if key in WORD_CHOICES:
+    if key in WORD_COLORS:
+        _str(path, value)
+        if not (value == '' and WORD_COLORS[key]) and not HEX_COLOR_RE.fullmatch(value):
+            _fail(path, f'应是六位十六进制的颜色，如 "8C9BB0"，不带“#”{"；不加底纹写空串" if WORD_COLORS[key] else ""}，'
+                        f'现在是 {value!r}')
+    elif key in WORD_CHOICES:
         _choice(path, value, WORD_CHOICES[key])
     elif isinstance(default, bool):
         _bool(path, value)
@@ -664,6 +683,14 @@ def validate(cfg, registry):
         _fail('word.page_refs.cite', '只能用 {section} 一个占位')
     if cite.count('{section}') != 1:
         _fail('word.page_refs.cite', '要正好含一个 {section}')
+    code = cfg['word']['code']
+    if code['padding_pt'] > 31:
+        _fail('word.code.padding_pt', f'Word 的段落框线离文字最多 31 磅，现在是 {code["padding_pt"]}')
+    # 段落框线的单线宽度以八分之一磅计，规范允许 2～96；换算同 word/layout.py 的 code_border_sz
+    eighths = round(float(code['border_size_pt']) * 8)
+    if not 2 <= eighths <= 96:
+        _fail('word.code.border_size_pt', f'换成八分之一磅取整后要在 2～96 之间（0.25～12 磅），'
+                                          f'现在是 {code["border_size_pt"]} 磅，即 {eighths}')
     page = cfg['word']['page']
     width = page['width_cm'] - page['margin_left_cm'] - page['margin_right_cm']
     height = page['height_cm'] - page['margin_top_cm'] - page['margin_bottom_cm']

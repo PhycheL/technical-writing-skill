@@ -32,7 +32,7 @@
 ## 以后改出稿工具时（归谁未定）
 
 - `to_word.py --include-toc` 把目录插在文档名后面（`out/scripts/word/build.py:1127`），`assemble.py --include-toc` 也插在总标题后面。手册书名下的卷首信息因此排在目录之后（`um/SKILL.md` 第 11 步写明了）。用户要卷首信息在目录之前时，出稿工具要加一种插法，如插在第一个编号标题之前。
-- 手册要代码块的样式时，转 Word 要加代码块的版式（`work/handover/04-to-word.md`“⑩ 用户手册”第 2 条），先与用户讨论。
+- 已做（工作包 ⑬）：出稿工具加了代码块的版式，缺省版式里一个代码块排成一个段落，行间是换行符，四周一圈细黑框（out/references/word.md 第 3、6 节，`word.code`），不再预警。um/SKILL.md 第 11 步去掉了“代码块排成逐行的正文段落，并出预警”一条，完成标准改成预警逐条看过、都已改掉；um/config/manual.json 的 `_说明` 去掉了说代码块的一句。`tests/user-manual/run.py` 第 11 步改成查转 Word 没有预警、样稿 4.1 节的代码块排成了“代码”样式。
 - 已做（工作包 ⑫）：V06 匹配之前也先遮掉命中 `words.allow` 的文字（`out/references/config.md` 3.7、`checks.md` 第 7 节）。界面原文里正好含“上表”这类字的名称（如菜单“线上表单”）照抄后，`um/SKILL.md` 第 5 步的做法（组织者把完整的名称加进 `words.allow`）对 V01、V06、V07 都管用，同一份稿子里真的“如上表所示”照报。成套手册的做法补在 `spd/references/manual.md` 第 1 节。测试在 `tests/user-manual/run.py` 第三部分和 `tests/doc-output` 的复现稿 A22。
 - `tests/doc-output/fixtures/regressions/scenarios.json` 的 A08：单独手册的 F02 改成整句比（`compare` 为 `full`）以后，第 1 步用场景里的 `proj.json` 设回按图题比，保住“按图题比时号不同”那条说明的测试；期望值没有改。改 F02 的说明或这一例时一起看。
 

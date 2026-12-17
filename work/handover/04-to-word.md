@@ -14,7 +14,7 @@
 
 ## ⑨ 软件项目文档
 
-- 成套手册的检查放行代码块（M01 `allow` 为真）、HTML 标签（M06 不开）、行内代码（M02 不开），但它的版式继承 config/word.json，`word.unsupported` 为 `error`：这些写法转 Word 时报错，不出文档（out/references/word.md 第 4 节）。要么在手册的检查里不放行，要么在 config/manual.json 的 `word` 里加 `"unsupported": "warning"`（照原文排、预警）。由 ⑨ 定。来源：这次核对各配置。
+- 已做（工作包 ⑨、⑬）：成套手册的检查原来放行代码块、HTML 标签、行内代码，而它的版式继承 config/word.json，`word.unsupported` 为 `error`，转 Word 时报错、不出文档。⑨ 改成只放行代码块（M02、M06 报错）；⑬ 给转 Word 加了代码块的版式，代码块不再算排不了的写法，照版式排成一个带框的段落，行与行之间是换行符（out/references/word.md 第 3、6 节，字段在 `word.code`，out/references/config.md 3.12）。`unsupported` 仍是 `error`，管别的排不了的写法；config/manual.json 不用另写。
 - 旧生成脚本先查的写法有几条现在哪里都不查（差别表 P1）：块与块之间空一行、第一行是文档名、修订记录和目录在正文之前。需求规格说明、设计方案的目录条目与标题一致靠 renumber.py 重建目录（`toc.refresh` 为真）；成套手册的 `toc.refresh` 为假，见下面成套手册的修订记录和目录一条。步骤里写明转 Word 前先跑统一编号和检查。
 - 六级标题（`######`）旧脚本报错，现在排成标题 5，用缺省版式里标题 5 的格式（config/word.json 只写了标题 1～4；差别表 P3）。要不要禁，由 ⑨ 定。
 - 步骤里转 Word 的旧命令（spd/references/word.md:14-29、spd/SKILL.md:142）换成 to_word.py 加各自的配置。“把 build_docx.py 复制到 `<文档目录>/tools/`，没装技能的人也能重新生成”改成 `to_word.py --export <文档目录>/tools/word --config <文档配置>`，README 的“生成 Word”一节照 out/references/word.md 第 8 节写；导出的工具要 python-docx，有公式时另要 latex2mathml。
@@ -24,7 +24,7 @@
 ## ⑩ 用户手册
 
 - 原来的用户手册技能没有转 Word 这一步。现在单独的用户手册用缺省版式，图一律嵌 PNG（config/manual.json 的 `word.figure.embed_mode` 为 `png`）。要不要转 Word、要不要定自己的 Word 版式（如照成套手册的 config/word.json），问用户。
-- 手册的检查放行代码块、HTML 标签、行内代码，夹在文字里的图片 F14 是预警。转 Word 时这些照原文排、出预警：代码块逐行排成正文段落，反引号、HTML 原样留在正文里，不好看。手册确实要代码样式时，转 Word 得加代码块的版式（out/scripts/word/ 和 `word` 一节），先与用户讨论。
+- 已做（工作包 ⑩、⑬）：手册的检查原来放行代码块、HTML 标签、行内代码，转 Word 时都照原文排、出预警。⑩ 改成只放行代码块（M02、M06、F14 报错）；⑬ 给转 Word 加了代码块的版式（用户定：版式由出稿工具统一定），缺省版式里一个代码块排成一个段落，行间是换行符，西文 Consolas 中文宋体五号，四周一圈 0.5 磅细黑框（out/references/word.md 第 3、6 节，`word.code`），不再预警。
 
 ## ⑧⑨⑩ 都要做的
 

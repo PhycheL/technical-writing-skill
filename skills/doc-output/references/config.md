@@ -216,7 +216,7 @@
 
 转 Word（to_word.py，见 [word.md](word.md)）读这一节。这一节的缺省值合起来叫“缺省版式”，不给配置时就用它。下面几项也用，取自已有的字段，不在 `word` 里重写：`structure.chapter_level`（哪一级是标题 1）、`structure.front_sections` 和 `toc.title`（排成前置标题）、`toc.depth`（目录收几级）、`numbering.kinds` 和 `placeholder`（认表注、图注）、`figures.caption_gap`（图片和图注之间的空行）、`figures.source.exempt_prefixes`（只嵌 PNG 的图）。
 
-单位看字段名的结尾：`_cm` 厘米，`_pt` 磅，`_twips` 缇（1/1440 英寸，1 厘米约 567 缇），`_chars` 字符。字体写字体名，如“宋体”。对齐取 `"left"`、`"center"`、`"right"`、`"both"`（两端对齐）。颜色写六位十六进制，如 `"8C9BB0"`。取值栏空着的，类型照缺省值。合并后版心（纸张减去页边距）的宽、高要大于 0，不然按配置错，退出码 2。
+单位看字段名的结尾：`_cm` 厘米，`_pt` 磅，`_twips` 缇（1/1440 英寸，1 厘米约 567 缇），`_chars` 字符。字体写字体名，如“宋体”。对齐取 `"left"`、`"center"`、`"right"`、`"both"`（两端对齐）。颜色写六位十六进制，如 `"8C9BB0"`，不带“#”；底纹（`table.header_fill`、`code.fill`）可以写空串，表示不加。取值栏空着的，类型照缺省值。合并后颜色不是这样写的、版心（纸张减去页边距）的宽或高不大于 0，按配置错，退出码 2。
 
 | 字段 | 含义 | 取值 | 缺省 |
 |---|---|---|---|
@@ -265,7 +265,14 @@
 | `lists.mode` | 编号条目和无序列表 | `"text"` 与正文同格式，无序列表项前写“•”；`"hanging"` 编号写成“N.”加制表符、悬挂缩进，无序列表用 Word 的项目符号 | `"text"` |
 | `lists.indent_twips`、`hanging_twips`、`space_after_pt` | `hanging` 时的左缩进、悬挂缩进、段后 | | 840、360、2.0 |
 | `lists.bullet`、`bullet_font`、`bullet_size_pt` | `hanging` 时的项目符号和它的字体、字号 | | `"●"`、`"宋体"`、8.0 |
-| `after_table_space_pt` | 紧跟在表格后面的段落（标题除外）的段前 | 数 | 0 |
+| `code.latin`、`east_asia`、`size_pt` | 代码块的西文字体、中文字体、字号；不加粗 | | `"Consolas"`、`"宋体"`、10.5 |
+| `code.line_multiple` | 代码块的行距倍数 | 数 | 1.0 |
+| `code.border_size_pt`、`border_color` | 代码块四周框线的粗细、颜色。粗细换成八分之一磅取整后要在 2～96 之间（0.25～12 磅），左右缩进按取整后的线宽算 | | 0.5、`"000000"` |
+| `code.padding_pt` | 框线离字多远（框内留白），左右缩进跟着它和线宽变（word.md 第 6 节） | 整数，0～31 | 4 |
+| `code.fill` | 代码块的底纹；空串不加 | 颜色或 `""` | `""` |
+| `code.space_before_pt`、`space_after_pt` | 块前、块后的空白，即代码块这一段的段前、段后 | 数 | 6.0、6.0 |
+| `code.tab_spaces` | 代码里的一个制表符换成几个空格 | 整数 | 4 |
+| `after_table_space_pt` | 紧跟在表格后面的段落（标题、代码块除外）的段前 | 数 | 0 |
 | `default_tab_stop_twips` | 默认制表位；null 时不改 | 整数或 null | null |
 | `explicit_zero_indent` | 样式里为 0 的缩进也写出来 | 真假 | `true` |
 | `explicit_char_spacing` | 各样式写明字符间距为 0、不调整字距（文档默认写成 1 磅以上的字调整字距） | 真假 | `false` |

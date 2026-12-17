@@ -32,7 +32,7 @@
   },
   "word": {
     "figure": {"embed_mode": "png"},
-    "_说明": "版式用缺省版式；手册的图是截图，一律嵌 PNG。代码块转 Word 时照原文逐行排成正文，出预警。"
+    "_说明": "版式用缺省版式；手册的图是截图，一律嵌 PNG。"
   },
   "assemble": {
     "unnumbered_headings": "below_numbered",

@@ -281,8 +281,7 @@ python3 <出稿工具>/scripts/check.py <文档目录>/用户手册.md --vocab -
 <工具目录>/venv/bin/python <出稿工具>/scripts/to_word.py --export <文档目录>/tools/word-manual --config <本技能>/config/manual.json --project <工作目录>/project.json
 ```
 
-- 手册里有代码块时，Word 版式排不了代码块，缺省报错、不出文档。告诉用户；用户同意代码块排成普通段落的，在项目配置里加 `{"word": {"unsupported": "warning"}}` 再转，汇报里写明。
-- 交稿时告诉用户的事同甲 9。
+交稿时告诉用户的事同甲 9。
 
 做完：to_word.py 退出码 0、“检查通过”，预警逐条看过；tools/word-manual/ 已导出。
 

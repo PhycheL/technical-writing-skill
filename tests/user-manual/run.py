@@ -18,7 +18,8 @@
           退出码 0，只有 C 报 3.2 节（缺口文字段）的 F12 预警。
    第 8 步 合稿退出码 0、没有 N06；成稿与 sample/expected/ 逐字相同，图号按出现次序重编成 1～8；检查退出码 0，
           只有 3.2 节的 F12 预警。
-   第 11 步 转 Word 退出码 0、“检查通过”，预警只有代码块；目录在书名之后、卷首信息之前；嵌了 8 张 PNG。
+   第 11 步 转 Word 退出码 0、“检查通过”，没有预警；4.1 节的代码块照代码块的版式排（一个“代码”样式的段落，行间是换行符）；
+          目录在书名之后、卷首信息之前；嵌了 8 张 PNG。
 三 反例：在分稿里改出 rules.md 不许的写法，分稿自检报得出（期望的检查项都在，退出码相符）；照抄的界面名称“线上表单”
    报 V06，照 SKILL.md 第 5 步把完整的名称加进项目配置的 words.allow 后不报，同一份分稿里真的“如上表所示”照报；
    合稿后的检查报得出指向不存在的节的引用；并验证 rules.md 第 2 节第 10 条讲的原因：标题不加引号、“节”与标题首字连读时，
@@ -45,6 +46,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import xml.etree.ElementTree as ET
 import zipfile
 from pathlib import Path
 
@@ -530,7 +532,7 @@ def walk(result, commands, tmp, update):
         result.check(proc.returncode == 0, f'第 11 步（{rel(path)}:{n}）：转 Word 退出码 0', output[-800:])
         result.check('检查通过' in output, f'第 11 步（{rel(path)}:{n}）：输出里是“检查通过”', output[-800:])
         warnings = [line for line in output.split('\n') if '预警' in line]
-        result.check(warnings and all('代码块' in line for line in warnings), f'第 11 步（{rel(path)}:{n}）：预警只有代码块', str(warnings))
+        result.check(not warnings, f'第 11 步（{rel(path)}:{n}）：没有预警（代码块照版式排，不算排不了的写法）', str(warnings))
         docx = book / f'{TITLE}.docx'
         if result.check(docx.is_file(), '第 11 步：生成了 .docx'):
             with zipfile.ZipFile(docx) as z:
@@ -539,6 +541,13 @@ def walk(result, commands, tmp, update):
             positions = [xml.find(TITLE), xml.find('>目录<'), xml.find('软件版本')]
             result.check(-1 not in positions and positions == sorted(positions), '第 11 步：目录在书名之后、卷首信息之前', str(positions))
             result.check(len(pngs) == 8, '第 11 步：嵌了 8 张 PNG', str(pngs))
+            w = '{http://schemas.openxmlformats.org/wordprocessingml/2006/main}'
+            code_paragraphs = [''.join(x.text or '' if x.tag == w + 't' else '\n' if x.tag == w + 'br' else ''
+                                       for r in p.iter(w + 'r') for x in r)
+                               for p in ET.fromstring(xml).iter(w + 'p')
+                               if [s.get(w + 'val') for s in p.findall(f'{w}pPr/{w}pStyle')] == ['CodeBlock']]
+            result.check(bool(sample_csv) and code_paragraphs == ['\n'.join(sample_csv[0])],
+                         '第 11 步：4.1 节的导入样例排成一个“代码”样式的段落，按换行符拆开与原文逐行相同', str(code_paragraphs))
     return work, book, part_argv, steps
 
 

@@ -1,9 +1,13 @@
 """把定稿的 Markdown 解析成块序列，生成和检查共用。只用标准库。
 
 块的种类（kind）：doc_title、front_heading、toc、heading、paragraph、ordered_l1、ordered_l2、ordered_l3、
-bullet、table_caption、table、figure、math_block。paragraph 带 literal 时整行照原文写，不认加粗和公式。
-排不了的写法（代码块、行内代码、引用、HTML、夹在文字里的图片、链接、分隔线、写法不对的块公式）记进 unsupported，
+bullet、table_caption、table、figure、math_block、code。paragraph 带 literal 时整行照原文写，不认加粗和公式。
+排不了的写法（行内代码、引用、HTML、夹在文字里的图片、链接、分隔线、写法不对的块公式）记进 unsupported，
 照原文当正文；表格行里多出表头的格记进 dropped，不排。
+
+围栏代码块的认法同 check.py（lib/text.py 的 Zones）：到文件末尾没有闭合的，到末尾都算这个代码块，块上记 unclosed。
+code 块的 lines 是写进 Word 的各行（一块一个段落，行与行之间是换行符）：行首去掉至多围栏行那么多个空格，
+制表符换成 word.code.tab_spaces 个空格，去掉行尾的空白；空行照留。
 
 块公式只认三种写法：整行是 $$…$$；独占一行的 $$ 到下一个独占一行的 $$；\\[ 到 \\]（整行，或各自独占一行）。
 独占一行的 $$、\\[ 到文件末尾没有闭合的（认法同 check.py 的 M13），记作“块公式没有闭合”，这一行照原文排；
@@ -29,7 +33,6 @@ ORDERED_L2_RE = re.compile(r'^(\s*)（(\d+)）(.*)$')
 ORDERED_L3_RE = re.compile(r'^(\s*)([a-z])\.\s+(.+)$')
 BULLET_RE = re.compile(r'^(\s*)[-*+]\s+(.+)$')
 TOC_ITEM_RE = re.compile(r'^( *)- (.+)$')
-FENCE_RE = re.compile(r'^ {0,3}(`{3,}|~{3,})')
 QUOTE_RE = re.compile(r'^ {0,3}>')
 RULE_RE = re.compile(r'^ {0,3}([-*_])(?:[ \t]*\1){2,}[ \t]*$')
 # 行内写法：行内代码（照字面）、**加粗**（里面的公式照常认）、$公式$、\(公式\)（到 \) 才结束）
@@ -152,6 +155,15 @@ def scan_inline(text: str, in_table: bool = False) -> list:
     return found
 
 
+def code_line(raw: str, indent: int, tab: str) -> str:
+    """代码块里的一行写进 Word 的样子：行首去掉至多 indent 个空格（围栏行缩进了几格），制表符换成 tab，
+    去掉行尾的空白。其余照原文，行首的空格照留。"""
+    k = 0
+    while k < indent and k < len(raw) and raw[k] == ' ':
+        k += 1
+    return raw[k:].replace('\t', tab).rstrip()
+
+
 def _chapter_level(lines: list, cfg: dict, has_doc_title: bool) -> int:
     level = cfg['structure']['chapter_level']
     if level != 'auto':
@@ -191,9 +203,11 @@ def parse(text: str, cfg: dict, md_name: str = '') -> Parsed:
 
     blocks = result.blocks
     unsupported = result.unsupported
-    # 块公式有没有闭合、到哪一行闭合，和 check.py 的 M13 用同一套认法（代码块里的行不算）
+    # 代码块从哪一行起、到哪一行止，块公式有没有闭合、到哪一行闭合，都和 check.py 用同一套认法（代码块里的行不算公式）
     zones = Zones(lines)
     unclosed_math = {start for kind, start in zones.unclosed if kind == '公式块'}
+    fences = {fence.start: fence for fence in zones.fences}
+    tab = ' ' * int(w['code']['tab_spaces'])
 
     def note(line_no, kinds):
         for kind in kinds:
@@ -211,21 +225,14 @@ def parse(text: str, cfg: dict, md_name: str = '') -> Parsed:
             i += 1
             continue
 
-        # 围栏代码块：排不了，每个非空行照原文（连行首空格）当一段正文
-        fm = FENCE_RE.match(line)
-        if fm:
-            fence = fm.group(1)
-            note(line_no, ['代码块'])
-            blocks.append({'kind': 'paragraph', 'text': line.rstrip(), 'line': line_no, 'literal': True})
-            i += 1
-            while i < n:
-                raw = lines[i].rstrip()
-                s = raw.strip()
-                if s:
-                    blocks.append({'kind': 'paragraph', 'text': raw, 'line': i + 1, 'literal': True})
-                i += 1
-                if s and set(s) == {fence[0]} and len(s) >= len(fence):
-                    break
+        # 围栏代码块：围栏行之间的各行照原文排进一个段落，空行照留；没有闭合的到文件末尾都算
+        fence = fences.get(i)
+        if fence is not None:
+            end = n if fence.end is None else fence.end
+            indent = len(line) - len(line.lstrip(' '))
+            blocks.append({'kind': 'code', 'lines': [code_line(raw, indent, tab) for raw in lines[i + 1:end]],
+                           'line': line_no, 'unclosed': fence.end is None})
+            i = end + 1
             continue
 
         # 块公式：独占一行的 $$ 或 \[ 到下一个独占一行的 $$ 或 \]；整行的 $$…$$、\[…\]
