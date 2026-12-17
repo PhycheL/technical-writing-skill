@@ -1,0 +1,38 @@
+{
+  "type": "sequence",
+  "title": "预约登记交互",
+  "autonumber": true,
+  "participants": [
+    { "id": "staff", "name": "员工", "kind": "actor" },
+    { "id": "web", "name": "浏览器端" },
+    { "id": "booking", "name": "预约服务" },
+    { "id": "msg", "name": "消息平台" }
+  ],
+  "messages": [
+    { "from": "staff", "to": "web", "text": "选定日期和时间段" },
+    { "from": "web", "to": "booking", "text": "查询空闲会议室" },
+    { "from": "booking", "to": "web", "text": "空闲的会议室", "kind": "return" },
+    { "from": "staff", "to": "web", "text": "选定会议室并提交" },
+    { "from": "web", "to": "booking", "text": "提交预约" },
+    { "from": "booking", "to": "booking", "text": "检查预约规则" },
+    {
+      "fragment": "alt",
+      "branches": [
+        {
+          "guard": "检查通过",
+          "messages": [
+            { "from": "booking", "to": "booking", "text": "保存预约" },
+            { "from": "booking", "to": "msg", "text": "通知预约人" },
+            { "from": "booking", "to": "web", "text": "登记成功", "kind": "return" }
+          ]
+        },
+        {
+          "guard": "检查不通过",
+          "messages": [
+            { "from": "booking", "to": "web", "text": "违反的规则", "kind": "return" }
+          ]
+        }
+      ]
+    }
+  ]
+}

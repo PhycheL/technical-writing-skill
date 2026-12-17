@@ -1,0 +1,21 @@
+{
+  "type": "state",
+  "title": "预约的状态",
+  "nodes": [
+    { "id": "init", "kind": "initial", "row": 1, "col": 1 },
+    { "id": "waiting", "text": "待签到", "row": 2, "col": 1 },
+    { "id": "released", "text": "已释放", "row": 2, "col": 2 },
+    { "id": "signed", "text": "已签到", "row": 3, "col": 1 },
+    { "id": "canceled", "text": "已取消", "row": 3, "col": 2 },
+    { "id": "end", "kind": "final", "row": 4, "col": 2 }
+  ],
+  "edges": [
+    { "from": "init", "to": "waiting", "label": "登记成功" },
+    { "from": "waiting", "to": "signed", "label": "签到\n[在签到时段内]" },
+    { "from": "waiting", "to": "released", "label": "开始后 15 分钟\n仍未签到" },
+    { "from": "waiting", "to": "canceled", "label": "预约人取消" },
+    { "from": "signed", "to": "end", "from_side": "bottom", "to_side": "left", "label": "会议结束" },
+    { "from": "canceled", "to": "end" },
+    { "from": "released", "to": "end", "from_side": "right", "to_side": "right" }
+  ]
+}

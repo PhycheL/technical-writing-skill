@@ -1,0 +1,21 @@
+{
+  "type": "usecase",
+  "title": "预约管理用例",
+  "boundary": "会议室预约系统",
+  "nodes": [
+    { "id": "staff", "kind": "actor", "text": "员工", "row": 2, "col": 1 },
+    { "id": "msg", "kind": "actor", "stereotype": "system", "text": "消息平台", "row": 3, "col": 4 },
+    { "id": "uc_query", "text": "查询空闲会议室", "row": 1, "col": 2 },
+    { "id": "uc_book", "text": "提交预约", "row": 2, "col": 2 },
+    { "id": "uc_check", "text": "检查预约规则", "row": 2, "col": 3 },
+    { "id": "uc_signin", "text": "会议签到", "row": 3, "col": 2 },
+    { "id": "uc_release", "text": "释放超时预约", "row": 3, "col": 3 }
+  ],
+  "edges": [
+    { "from": "staff", "to": "uc_query", "from_side": "right" },
+    { "from": "staff", "to": "uc_book", "from_side": "right" },
+    { "from": "staff", "to": "uc_signin", "from_side": "right" },
+    { "from": "uc_book", "to": "uc_check", "rel": "include" },
+    { "from": "msg", "to": "uc_release", "from_side": "left" }
+  ]
+}

@@ -1,0 +1,7 @@
+{
+  "sections": [
+    {"file": "parts/需求规格说明/0-卷首.md"},
+    {"file": "parts/需求规格说明/1-概述.md"},
+    {"file": "parts/需求规格说明/2-功能需求.md"}
+  ]
+}

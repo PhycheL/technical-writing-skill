@@ -1,0 +1,32 @@
+{
+  "type": "sequence",
+  "title": "通知的交互",
+  "autonumber": true,
+  "participants": [
+    { "id": "staff", "name": "预约人", "kind": "actor" },
+    { "id": "booking", "name": "预约服务" },
+    { "id": "msg", "name": "消息平台" }
+  ],
+  "messages": [
+    { "from": "booking", "to": "msg", "text": "发送预约结果通知" },
+    {
+      "fragment": "alt",
+      "branches": [
+        {
+          "guard": "消息平台可用",
+          "messages": [
+            { "from": "msg", "to": "staff", "text": "推送通知" },
+            { "from": "msg", "to": "booking", "text": "已发出", "kind": "return" }
+          ]
+        },
+        {
+          "guard": "消息平台不可用",
+          "messages": [
+            { "from": "booking", "to": "booking", "text": "记下没发出的通知" },
+            { "from": "booking", "to": "msg", "text": "稍后重发" }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -59,6 +59,7 @@
       "未实现",
       "待实现",
       "待开发",
+      "已实现",
       "技术要求",
       "用户手册"
     ],
@@ -103,7 +104,11 @@
       "IPv4",
       "IPv6",
       "aarch64"
-    ]
+    ],
+    "forbid_patterns": [
+      "^#{6}\\s"
+    ],
+    "_forbid_patterns": "标题最多五级：章、节、小节各带编号，再下一级是不编号的小标题；六级标题禁用。"
   },
   "checks": {
     "L01": {
@@ -137,17 +142,25 @@
     "F05": {
       "level": "error",
       "params": {
-        "mode": "section"
+        "mode": "above",
+        "window": 4,
+        "nearest_only": true,
+        "phrases": [
+          "如{ref} 所示。"
+        ]
       },
-      "_依据": "本节正文在图片之前引出这张图。"
+      "_依据": "图片上方紧挨着的一段引出本图，写明图号（行文 10.2）。"
     },
     "F06": {
       "level": "error",
       "params": {
-        "mode": "paragraph",
-        "window": null
+        "mode": "phrase",
+        "window": null,
+        "phrases": [
+          "{ref} 中，"
+        ]
       },
-      "_依据": "图注之后紧接说明段落。"
+      "_依据": "图后说明紧接图注另起一段，以“图 X-Y 中，”开头（行文 10.4）。"
     },
     "F07": {
       "level": "error",
@@ -215,6 +228,21 @@
       },
       "_依据": "先引用再出表。"
     },
+    "T04": {
+      "level": "error",
+      "_依据": "引出表的句子不以表号开头，免得转 Word 时被当成表注（行文 11.5）。"
+    },
+    "T05": {
+      "level": "warning",
+      "params": {
+        "words": [
+          "汇总表",
+          "总表",
+          "一览表"
+        ]
+      },
+      "_依据": "不做复述前文的汇总表（行文 11.2）；规定要有的需求与设计映射表不在此列。"
+    },
     "N01": {
       "level": "error"
     },
@@ -255,7 +283,8 @@
     "M03": {
       "level": "error",
       "params": {
-        "match": "marker"
+        "match": "marker",
+        "underscore": true
       }
     },
     "M05": {
@@ -268,6 +297,10 @@
     "M07": {
       "level": "error"
     },
+    "M08": {
+      "level": "error",
+      "_依据": "公式用 $…$ 或 \\(…\\) 定界（行文 9.4）。"
+    },
     "M09": {
       "level": "error",
       "params": {
@@ -277,6 +310,10 @@
       },
       "_依据": "列表用“- ”；“*”“+”开头的列表转 Word 时出错。"
     },
+    "M12": {
+      "level": "error",
+      "_依据": "交付稿里不留本机路径（行文 8.3）。"
+    },
     "M13": {
       "level": "error"
     },
@@ -285,6 +322,66 @@
       "params": {
         "include_headings": true
       }
+    },
+    "V03": {
+      "level": "error",
+      "params": {
+        "words": [
+          "自检清单",
+          "TODO",
+          "FIXME",
+          "待核实",
+          "software-project-docs",
+          "doc-writing-principles",
+          "doc-figures",
+          "doc-output"
+        ]
+      },
+      "_依据": "交付稿里不留写作过程的注记和技能名（行文 8.3）。"
+    },
+    "V04": {
+      "level": "error",
+      "params": {
+        "patterns": [
+          "\\bMECE\\b",
+          "Scope\\s*In",
+          "Scope\\s*Out"
+        ]
+      },
+      "_依据": "英文咨询黑话换成中文说法（行文 5.5）。"
+    },
+    "V05": {
+      "level": "error",
+      "params": {
+        "patterns": [
+          "下文将(?:从|进一步|依次|围绕)",
+          "将进一步剖析",
+          "将在下一节",
+          "下面将依次",
+          "下文进一步"
+        ]
+      },
+      "_依据": "不写节尾预告（行文 8.2）。"
+    },
+    "V06": {
+      "level": "error",
+      "params": {
+        "words": [
+          "上图",
+          "下图",
+          "上表",
+          "下表"
+        ]
+      },
+      "_依据": "引用图表写编号（行文 12.1）。"
+    },
+    "V07": {
+      "level": "error",
+      "_依据": "成对的说法全文按同一个顺序写（行文 6.3）；要查的说法由任务定，写进项目配置的 words.order_pairs。"
+    },
+    "V08": {
+      "level": "warning",
+      "_依据": "一段一般不超过约 200 字（行文 7.2）；超过 450 字报预警。"
     },
     "V02": {
       "level": "error",

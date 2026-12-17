@@ -1,0 +1,28 @@
+{
+  "type": "component",
+  "title": "预约管理的模块组成",
+  "nodes": [
+    { "id": "web", "text": "浏览器端", "row": 1, "col": 2 },
+    { "id": "query", "text": "空闲查询", "row": 2, "col": 1 },
+    { "id": "check", "text": "规则检查", "row": 2, "col": 2 },
+    { "id": "register", "text": "预约登记", "row": 3, "col": 2 },
+    { "id": "confirm", "text": "签到确认", "row": 2, "col": 3 },
+    { "id": "release", "text": "超时释放", "row": 2, "col": 4 },
+    { "id": "msg", "kind": "external", "text": "消息平台", "row": 4, "col": 1 },
+    { "id": "db", "kind": "database", "text": "关系数据库", "row": 4, "col": 3 }
+  ],
+  "groups": [
+    { "id": "booking_svc", "title": "预约服务", "stereotype": "service", "members": ["query", "check", "register"] },
+    { "id": "signin_svc", "title": "签到服务", "stereotype": "service", "members": ["confirm", "release"] }
+  ],
+  "edges": [
+    { "from": "web", "to": "query", "label": "查询", "from_side": "left", "to_side": "top" },
+    { "from": "web", "to": "check", "label": "提交预约" },
+    { "from": "web", "to": "confirm", "label": "签到", "from_side": "right", "to_side": "top" },
+    { "from": "check", "to": "register", "label": "检查通过" },
+    { "from": "register", "to": "msg", "label": "通知预约人", "from_side": "left", "to_side": "top" },
+    { "from": "register", "to": "db", "label": "保存预约", "from_side": "bottom", "to_side": "left" },
+    { "from": "confirm", "to": "db", "label": "记录签到" },
+    { "from": "release", "to": "db", "label": "改为已释放", "from_side": "bottom", "to_side": "right" }
+  ]
+}

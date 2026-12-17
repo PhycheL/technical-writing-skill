@@ -1,12 +1,14 @@
 {
   "_说明": [
-    "用户手册的文档配置，给出稿工具 doc-output 的 assemble.py、renumber.py、check.py、to_word.py 用。",
+    "软件项目文档里成套的用户手册的文档配置，给出稿工具 doc-output 的 assemble.py、renumber.py、check.py、to_word.py 用。",
     "字段和检查项的含义见 doc-output 的 references/config.md、references/checks.md。",
-    "单独编写的手册（user-manual）和软件项目文档里的成套手册（software-project-docs）各有一份这样的配置，起初内容相同，此后各自修改。",
+    "单独编写的手册（user-manual）有自己的一份配置，两份各自修改，不求一致。",
     "项目自己的词、放行的词写在那次任务的项目配置里（--project），不改本文件。",
     "Word 版式继承 word.json，与需求规格说明、设计方案相同；前置部分的标题、目录的标题和写到几级也在 word.json。"
   ],
   "extends": "word.json",
+  "extensions": ["../scripts/manual_checks.py"],
+  "_extensions": "成套手册自己的检查（SP01），见本技能 scripts/manual_checks.py。",
   "structure": {
     "chapter_level": 2,
     "start_chapter": 1,
@@ -17,11 +19,13 @@
     "kinds": ["图"],
     "placeholder": "N",
     "ref_space": "one",
-    "_说明": "全书图号单级；分稿里写“图 N”，合稿时按次序给号。手册只有图没有表注。"
+    "_说明": "全书图号单级；分稿里写临时号或“图 N”，合稿时按次序给号。手册里的表不编号、不加表注。"
   },
   "references": {
-    "section_forms": ["see"],
-    "_section_forms": "章节互引写“见 2.2 节”。"
+    "section_forms": ["chapter", "section", "see"],
+    "_section_forms": "章节互引写“第 3 章“账号管理””“2.1 节“新建预约””，前面可以加“见”。",
+    "sibling_docs": ["需求规格说明", "设计方案"],
+    "_sibling_docs": "提到需求规格说明、设计方案时写章节号或表名，不写对方的图表号（N08）。"
   },
   "figures": {
     "caption_gap": 1,
@@ -29,7 +33,8 @@
   },
   "toc": {
     "insert": "never",
-    "refresh": false
+    "refresh": true,
+    "_说明": "目录写在卷首（文档名、修订记录之后），合稿和统一编号按标题重建它。"
   },
   "word": {
     "figure": {"embed_mode": "png"},
@@ -43,8 +48,11 @@
     "_说明": "分稿里的图片路径相对成稿所在目录；不编号的小标题比前面最近的编号标题低一级；连续空行并成一个。"
   },
   "words": {
-    "forbid": ["暂不支持", "尚未实现", "后续版本", "正在开发"],
-    "_forbid": "手册写软件现在能做的事，不写实现状态。"
+    "forbid": ["暂不支持", "尚未实现", "未实现", "待实现", "待开发", "已实现", "后续版本", "正在开发", "技术要求"],
+    "_forbid": "手册写软件现在能做的事，不写实现状态；界面上没有的功能只写一句固定的提示，见 V01 的 allow_lines。不提需求材料。",
+    "forbid_patterns": ["^#{6}\\s", "表\\s*\\d+-\\d+", "(?:需求规格说明|设计方案)[^。；！？]{0,20}?表\\s*\\d",
+                        "(?<![A-Za-z0-9])XQ-\\d"],
+    "_forbid_patterns": "标题最多五级，六级标题禁用。手册不写需求规格说明、设计方案的表号（如“表 2-1”），提到它们的表时写表名；不出现需求编号。"
   },
   "part": {"checks_off": ["N02", "F13"]},
   "checks": {
@@ -53,34 +61,62 @@
     "L03": {"level": "error"},
     "L04": {"level": "error", "_依据": "标题按“## 2 功能使用说明”“#### 2.1.2 …”编号。"},
     "F01": {"level": "error"},
-    "F02": {"level": "error", "params": {"compare": "title"},
-            "_依据": "替代文字和图注的图题一致，替代文字带号时号也一致；分稿里两处都写占位号，合稿时给号。"},
+    "F02": {"level": "error", "params": {"compare": "full"},
+            "_依据": "替代文字与图注一字不差（行文 10.3）；分稿里两处写同一个临时号，合稿时一起给号。"},
     "F03": {"level": "error"},
+    "F05": {"level": "error", "params": {"mode": "above", "window": 4, "nearest_only": true, "phrases": ["如{ref} 所示。"]},
+            "_依据": "图片上方紧挨着的一段是引出句“……如图 3 所示。”（行文 10.2、12.1）。"},
+    "F06": {"level": "error", "params": {"mode": "paragraph", "window": null},
+            "_依据": "图注后面接正文或段落标签（“功能说明：”“操作步骤：”），不要求以“图 n 中，”开头：手册的例外，见本技能 references/manual.md。"},
     "F07": {"level": "error",
             "params": {"dir": "images", "name_pattern": "^\\d+(?:-\\d+)*-[a-z0-9]+(?:-[a-z0-9]+)*\\.png$"},
             "_依据": "截图放在 images/，文件名写成“节号用连字符-英文短名.png”。"},
-    "F12": {"level": "warning",
+    "F12": {"level": "error",
             "params": {"unit": "own", "targets": "numbered", "skip_with_children": "all",
-                       "include_unnumbered": true, "min": 1},
-            "_依据": "每个编号小节、不编号的小标题至少一张截图。"},
-    "F13": {"level": "error", "params": {"dirs": [{"dir": "images", "pattern": ".*", "match": "name"}]},
-            "_依据": "完成时 images/ 里没有未引用的图片。"},
+                       "include_unnumbered": true, "min": 1,
+                       "exempt_titles": ["标识", "系统概述", "文档概述", "术语", "用户与角色", "运行环境", "功能组成",
+                                         "修订记录", "目录"],
+                       "exempt_lines": ["本节功能尚未实现，实现后补充。"]},
+            "_依据": "每个没有下级节的编号节、每个不编号的小标题至少一张截图；第 1 章讲概况的几节，和只写固定提示的节不配图。"},
+    "F13": {"level": "error",
+            "params": {"dirs": [{"dir": "images", "pattern": "^\\d+(?:-\\d+)*-[a-z0-9]+(?:-[a-z0-9]+)*\\.png$",
+                                 "match": "name"}]},
+            "_依据": "完成时 images/ 里没有未引用的截图；需求规格说明、设计方案的图（srs-、design- 开头）不归手册查。"},
+    "F14": {"level": "error", "_依据": "截图独占一行，正文不夹小图：转 Word 时夹在文字里的图片照原文排成字。与需求规格说明、设计方案相同。"},
     "N01": {"level": "error"},
     "N02": {"level": "error"},
     "N04": {"level": "error"},
     "N05": {"level": "error"},
     "N06": {"level": "warning"},
     "N07": {"level": "error"},
+    "N08": {"level": "error"},
     "R01": {"level": "error"},
     "R02": {"level": "warning"},
     "M01": {"level": "error", "params": {"allow": true, "require_language": true},
-            "_依据": "可以用代码块展示输入输出，要写语言。"},
-    "M03": {"level": "error", "params": {"match": "pair"}},
+            "_依据": "代码块是手册的例外，照录要输入的内容和软件的输出，要写语言。"},
+    "M02": {"level": "error", "params": {"include_headings": true}, "_依据": "不用行内代码（行文 9.1）。"},
+    "M03": {"level": "error", "params": {"match": "pair", "underscore": true}, "_依据": "不用加粗，“**…**”“__…__”都算（行文 9.1）。"},
     "M05": {"level": "error"},
+    "M06": {"level": "error", "_依据": "不用 HTML 标签（行文 9.1）。"},
     "M07": {"level": "error"},
+    "M08": {"level": "error"},
     "M09": {"level": "error", "params": {"forbid": ["star_plus_bullets"]}, "_依据": "要点用“- ”。"},
     "M12": {"level": "error"},
     "M13": {"level": "error"},
-    "V01": {"level": "error", "params": {"include_headings": true}}
+    "V01": {"level": "error", "params": {"include_headings": true, "allow_lines": ["本节功能尚未实现，实现后补充。"]},
+            "_依据": "界面上没有的功能保留章节，正文只写这一句固定的提示，整行等于它时放行（行文 4.1 的例外）。"},
+    "V03": {"level": "error",
+            "params": {"words": ["自检清单", "TODO", "FIXME", "待核实", "software-project-docs",
+                                 "doc-writing-principles", "doc-figures", "doc-output"]},
+            "_依据": "交付稿里不留写作过程的注记和技能名（行文 8.3）。"},
+    "V04": {"level": "error", "params": {"patterns": ["\\bMECE\\b", "Scope\\s*In", "Scope\\s*Out"]}},
+    "V05": {"level": "error",
+            "params": {"patterns": ["下文将(?:从|进一步|依次|围绕)", "将进一步剖析", "将在下一节", "下面将依次", "下文进一步"]}},
+    "V06": {"level": "error", "params": {"words": ["上图", "下图", "上表", "下表"]},
+            "_依据": "引用截图写图号，不写“如下图所示”（行文 12.1）。"},
+    "V07": {"level": "error", "_依据": "成对的说法由任务定，写进项目配置的 words.order_pairs（行文 6.3）。"},
+    "V08": {"level": "warning", "_依据": "一段一般不超过约 200 字（行文 7.2）；超过 450 字报预警。"},
+    "SP01": {"level": "error",
+             "_依据": "界面上没有的功能那一节只写固定的提示这一句，不写别的字、不配图（references/manual.md 第 6 节）；提示句取 F12 的 exempt_lines。"}
   }
 }

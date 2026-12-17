@@ -1,0 +1,30 @@
+{
+  "type": "activity",
+  "title": "预约登记流程",
+  "lanes": [
+    { "name": "员工" },
+    { "name": "会议室预约系统", "cols": 2 }
+  ],
+  "nodes": [
+    { "id": "start", "kind": "initial", "row": 1, "col": 1 },
+    { "id": "pick_time", "text": "选定日期\n和时间段", "row": 2, "col": 1 },
+    { "id": "list", "text": "列出空闲的会议室", "row": 2, "col": 2 },
+    { "id": "fill", "text": "选定会议室\n填写主题和人数", "row": 3, "col": 1 },
+    { "id": "check", "text": "按预约规则检查", "row": 3, "col": 2 },
+    { "id": "passed", "kind": "decision", "row": 4, "col": 2 },
+    { "id": "save", "text": "登记预约\n通知预约人", "row": 5, "col": 2 },
+    { "id": "reason", "text": "说明违反的规则", "row": 4, "col": 3 },
+    { "id": "done", "kind": "final", "row": 6, "col": 2 }
+  ],
+  "edges": [
+    { "from": "start", "to": "pick_time" },
+    { "from": "pick_time", "to": "list" },
+    { "from": "list", "to": "fill", "from_side": "bottom", "to_side": "right" },
+    { "from": "fill", "to": "check" },
+    { "from": "check", "to": "passed" },
+    { "from": "passed", "to": "save", "label": "[通过]" },
+    { "from": "passed", "to": "reason", "label": "[不通过]" },
+    { "from": "reason", "to": "fill", "from_side": "top", "to_side": "top", "label": "改选后重新提交" },
+    { "from": "save", "to": "done" }
+  ]
+}

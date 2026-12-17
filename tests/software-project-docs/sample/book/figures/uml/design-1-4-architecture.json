@@ -1,0 +1,30 @@
+{
+  "type": "component",
+  "title": "总体架构",
+  "nodes": [
+    { "id": "staff", "kind": "actor", "text": "员工", "row": 1, "col": 2 },
+    { "id": "admin", "kind": "actor", "text": "行政管理员", "row": 1, "col": 4 },
+    { "id": "web", "text": "浏览器端\n运行在浏览器中", "row": 2, "col": 3 },
+    { "id": "gateway", "stereotype": "service", "text": "接口服务", "row": 3, "col": 3 },
+    { "id": "msg", "kind": "external", "text": "消息平台", "row": 4, "col": 1 },
+    { "id": "booking", "stereotype": "service", "text": "预约服务", "row": 4, "col": 2 },
+    { "id": "signin", "stereotype": "service", "text": "签到服务", "row": 4, "col": 3 },
+    { "id": "room", "stereotype": "service", "text": "会议室服务", "row": 4, "col": 4 },
+    { "id": "db", "kind": "database", "text": "关系数据库", "row": 5, "col": 3 }
+  ],
+  "groups": [
+    { "id": "server", "title": "服务端", "members": ["gateway", "booking", "signin", "room"] }
+  ],
+  "edges": [
+    { "from": "staff", "to": "web", "label": "使用", "from_side": "bottom", "to_side": "left" },
+    { "from": "admin", "to": "web", "label": "使用", "from_side": "bottom", "to_side": "right" },
+    { "from": "web", "to": "gateway", "label": "请求与应答", "arrow": "both" },
+    { "from": "gateway", "to": "booking", "from_side": "left", "to_side": "top" },
+    { "from": "gateway", "to": "signin" },
+    { "from": "gateway", "to": "room", "from_side": "right", "to_side": "top" },
+    { "from": "booking", "to": "msg", "label": "发送通知" },
+    { "from": "booking", "to": "db", "from_side": "bottom", "to_side": "left", "arrow": "both" },
+    { "from": "signin", "to": "db", "label": "读写", "arrow": "both" },
+    { "from": "room", "to": "db", "from_side": "bottom", "to_side": "right", "arrow": "both" }
+  ]
+}

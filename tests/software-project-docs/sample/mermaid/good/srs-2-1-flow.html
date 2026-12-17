@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>预约登记流程</title>
+<link rel="stylesheet" href="assets/diagram.css">
+</head>
+<body>
+<h1>预约登记流程</h1>
+<div class="diagram"><pre class="mermaid">
+flowchart TD
+  a("选定日期和时间段") --> b("列出空闲的会议室")
+  b --> c("选定会议室，填写会议主题和参会人数")
+  c --> d{"符合预约规则"}
+  d -- 是 --> e("登记预约，通知预约人")
+  d -- 否 --> f("说明违反的规则")
+  f --> c
+</pre></div>
+<script src="assets/mermaid.min.js"></script>
+<script src="assets/diagram.js"></script>
+</body>
+</html>

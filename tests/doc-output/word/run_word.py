@@ -466,10 +466,11 @@ def section_assertions(f, work, figs):
             '页码列引用了不存在的节：报错，不出文档', tail(out))
 
     # 6 三份软件项目文档的配置版式相同（成套手册的图是截图，只把嵌入方式改成 png）；单独的手册用缺省版式、只改嵌入方式
+    from lib.ext import load_extensions  # 成套手册的配置经 extensions 登记了自己的检查（SP01），照 to_word.py 一样载入
     words = {}
     for name in ('srs.json', 'design.json', 'manual.json'):
         words[name] = config_mod.build(str(SPD_CONFIG_DIR / name), None,
-                                       load_extensions=lambda p, r: None).data['word']
+                                       load_extensions=load_extensions).data['word']
     manual_as_srs = json.loads(json.dumps(words['manual.json']))
     manual_as_srs['figure']['embed_mode'] = words['srs.json']['figure']['embed_mode']
     f.check(words['srs.json'] == words['design.json'] == manual_as_srs
@@ -758,7 +759,8 @@ def section_writing(f, work, figs):
 
 def section_manual_and_toc(f, work, figs):
     """成套手册与另外两份共用前置小节和目录深度；目录条目的文字、层级和深度。"""
-    built = {name: config_mod.build(str(SPD_CONFIG_DIR / name), None, load_extensions=lambda p, r: None).data
+    from lib.ext import load_extensions  # 成套手册的配置登记了自己的检查（SP01），照 to_word.py 一样载入
+    built = {name: config_mod.build(str(SPD_CONFIG_DIR / name), None, load_extensions=load_extensions).data
              for name in ('srs.json', 'design.json', 'manual.json')}
     shared = {name: (d['structure']['front_sections'], d['toc']['title'], d['toc']['depth']) for name, d in built.items()}
     f.check(all(v == (['修订记录', '目录'], '目录', 2) for v in shared.values()),

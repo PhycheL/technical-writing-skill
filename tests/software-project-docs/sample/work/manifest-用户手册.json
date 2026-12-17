@@ -1,0 +1,8 @@
+{
+  "sections": [
+    {"file": "parts/用户手册/0-卷首.md"},
+    {"file": "parts/用户手册/1-概述.md"},
+    {"file": "parts/用户手册/2-功能使用说明.md"},
+    {"file": "parts/用户手册/3-会议室维护.md"}
+  ]
+}

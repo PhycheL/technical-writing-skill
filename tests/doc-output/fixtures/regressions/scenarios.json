@@ -1971,7 +1971,7 @@
   {
    "id": "A17",
    "audit": "必须改 13",
-   "desc": "夹在文字里的图片：F01、F07 照查，F14 在需求、设计、单独的手册里是错误，投标和成套手册用缺省的预警；行内代码里的不算图片",
+   "desc": "夹在文字里的图片：F01、F07 照查，F14 在需求、设计和两份手册里是错误，投标用缺省的预警；行内代码里的不算图片",
    "config": "skills/software-project-docs/config/design.json",
    "files": {
     "d.md": [
@@ -2103,17 +2103,17 @@
       "--only",
       "F14"
      ],
-     "exit": 0,
+     "exit": 1,
      "issues": [
       [
        "F14",
        3,
-       "warning"
+       "error"
       ],
       [
        "F14",
        5,
-       "warning"
+       "error"
       ]
      ]
     },

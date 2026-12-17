@@ -1,0 +1,24 @@
+{
+  "type": "deployment",
+  "title": "部署",
+  "nodes": [
+    { "id": "web", "text": "浏览器端", "row": 1, "col": 1 },
+    { "id": "gateway", "text": "接口服务", "row": 1, "col": 2 },
+    { "id": "services", "text": "预约服务\n签到服务\n会议室服务", "row": 2, "col": 2 },
+    { "id": "msg_host", "kind": "node", "stereotype": "device", "text": "消息平台服务器", "row": 2, "col": 3 },
+    { "id": "db", "kind": "database", "text": "关系数据库", "row": 3, "col": 2 }
+  ],
+  "groups": [
+    { "id": "pc", "stereotype": "device", "title": "员工的计算机", "members": ["browser"] },
+    { "id": "browser", "stereotype": "execution environment", "title": "浏览器", "members": ["web"] },
+    { "id": "app_host", "stereotype": "device", "title": "应用服务器", "members": ["gateway", "services"] },
+    { "id": "db_host", "stereotype": "device", "title": "数据库服务器", "members": ["db"] },
+    { "id": "msg_sys", "kind": "external", "title": "消息平台", "members": ["msg_host"] }
+  ],
+  "edges": [
+    { "from": "web", "to": "gateway", "label": "HTTPS", "arrow": "end" },
+    { "from": "gateway", "to": "services", "label": "转交请求", "arrow": "end" },
+    { "from": "services", "to": "msg_host", "label": "发送通知", "arrow": "end" },
+    { "from": "services", "to": "db", "label": "读写", "arrow": "end" }
+  ]
+}

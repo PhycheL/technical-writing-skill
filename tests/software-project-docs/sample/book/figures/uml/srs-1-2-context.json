@@ -1,0 +1,20 @@
+{
+  "type": "usecase",
+  "title": "系统上下文",
+  "boundary": "会议室预约系统",
+  "nodes": [
+    { "id": "staff", "kind": "actor", "text": "员工", "row": 1, "col": 1 },
+    { "id": "admin", "kind": "actor", "text": "行政管理员", "row": 3, "col": 1 },
+    { "id": "msg", "kind": "actor", "stereotype": "system", "text": "消息平台", "row": 2, "col": 3 },
+    { "id": "uc_book", "text": "预约会议室", "row": 1, "col": 2 },
+    { "id": "uc_signin", "text": "会议签到", "row": 2, "col": 2 },
+    { "id": "uc_room", "text": "维护会议室信息", "row": 3, "col": 2 }
+  ],
+  "edges": [
+    { "from": "staff", "to": "uc_book", "from_side": "right" },
+    { "from": "staff", "to": "uc_signin", "from_side": "right" },
+    { "from": "admin", "to": "uc_room", "from_side": "right" },
+    { "from": "msg", "to": "uc_book", "from_side": "left" },
+    { "from": "msg", "to": "uc_signin", "from_side": "left" }
+  ]
+}

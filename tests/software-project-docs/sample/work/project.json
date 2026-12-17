@@ -1,0 +1,7 @@
+{
+  "words": {
+    "forbid": {"add": ["旧版预约系统"]},
+    "allow": {"add": ["RFID"]},
+    "order_pairs": [["测试环境", "生产环境"]]
+  }
+}

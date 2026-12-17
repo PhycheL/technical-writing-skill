@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>会议室预约系统原型</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 14px/1.6 "PingFang SC", "Microsoft YaHei", sans-serif; color: #1f2933; background: #e5e8eb; }
+  .screen { display: none; }
+  .screen.on { display: block; }
+  #login.on { display: flex; align-items: center; justify-content: center; height: 100vh; }
+  .window { margin: 32px; height: 640px; overflow: hidden; background: #f3f5f7; border: 1px solid #c3cad1; }
+  .card { width: 380px; padding: 32px 36px; background: #fff; border: 1px solid #d9dee3; border-radius: 6px; }
+  .card h1 { margin: 0 0 24px; font-size: 22px; text-align: center; }
+  .field { display: block; margin-bottom: 16px; }
+  .field span { display: block; margin-bottom: 6px; color: #52606d; }
+  input, select { width: 100%; height: 34px; padding: 0 10px; border: 1px solid #c3cad1; border-radius: 4px; font: inherit; background: #fff; }
+  button { height: 34px; padding: 0 16px; border: 1px solid #2f6fb2; border-radius: 4px; background: #2f6fb2; color: #fff; font: inherit; }
+  button.plain { background: #fff; color: #2f6fb2; }
+  .card button { width: 100%; margin-top: 8px; }
+  .top { display: flex; align-items: center; justify-content: space-between; height: 56px; padding: 0 24px; background: #fff; border-bottom: 1px solid #d9dee3; }
+  .top strong { font-size: 18px; }
+  .top .user { display: flex; align-items: center; gap: 16px; }
+  .frame { display: flex; height: calc(100% - 56px); }
+  nav { width: 200px; padding: 16px 0; background: #fff; border-right: 1px solid #d9dee3; }
+  nav a { display: block; padding: 10px 24px; color: #1f2933; text-decoration: none; }
+  nav a.current { background: #e8f0f8; color: #2f6fb2; font-weight: 600; }
+  main { flex: 1; padding: 24px 32px; }
+  main h2 { margin: 0 0 16px; font-size: 18px; }
+  .panel { padding: 20px 24px; background: #fff; border: 1px solid #d9dee3; border-radius: 6px; }
+  table { width: 100%; border-collapse: collapse; }
+  th, td { padding: 9px 12px; border-bottom: 1px solid #e4e7eb; text-align: left; }
+  th { color: #52606d; font-weight: 600; background: #f8f9fa; }
+  tr.selected td { background: #e8f0f8; }
+  .row { display: flex; gap: 16px; margin-bottom: 16px; }
+  .row .field { flex: 1; margin-bottom: 0; }
+  .section-title { margin: 20px 0 8px; color: #52606d; }
+  .actions { margin-top: 20px; text-align: right; }
+  .toolbar { margin-bottom: 16px; }
+</style>
+</head>
+<body>
+
+<section id="login" class="screen">
+  <div class="card">
+    <h1>会议室预约系统</h1>
+    <div class="fields">
+      <label class="field"><span>账号</span><input placeholder="请输入账号"></label>
+      <label class="field"><span>密码</span><input type="password" placeholder="请输入密码"></label>
+    </div>
+    <button>登录</button>
+  </div>
+</section>
+
+<section id="main" class="screen window">
+  <header class="top"><strong>会议室预约系统</strong><span class="user">张敏（员工）<button class="plain">退出</button></span></header>
+  <div class="frame">
+    <nav><a>预约会议室</a><a class="current">我的预约</a></nav>
+    <main>
+      <h2>我的预约</h2>
+      <div class="panel" id="my-bookings">
+        <table>
+          <tr><th>会议主题</th><th>会议室</th><th>日期</th><th>时间</th><th>状态</th></tr>
+          <tr><td>季度预算评审</td><td>第一会议室</td><td>2026-11-20</td><td>9:00 至 10:30</td><td>待签到</td></tr>
+          <tr><td>新员工入职培训</td><td>第三会议室</td><td>2026-11-21</td><td>14:00 至 16:00</td><td>待签到</td></tr>
+          <tr><td>项目周例会</td><td>第二会议室</td><td>2026-11-18</td><td>10:00 至 11:00</td><td>已签到</td></tr>
+        </table>
+      </div>
+    </main>
+  </div>
+</section>
+
+<section id="booking" class="screen window">
+  <header class="top"><strong>会议室预约系统</strong><span class="user">张敏（员工）<button class="plain">退出</button></span></header>
+  <div class="frame">
+    <nav><a class="current">预约会议室</a><a>我的预约</a></nav>
+    <main>
+      <h2>新建预约</h2>
+      <div class="panel" id="booking-form">
+        <div class="row" id="time-row">
+          <label class="field"><span>日期</span><select><option>2026-11-20</option></select></label>
+          <label class="field"><span>开始时间</span><select><option>14:00</option></select></label>
+          <label class="field"><span>结束时间</span><select><option>15:30</option></select></label>
+        </div>
+        <div class="section-title">空闲的会议室</div>
+        <table id="rooms-free">
+          <tr><th>会议室</th><th>位置</th><th>容纳人数</th></tr>
+          <tr><td>第一会议室</td><td>行政楼 3 层</td><td>12</td></tr>
+          <tr class="selected"><td>第二会议室</td><td>行政楼 5 层</td><td>20</td></tr>
+          <tr><td>第三会议室</td><td>研发楼 2 层</td><td>8</td></tr>
+        </table>
+        <div class="row" id="topic-row" style="margin-top: 20px;">
+          <label class="field"><span>会议主题</span><input value="产品需求评审"></label>
+          <label class="field"><span>参会人数</span><input value="10"></label>
+        </div>
+        <div class="actions"><button>提交预约</button></div>
+      </div>
+    </main>
+  </div>
+</section>
+
+<section id="rooms" class="screen window">
+  <header class="top"><strong>会议室预约系统</strong><span class="user">李静（行政管理员）<button class="plain">退出</button></span></header>
+  <div class="frame">
+    <nav><a>预约会议室</a><a>我的预约</a><a class="current">会议室管理</a></nav>
+    <main>
+      <h2>会议室管理</h2>
+      <div class="panel" id="room-list">
+        <div class="toolbar"><button>新增会议室</button></div>
+        <table>
+          <tr><th>名称</th><th>位置</th><th>容纳人数</th><th>状态</th><th>操作</th></tr>
+          <tr><td>第一会议室</td><td>行政楼 3 层</td><td>12</td><td>可用</td><td><button class="plain">停用</button></td></tr>
+          <tr><td>第二会议室</td><td>行政楼 5 层</td><td>20</td><td>可用</td><td><button class="plain">停用</button></td></tr>
+          <tr><td>第三会议室</td><td>研发楼 2 层</td><td>8</td><td>可用</td><td><button class="plain">停用</button></td></tr>
+          <tr><td>第四会议室</td><td>研发楼 4 层</td><td>6</td><td>停用</td><td><button class="plain">启用</button></td></tr>
+        </table>
+      </div>
+    </main>
+  </div>
+</section>
+
+<script>
+  function show() {
+    const id = location.hash.slice(1) || 'login';
+    for (const screen of document.querySelectorAll('.screen')) screen.classList.toggle('on', screen.id === id);
+  }
+  addEventListener('hashchange', show);
+  show();
+</script>
+</body>
+</html>

@@ -1,0 +1,20 @@
+{
+  "type": "component",
+  "title": "界面组成",
+  "nodes": [
+    { "id": "login", "text": "登录界面", "row": 1, "col": 2 },
+    { "id": "main", "text": "主界面\n导航与本人的预约", "row": 2, "col": 2 },
+    { "id": "book", "text": "预约登记界面", "row": 3, "col": 1 },
+    { "id": "signin", "text": "签到界面", "row": 3, "col": 2 },
+    { "id": "room", "text": "会议室维护界面\n只对行政管理员", "row": 3, "col": 3 }
+  ],
+  "groups": [
+    { "id": "web", "title": "浏览器端", "members": ["login", "main", "book", "signin", "room"] }
+  ],
+  "edges": [
+    { "from": "login", "to": "main", "label": "登录成功" },
+    { "from": "main", "to": "book", "label": "新建预约", "from_side": "left", "to_side": "top" },
+    { "from": "main", "to": "signin", "label": "签到" },
+    { "from": "main", "to": "room", "label": "会议室维护", "from_side": "right", "to_side": "top" }
+  ]
+}

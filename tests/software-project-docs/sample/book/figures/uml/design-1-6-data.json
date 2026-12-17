@@ -1,0 +1,17 @@
+{
+  "type": "class",
+  "title": "概念数据关系",
+  "nodes": [
+    { "id": "staff", "text": "员工", "attributes": ["姓名", "部门", "联系方式"], "row": 1, "col": 1 },
+    { "id": "booking", "text": "预约", "attributes": ["会议主题", "日期", "开始时间", "结束时间", "参会人数"], "row": 1, "col": 2 },
+    { "id": "state", "text": "预约状态", "stereotype": "enumeration", "attributes": ["待签到", "已签到", "已释放", "已取消"], "row": 1, "col": 3 },
+    { "id": "room", "text": "会议室", "attributes": ["名称", "位置", "容纳人数", "是否停用：是｜否"], "row": 2, "col": 2 },
+    { "id": "signin", "text": "签到记录", "attributes": ["签到时间", "签到人"], "row": 2, "col": 3 }
+  ],
+  "edges": [
+    { "from": "staff", "to": "booking", "rel": "association", "from_mult": "1", "to_mult": "0..*", "label": "提交" },
+    { "from": "room", "to": "booking", "rel": "association", "from_mult": "1", "to_mult": "0..*", "label": "被预约" },
+    { "from": "booking", "to": "state", "rel": "dependency", "label": "取值于" },
+    { "from": "booking", "to": "signin", "rel": "composition", "from_mult": "1", "to_mult": "0..1", "label": "包含" }
+  ]
+}

@@ -1,0 +1,24 @@
+{
+  "type": "activity",
+  "title": "会议签到流程",
+  "lanes": [
+    { "name": "预约人" },
+    { "name": "签到服务", "cols": 2 }
+  ],
+  "nodes": [
+    { "id": "start", "kind": "initial", "row": 1, "col": 1 },
+    { "id": "open", "text": "打开本人的预约\n单击签到", "row": 2, "col": 1 },
+    { "id": "in_time", "kind": "decision", "row": 3, "col": 2 },
+    { "id": "record", "text": "记录签到\n预约改为已签到", "row": 4, "col": 2 },
+    { "id": "hint", "text": "提示签到时段", "row": 3, "col": 3 },
+    { "id": "done", "kind": "final", "row": 5, "col": 2 }
+  ],
+  "edges": [
+    { "from": "start", "to": "open" },
+    { "from": "open", "to": "in_time", "from_side": "bottom", "to_side": "left" },
+    { "from": "in_time", "to": "record", "label": "[在签到时段内]" },
+    { "from": "in_time", "to": "hint", "label": "[不在时段内]" },
+    { "from": "record", "to": "done" },
+    { "from": "hint", "to": "done", "from_side": "bottom", "to_side": "right" }
+  ]
+}

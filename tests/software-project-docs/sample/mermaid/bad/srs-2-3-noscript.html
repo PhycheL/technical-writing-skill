@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>释放超时预约</title>
+<link rel="stylesheet" href="assets/diagram.css">
+</head>
+<body>
+<h1>释放超时预约</h1>
+<div class="diagram"><pre class="mermaid">
+flowchart TD
+  a("会议开始 15 分钟") --> b{"已签到"}
+  b -- 否 --> c("释放预约")
+</pre></div>
+<script src="assets/mermaid.min.js"></script>
+</body>
+</html>

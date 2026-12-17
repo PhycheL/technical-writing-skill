@@ -1,0 +1,36 @@
+{
+  "type": "sequence",
+  "title": "登录与权限检查",
+  "autonumber": true,
+  "participants": [
+    { "id": "staff", "name": "员工", "kind": "actor" },
+    { "id": "web", "name": "浏览器端" },
+    { "id": "gateway", "name": "接口服务" },
+    { "id": "booking", "name": "预约服务" }
+  ],
+  "messages": [
+    { "from": "staff", "to": "web", "text": "输入账号和密码" },
+    { "from": "web", "to": "gateway", "text": "登录请求" },
+    { "from": "gateway", "to": "gateway", "text": "核对账号和密码" },
+    {
+      "fragment": "alt",
+      "branches": [
+        {
+          "guard": "核对通过",
+          "messages": [
+            { "from": "gateway", "to": "web", "text": "建立会话", "kind": "return" },
+            { "from": "web", "to": "gateway", "text": "带会话的业务请求" },
+            { "from": "gateway", "to": "gateway", "text": "检查角色权限" },
+            { "from": "gateway", "to": "booking", "text": "转交请求" }
+          ]
+        },
+        {
+          "guard": "核对不通过",
+          "messages": [
+            { "from": "gateway", "to": "web", "text": "登录失败", "kind": "return" }
+          ]
+        }
+      ]
+    }
+  ]
+}

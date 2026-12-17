@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>预约登记交互</title>
+<link rel="stylesheet" href="assets/diagram.css">
+</head>
+<body>
+<h1>预约登记交互</h1>
+<div class="diagram"><pre class="mermaid">
+sequenceDiagram
+  autonumber
+  actor s as 员工
+  participant w as 浏览器端
+  participant b as 预约服务
+  s->>w: 选定会议室并提交
+  w->>b: 提交预约
+  b->>b: 检查预约规则
+  alt 检查通过
+    b-->>w: 登记成功
+  else 检查不通过
+    b-->>w: 违反的规则
+  end
+</pre></div>
+<script src="assets/mermaid.min.js"></script>
+<script src="assets/diagram.js"></script>
+</body>
+</html>
