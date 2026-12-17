@@ -13,7 +13,10 @@
  *   仅当 JSON 中显式指定 rows 或 max_per_row 时才按列对齐折为多排，并从顶排横总线最左侧外通道垂直引下主干总线；
  * - 输出纯扁平 <rect>/<line>/<text>/<tspan> SVG（无 transform/use/clipPath/filter/writing-mode），
  *   兼容 export-html-to-svg.mjs 压平成静态 SVG，再由 doc-output 技能转成原生可编辑 Visio；
- * - 内置 Playwright + 本机 Chrome 2x PNG 渲染与全量浏览器几何实测自检（Playwright 的查找见 lib/launch-browser.mjs）。
+ * - 内置 Playwright + 本机 Chrome 2x PNG 渲染与全量浏览器几何实测自检（Playwright 的查找见 lib/launch-browser.mjs）；
+ * - 定义所在的目录里有主题文件 figure-theme.json 时照它上色（找法、写法见 lib/figure-theme.mjs）：线和框用主题色，
+ *   根框和模块框是名称区，填浅色，叶框白底，字仍是黑色；打印一行说明用了哪个主题色。主题文件写错，或给的定义就是主题文件时，
+ *   报错、不生成，退出码 1。
  *
  * 用法：
  *   node gen-composition.mjs <composition.json> <输出.html> [--png <输出.png>] [--no-png]
@@ -21,6 +24,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { THEME_FILE_GIVEN, ThemeError, isThemeFile, loadTheme, themeLine } from './lib/figure-theme.mjs';
 import { launchBrowser } from './lib/launch-browser.mjs';
 
 const DEFAULT_FONT_FAMILY =
@@ -30,6 +34,19 @@ const MAX_SINGLE_ROW_W = 2400;
 const MAX_RATIO = 2.2;
 const MAX_DISP_H = 850;
 const BASELINE_SHIFT = 0.32;
+/** 黑白图的颜色：线和框黑色，框白底；用了主题时由 inkOf 换成主题色与浅色 */
+const BLACK_INK = { line: '#000000', name_fill: '#ffffff' };
+/** 名称区：根框与模块框，用了主题时填浅色 */
+const NAME_ROLE_SET = new Set(['root', 'module']);
+
+/**
+ * 按主题给出颜色：没有主题时是 BLACK_INK。
+ * @param {{ color: string, tint: string } | null} theme 主题
+ * @returns {{ line: string, name_fill: string }} 线和框的颜色、名称区的填色
+ */
+function inkOf(theme) {
+  return theme ? { line: theme.color, name_fill: theme.tint } : BLACK_INK;
+}
 
 function usage() {
   console.error(
@@ -1245,7 +1262,7 @@ function solveThreeLevel(norm, rowCounts) {
   };
 }
 
-function buildCompositionSvg(raw) {
+function buildCompositionSvg(raw, ink = BLACK_INK) {
   const norm = normalizeData(raw);
   // 默认全单排横向完全排列；仅当用户在 JSON 中显式指定 rows 或 max_per_row 时才折为多排
   let counts;
@@ -1265,7 +1282,7 @@ function buildCompositionSvg(raw) {
     svgLines.push(
       `  <line x1="${fmt(ln.x1)}" y1="${fmt(ln.y1)}" x2="${fmt(ln.x2)}" y2="${fmt(
         ln.y2
-      )}" stroke="#000000" stroke-width="1.2" stroke-linecap="square"/>`
+      )}" stroke="${ink.line}" stroke-width="1.2" stroke-linecap="square"/>`
     );
   }
   // 再画纯白底纯黑直角矩形框
@@ -1275,7 +1292,7 @@ function buildCompositionSvg(raw) {
         b.y
       )}" width="${fmt(b.w)}" height="${fmt(
         b.h
-      )}" fill="#ffffff" stroke="#000000" stroke-width="${fmt(b.sw)}"/>`
+      )}" fill="${NAME_ROLE_SET.has(b.role) ? ink.name_fill : '#ffffff'}" stroke="${ink.line}" stroke-width="${fmt(b.sw)}"/>`
     );
   }
   // 最后画文字（每个框内单独一个 <text>，内部每行/每字一个 <tspan>，确保 100% Visio 原生归并）
@@ -1357,9 +1374,16 @@ async function main() {
     console.error(`错误：找不到组成图定义文件 ${opts.dataPath}`);
     process.exit(2);
   }
+  // 给的定义就是主题文件：当作定义有错，不读主题、不写文件
+  if (isThemeFile(opts.dataPath)) throw new Error(`${path.resolve(opts.dataPath)}：${THEME_FILE_GIVEN}`);
 
   const raw = JSON.parse(fs.readFileSync(opts.dataPath, 'utf-8'));
-  const { norm, layout, svgXml } = buildCompositionSvg(raw);
+  const theme = loadTheme(path.dirname(path.resolve(opts.dataPath)));
+  if (theme) {
+    console.log(themeLine(theme));
+    if (theme.notice) console.log(`需留意：${theme.notice}`);
+  }
+  const { norm, layout, svgXml } = buildCompositionSvg(raw, inkOf(theme));
   const htmlOut = buildHtml(norm, layout, svgXml);
 
   fs.mkdirSync(path.dirname(opts.htmlPath), { recursive: true });
@@ -1627,6 +1651,10 @@ async function main() {
 }
 
 main().catch((err) => {
-  console.error(`错误：${err.message}`);
+  if (err instanceof ThemeError) {
+    console.error([`错误：主题文件 ${err.file} 有 ${err.problem_list.length} 处错误，未生成`, ...err.problem_list.map((item) => `  错误：${item}`)].join('\n'));
+  } else {
+    console.error(`错误：${err.message}`);
+  }
   process.exit(1);
 });

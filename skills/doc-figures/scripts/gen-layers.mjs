@@ -1,6 +1,8 @@
 #!/usr/bin/env node
 /**
  * 层次框图生成：把框图定义（JSON）生成单文件 HTML（CSS 盒模型，白底黑字细实线直角），并自检数量与命名。
+ * 定义所在的目录里有主题文件 figure-theme.json 时照它上色（找法、写法见 lib/figure-theme.mjs）：框线用主题色，层名框填浅色，
+ * 并打印一行说明用了哪个主题色；主题文件写错，或给的定义就是主题文件时，报错、不写任何文件，退出码 2。
  *
  * 用法：node gen-layers.mjs <定义.json> <输出.html> [--split <目录>]
  *
@@ -25,6 +27,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
+import { THEME_FILE_GIVEN, ThemeError, isThemeFile, loadTheme, themeLine } from './lib/figure-theme.mjs';
 
 const USAGE = '用法：node gen-layers.mjs <定义.json> <输出.html> [--split <目录>]';
 let parsed;
@@ -41,6 +44,11 @@ if (!data_path || !out_path || parsed.positionals.length > 2 || split_dir === ''
   process.exit(2);
 }
 
+// 给的定义就是主题文件：当作定义有错，不读主题、不写文件
+if (isThemeFile(data_path)) {
+  console.error(`${path.resolve(data_path)}：${THEME_FILE_GIVEN}`);
+  process.exit(2);
+}
 const data = JSON.parse(fs.readFileSync(path.resolve(data_path), 'utf8'));
 
 /**
@@ -58,6 +66,14 @@ function diagramsOf(definition) {
 const diagram_list = diagramsOf(data);
 if (!diagram_list) {
   console.error(`定义的顶层要有 diagrams（各张图的数组）或 layers（只有一张图时直接写这张图）：${path.resolve(data_path)}`);
+  process.exit(2);
+}
+let theme;
+try {
+  theme = loadTheme(path.dirname(path.resolve(data_path)));
+} catch (error) {
+  if (!(error instanceof ThemeError)) throw error;
+  console.error([`主题文件 ${error.file} 有 ${error.problem_list.length} 处错误，未生成`, ...error.problem_list.map((item) => `  错误：${item}`)].join('\n'));
   process.exit(2);
 }
 const LIMITS = { layers: [3, 4], zones: [5, 8], atoms: [15, 22], name_length: [6, 10], ...(data.limits || {}) };
@@ -273,6 +289,17 @@ const CSS = `
   .cylinder::before { content: ""; position: absolute; left: -1px; right: -1px; top: -10px; height: 20px;
     border: 1px solid #000; border-radius: 50%; background: #fff; }
 `;
+/**
+ * 用了主题时追加在样式表后面的几条：框线用主题色，层名框是名称区，填浅色；字仍是黑色。
+ * @param {{ color: string, tint: string }} page_theme 主题
+ * @returns {string} 样式
+ */
+function themeCss(page_theme) {
+  return `  /* 主题色：框线用主题色，层名框填浅色 */
+  .layer, .layer-name, .zone, .atom, .cylinder, .cylinder::before, .side-box { border-color: ${page_theme.color}; }
+  .layer-name { background: ${page_theme.tint}; }
+`;
+}
 const SIDE_CSS = `  /* 侧栏：排在各层一侧、从最上层贯通到最底层。侧栏比各层高时各层等量拉高，各层比侧栏高时侧栏里的层等量拉高 */
   .with-side { display: flex; gap: ${LAYER_GAP}px; align-items: stretch; }
   .layers { flex: 1; min-width: 0; display: flex; flex-direction: column; }
@@ -304,7 +331,7 @@ ${parts.map(({ diagram, id }) => `  <a href="#${escapeHtml(id)}">${escapeHtml(di
 <head>
 <meta charset="utf-8">
 <title>${escapeHtml(title)}</title>
-<style>${CSS}${parts.some(({ diagram }) => diagram.side) ? SIDE_CSS : ''}</style>
+<style>${CSS}${parts.some(({ diagram }) => diagram.side) ? SIDE_CSS : ''}${theme ? themeCss(theme) : ''}</style>
 </head>
 <body>
 <h1>${escapeHtml(title)}</h1>
@@ -358,8 +385,15 @@ function within(value, range) {
   return value >= range[0] && value <= range[1];
 }
 
-// 自检：数量范围、命名长度、重名、括注、承诺做法的词、并排过多；侧栏里的名称一并检查
+// 自检：数量范围、命名长度、重名、括注、承诺做法的词、并排过多；侧栏里的名称一并检查。主题色太浅也算一处需留意
 let notice_count = 0;
+if (theme) {
+  console.log(themeLine(theme));
+  if (theme.notice) {
+    console.log(`需留意：${theme.notice}`);
+    notice_count += 1;
+  }
+}
 const owner_map = new Map();
 for (const { diagram, id, stat, side } of part_list) {
   const label = diagram.title || id;

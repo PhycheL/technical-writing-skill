@@ -33,6 +33,11 @@ Python 部分要在 3.9 和 3.12 下都过：用 /usr/bin/python3（3.9）和 py
    配置里的前缀跳过；缺并排的 doc-figures 时报错。
 四 文档里的命令：references/visio.md 和 SKILL.md“图转 Visio”里的命令换上测试的路径都跑一遍；
    references/static-svg.md 的例子合约定，转出 4 个形状、1 条粘连连接线。
+五 上色的图：十种图的样例拷进临时的定义目录，放了主题文件（画图技能 references/look.md“颜色”）出一套、不放出一套，各转一遍；
+   层次框图另加 tests/doc-figures/fixtures/layers-multi.json（两张图，--split 出单图页面，多图页面跳过）。
+   每张都通过，形状数、粘连连接线数与黑白版相同；.vsdx 第一页以外的部件相同，第一页的字和粘连相同，单元格只差颜色：
+   线色、填充原来是黑色、近黑的换成主题色，甘特图的非关键任务条和名称区填浅色（填浅色的形状数是定下的数），字色不变；
+   类图实心菱形的连接线填主题色，空心的仍填白；层间说明连同两侧的 ⇧ 是一个文字形状，字色是黑色。
 
 运行要求（缺了就打印安装办法、退出码 2，不悄悄跳过）：
 - Node 和本机 Chrome；playwright-core 装在系统临时目录下的 figure-playwright，或用 FIGURE_PLAYWRIGHT_DIR 指明：
@@ -1074,6 +1079,162 @@ def test_doc_commands(r, work, fig):
     r.check(bool(ok), 'static-svg.md 的例子合约定，转出 4 个形状、1 条粘连连接线', tail(check, 2) + (f'；{problems}' if problems else ''))
 
 
+# ---------------------------------------------------------------- 五 上色的图
+
+THEME, TINT = '#1f4e79', '#dde4eb'  # 主题色和它的浅色（主题色占 15%、白占 85%），转出来是小写
+DARK = {'#000000', '#111111', '#222222'}  # 黑白版里的黑色、近黑
+# 上色版转出来填浅色的形状数：时序图的参与者框和圆柱，层次框图的层名框（tool-a 三层，单个侧栏框不填；tool-b 三层加侧栏里的
+# 一层），组成图的根框和模块框，甘特图的非关键任务条（含图例）；别的图没有
+THEME_TINTED = {'sequence-version-publish.html': 4, 'layers-example.html': 4, 'tool-a.html': 3, 'tool-b.html': 4,
+                'composition-example.html': 4, 'schedule-example.html': 2}
+# 层次框图的层间说明：连同两侧的 ⇧ 是一行字，上色后仍是黑色（look.md“颜色”）
+SUPPORT_PAGE, SUPPORT_TEXT = 'tool-a.html', '⇧数据处理支撑⇧'
+
+
+def make_theme_figures(work, variant, color):
+    """十种图的样例拷进 <work>/theme-<套>/ 下的四个定义目录，color 不空时每个目录放一份主题文件，出图到同一个图目录；
+    层次框图另出 layers-multi.json 的多图页面和两张单图页面。返回 (图目录, 各生成脚本的运行结果)。"""
+    src, fig = work / f'theme-{variant}', work / f'theme-{variant}-fig'
+    dirs = {name: src / name for name in ('uml', 'layers', 'composition', 'gantt')}
+    for d in dirs.values():
+        d.mkdir(parents=True)
+        if color:
+            (d / 'figure-theme.json').write_text(json.dumps({'color': color}) + '\n', encoding='utf-8')
+    for path in sorted(EXAMPLES.glob('*.json')):
+        if json.loads(path.read_text(encoding='utf-8')).get('type'):
+            shutil.copyfile(path, dirs['uml'] / path.name)
+    for name, key in (('layers-example', 'layers'), ('composition-example', 'composition'), ('schedule-example', 'gantt')):
+        shutil.copyfile(EXAMPLES / f'{name}.json', dirs[key] / f'{name}.json')
+    shutil.copyfile(FIGURE_FIXTURES / 'layers-multi.json', dirs['layers'] / 'layers-multi.json')
+    scripts = FIGURES / 'scripts'
+    steps = [
+        node(scripts / 'gen-figure.mjs', dirs['uml'], fig),
+        node(scripts / 'gen-layers.mjs', dirs['layers'] / 'layers-example.json', fig / 'layers-example.html'),
+        node(scripts / 'gen-layers.mjs', dirs['layers'] / 'layers-multi.json', fig / 'layers-multi.html', '--split', fig),
+        node(scripts / 'gen-composition.mjs', dirs['composition'] / 'composition-example.json', fig / 'composition-example.html', '--no-png'),
+        node(scripts / 'gen_gantt.mjs', dirs['gantt'] / 'schedule-example.json', fig / 'schedule-example.html', '--no-png'),
+    ]
+    return fig, steps
+
+
+def _collect_cells(element, where, cells):
+    for child in element:
+        tag = child.tag.replace(VNS, '')
+        if tag == 'Cell':
+            cells[(where, child.get('N'))] = child.get('V')
+        elif tag in ('Section', 'Row'):
+            _collect_cells(child, where + (f'{tag}:{child.get("N") or child.get("T") or ""}:{child.get("IX") or ""}',), cells)
+
+
+def visio_cells(path):
+    """.vsdx 第一页：[(形状编号, {(所在的节与行, 单元格名): 值}, 形状里的字)]，以及全部粘连（排好序）。"""
+    with zipfile.ZipFile(path) as z:
+        page = ET.fromstring(z.read('visio/pages/page1.xml'))
+    shapes = []
+    for s in page.iter(VNS + 'Shape'):
+        cells = {}
+        _collect_cells(s, (), cells)
+        text = s.find(VNS + 'Text')
+        shapes.append((s.get('ID'), cells, ''.join(text.itertext()) if text is not None else ''))
+    return shapes, sorted(tuple(sorted(c.attrib.items())) for c in page.iter(VNS + 'Connect'))
+
+
+def theme_problems(bw_vsdx, theme_vsdx):
+    """同一张图黑白版与上色版的 .vsdx 对照。第一页以外的部件相同；第一页的形状一一对应，字和粘连相同；单元格只有颜色和名称区的
+    填充不同：线色原来是黑色、近黑的换成主题色；填充原来是黑色、近黑的换成主题色，甘特图浅灰的非关键任务条（#d8d8d8）换成浅色，
+    原来填白或不填的可以换成浅色（名称区，个数另核），原来不填的同时 FillPattern 由 0 变 1、几何的 NoFill 由 1 变 0；
+    别的单元格（含字色、线端、线型）不变。返回 (对不上的地方, 填浅色的形状数)。"""
+    page = 'visio/pages/page1.xml'
+    a_parts, b_parts = vsdx_parts(bw_vsdx), vsdx_parts(theme_vsdx)
+    others = sorted(p for p in set(a_parts) | set(b_parts) if p != page and a_parts.get(p) != b_parts.get(p))
+    problems = ['第一页以外的部件不同：' + '、'.join(others)] if others else []
+    (a_shapes, a_glue), (b_shapes, b_glue) = visio_cells(bw_vsdx), visio_cells(theme_vsdx)
+    if [s[0] for s in a_shapes] != [s[0] for s in b_shapes]:
+        return problems + ['形状对不上'], 0
+    if a_glue != b_glue:
+        problems.append('粘连对不上')
+    tinted = 0
+    for (sid, a, a_text), (_, b, b_text) in zip(a_shapes, b_shapes):
+        if a_text != b_text:
+            problems.append(f'形状 {sid} 的字不同')
+        a_fill = (a.get(((), 'FillForegnd')) or 'none').lower()
+        b_fill = (b.get(((), 'FillForegnd')) or 'none').lower()
+        name_area = b_fill == TINT and a_fill in ('#ffffff', 'none')
+        tinted += b_fill == TINT
+        for key in sorted(set(a) | set(b)):
+            where, name = key
+            before = (a.get(key) or '').lower()
+            after = (b.get(key) or '').lower()
+            expect = before
+            if name == 'LineColor' and before in DARK:
+                expect = THEME
+            elif name == 'FillForegnd' and not where:
+                if before in DARK:
+                    expect = THEME
+                elif before == '#d8d8d8' or name_area:
+                    expect = TINT
+            elif name_area and a_fill == 'none' and name == 'FillPattern' and not where:
+                expect = '1'
+            elif name_area and a_fill == 'none' and name == 'NoFill':
+                expect = '0'
+            if after != expect and len(problems) < 5:
+                problems.append(f'形状 {sid} 的 {"/".join(where + (name,))}：{before or "没有"} 变成 {after or "没有"}，应为 {expect or "没有"}')
+    return problems, tinted
+
+
+def diamond_fills(path):
+    """线端是菱形（线端值 22）的连接线各填什么色：Counter[填充色]。"""
+    shapes, _ = visio_cells(path)
+    return Counter((cells.get(((), 'FillForegnd')) or 'none').lower() for _, cells, _ in shapes
+                   if '22' in (cells.get(((), 'BeginArrow')), cells.get(((), 'EndArrow'))))
+
+
+def test_theme(r, work, theme_table):
+    print('\n五、上色的图：定义目录里放了主题文件')
+    bw_fig, bw_steps = make_theme_figures(work, 'bw', '')
+    theme_fig, theme_steps = make_theme_figures(work, 'blue', '#1F4E79')
+    r.check(all(p.returncode == 0 for p in bw_steps + theme_steps), '出图：十种图的黑白版和上色版',
+            ' / '.join(tail(p, 1) for p in bw_steps + theme_steps if p.returncode != 0))
+    r.check(all('主题色 #1F4E79（浅色 #DDE4EB），出自 ' in p.stdout for p in theme_steps) and not any('主题色' in p.stdout for p in bw_steps),
+            '上色版的四个生成脚本每次都打印了主题那一行，黑白版都没有')
+    bw_out, theme_out = work / 'theme-bw-vsdx', work / 'theme-blue-vsdx'
+    bw_proc = run([sys.executable, TO_VISIO, bw_fig, '--out', bw_out])
+    theme_proc = run([sys.executable, TO_VISIO, theme_fig, '--out', theme_out])
+    bw_res, theme_res = results_of(bw_proc), results_of(theme_proc)
+    pages = html_files(theme_fig)
+    r.check(bw_proc.returncode == 0 and theme_proc.returncode == 0 and len(pages) == 13 and sorted(bw_res) == sorted(theme_res) == pages,
+            '十种图两版都转了（另有 layers-multi 的多图页面和两张单图页面），退出码 0', tail(theme_proc, 1))
+    for page in pages:
+        a = bw_res.get(page, ('没有结果', None, None, ''))
+        b = theme_res.get(page, ('没有结果', None, None, ''))
+        if page == 'layers-multi.html':
+            r.check(a[0] == b[0] == '跳过', f'上色 {page}：两版都跳过多图页面', b[3])
+            continue
+        if not r.check(a[0] == b[0] == '通过' and a[1:3] == b[1:3], f'上色 {page}：通过，形状数、粘连连接线数与黑白版相同',
+                       f'黑白 {a[1]}/{a[2]}，上色 {b[1]}/{b[2]}'):
+            continue
+        theme_table.append((page, a[1], a[2], b[1], b[2]))
+        vsdx = page.replace('.html', '.vsdx')
+        problems, tinted = theme_problems(bw_out / vsdx, theme_out / vsdx)
+        expect = THEME_TINTED.get(page, 0)
+        r.check(not problems and tinted == expect, f'上色 {page}：线和框是主题色，名称区填浅色，字色不变，只换了颜色',
+                '；'.join(problems) or f'填浅色的形状 {tinted} 个' + ('' if tinted == expect else f'，应为 {expect} 个'))
+    # 类图：实心菱形的连接线填主题色（线色），空心的仍填白
+    bw_fills, theme_fills = diamond_fills(bw_out / 'class-version-model.vsdx'), diamond_fills(theme_out / 'class-version-model.vsdx')
+    r.check(bw_fills['#000000'] > 0 and bw_fills['#ffffff'] > 0
+            and theme_fills == Counter({THEME: bw_fills['#000000'], '#ffffff': bw_fills['#ffffff']}),
+            '上色 class-version-model.html：实心菱形的连接线填主题色，空心菱形的仍填白',
+            f'黑白 {dict(bw_fills)}，上色 {dict(theme_fills)}')
+    # 层次框图：层间说明连同两侧的 ⇧ 是一个文字形状，字色是黑色
+    support_vsdx = theme_out / SUPPORT_PAGE.replace('.html', '.vsdx')
+    support = [cells for _, cells, text in (visio_cells(support_vsdx)[0] if support_vsdx.is_file() else [])
+               if re.sub(r'\s+', '', text) == SUPPORT_TEXT]
+    colors = sorted({value.lower() for cells in support for (where, name), value in cells.items()
+                     if name == 'Color' and where and where[0].startswith('Section:Character')})
+    r.check(len(support) == 1 and colors == ['#000000'], f'上色 {SUPPORT_PAGE}：层间说明连同两侧的 ⇧ 是一个文字形状，字色是黑色',
+            f'{len(support)} 个形状，字色 {"、".join(colors) or "没有"}')
+
+
 # ----------------------------------------------------------------
 
 def main():
@@ -1088,7 +1249,7 @@ def main():
         return 2
     r = Results()
     work = Path(tempfile.mkdtemp(prefix='doc-output-visio-'))
-    diffs, table = set(), []
+    diffs, table, theme_table = set(), [], []
     try:
         fig, fig_static, fig_vsdx = test_figures(r, work, diffs, table)
         test_new_kinds(r, work, table)
@@ -1114,6 +1275,7 @@ def main():
         test_exempt(r, work, fig)
         test_missing_figures(r, work, fig)
         test_doc_commands(r, work, fig)
+        test_theme(r, work, theme_table)
     finally:
         if args.keep:
             print(f'临时目录：{work}')
@@ -1122,6 +1284,9 @@ def main():
     print('\n形状数与粘连连接线数（旧流程 → 新命令）：')
     for label, page, os_, oc, ns, nc in table:
         print(f'  {label}\t{page}\t形状 {os_} → {ns}\t粘连连接线 {oc} → {nc}')
+    print('\n上色的图：形状数与粘连连接线数（黑白版 → 上色版）：')
+    for page, bs, bc, ts, tc in theme_table:
+        print(f'  {page}\t形状 {bs} → {ts}\t粘连连接线 {bc} → {tc}')
     print(f'Python {sys.version.split()[0]}：{r.count} 项断言，{len(r.failed)} 项不通过')
     for item in r.failed:
         print('  不通过 ' + item)

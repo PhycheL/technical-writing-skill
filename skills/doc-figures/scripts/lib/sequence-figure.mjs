@@ -5,7 +5,7 @@
  * 自调用的文字放得进本条与右邻生命线之间。所有约束都从左指向右，按参与者顺序扫一遍即得各生命线的位置。
  */
 import { checkArray, checkBoolean, checkEnum, checkId, checkKeys, checkStereotypeNotChinese, checkString, isPlainObject } from './definition-check.mjs';
-import { CYLINDER_CAP, NAME_LINE, NAME_SIZE, TEXT_LINE, TEXT_SIZE, cylinderHtml, hLine, lineEnd, polyline, px, slantLine, textLines, vLine } from './html-kit.mjs';
+import { BLACK_INK, CYLINDER_CAP, NAME_LINE, NAME_SIZE, TEXT_LINE, TEXT_SIZE, cylinderHtml, hLine, lineEnd, polyline, px, slantLine, textLines, vLine } from './html-kit.mjs';
 import { blockWidth, lineCharCount, splitLines, textWidth } from './text-metrics.mjs';
 
 const PAD = 12;
@@ -197,9 +197,10 @@ function prepareItems(item_list, context) {
  * 时序图排版并生成图里的元素。
  * @param {object} definition 已检查过的定义
  * @param {object} issue 问题清单（排版中发现的情况记为需留意）
+ * @param {{ line: string, tint: string }} [ink] 墨色，见 html-kit.mjs；用了主题时参与者框是名称区，填浅色
  * @returns {{ width: number, height: number, body: string }} 图宽、图高与元素
  */
-export function renderSequence(definition, issue) {
+export function renderSequence(definition, issue, ink = BLACK_INK) {
   const participant_list = definition.participants.map((participant) => {
     const line_list = participantLines(participant);
     const text_w = blockWidth(line_list.filter((line) => line.size === NAME_SIZE).map((line) => line.text), NAME_SIZE, true);
@@ -281,14 +282,14 @@ export function renderSequence(definition, issue) {
       const dashed = item.kind === 'return';
       const head_kind = dashed ? 'open' : 'filled';
       if (from_x === to_x) {
-        const head = lineEnd(head_kind, from_x, line_y + SELF_H, 'left');
+        const head = lineEnd(head_kind, from_x, line_y + SELF_H, 'left', undefined, ink.line);
         part_list.push(polyline([[from_x, line_y], [from_x + SELF_W, line_y], [from_x + SELF_W, line_y + SELF_H], [from_x + head.stop, line_y + SELF_H]], { dashed, edge: `m${part_list.length}` }), head.html);
         label_list.push({ left: from_x + SELF_LABEL_X, top: label_top, width: item.text_w, line_list: item.line_list, align: 'left' });
         cursor = line_y + SELF_H + MSG_GAP_BOTTOM;
         extend(from_x, from_x + Math.max(SELF_W, SELF_LABEL_X + item.text_w));
       } else {
         const direction = to_x > from_x ? 'right' : 'left';
-        const head = lineEnd(head_kind, to_x, line_y, direction);
+        const head = lineEnd(head_kind, to_x, line_y, direction, undefined, ink.line);
         const stop_x = to_x - Math.sign(to_x - from_x) * head.stop;
         part_list.push(polyline([[from_x, line_y], [stop_x, line_y]], { dashed, edge: `m${part_list.length}` }), head.html);
         const middle = (from_x + to_x) / 2;
@@ -361,13 +362,14 @@ export function renderSequence(definition, issue) {
   const width = Math.round(bound.right - bound.left + PAD * 2);
   const height = cursor + LIFELINE_TAIL + PAD * 2;
 
-  // 参与者框与生命线画在最底层，消息、片段、文字盖在上面
+  // 参与者框与生命线画在最底层，消息、片段、文字盖在上面；参与者框是名称区，用了主题时填浅色
+  const head_fill = ink.tint ? `;background:${ink.tint}` : '';
   const head_list = participant_list.map((participant, index) => {
     const center = x_list[index];
     const left = center - participant.width / 2;
     const lifeline = vLine(center, head_h, cursor + LIFELINE_TAIL, { dashed: true, cls: 'll' });
-    if (participant.kind === 'database') return cylinderHtml(left, 0, participant.width, head_h, participant.line_list) + lifeline;
-    return `<div class="node" style="left:${px(left)};top:${px(head_h - box_h)};width:${px(participant.width)};height:${px(box_h)}">${textLines(participant.line_list)}</div>${lifeline}`;
+    if (participant.kind === 'database') return cylinderHtml(left, 0, participant.width, head_h, participant.line_list, ink, ink.tint) + lifeline;
+    return `<div class="node" style="left:${px(left)};top:${px(head_h - box_h)};width:${px(participant.width)};height:${px(box_h)}${head_fill}">${textLines(participant.line_list)}</div>${lifeline}`;
   });
   const label_html = label_list.map((label) => {
     const line_html = textLines(label.line_list.map((text) => ({ text })));

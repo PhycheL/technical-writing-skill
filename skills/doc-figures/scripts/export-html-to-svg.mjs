@@ -5,7 +5,8 @@
  *
  * 自动识别并无损导出三类 HTML 图源：
  * 1. 纯 HTML+CSS UML 图（.figure[data-type]：时序图、活动图、状态图、概念类图、组件图、用例图、部署图；gen-figure.mjs 输出）
- *    - 节点、圆角框、旋转菱形、实心圆/牛眼、圆柱、类分隔线、注释折角框
+ *    - 节点、圆角框、旋转菱形、实心圆/牛眼、圆柱、类分隔线、注释折角框；颜色照页面上画出来的取（线、边框、填色），
+ *      所以用了主题色的图压平后还是这些颜色
  *    - 用例的椭圆（原生椭圆，名字在里面）；参与者的人形（头是椭圆，身体、手臂、两腿是三条折线，名字是单独的文字）；
  *      部署图外部边界的虚线框
  *    - 按 data-edge 合并正交折线，延伸端点贴合目标框边并挂标准 marker，使 Visio 自动建立粘连动态连接线。线端符号：
@@ -18,6 +19,8 @@
  *    - 层框、竖排/横排层标题框、分区框与顶标题、原子框、数据源圆柱、层间支撑箭头、侧栏
  * 3. 内嵌 <svg> 图源（gen-composition.mjs 的组成图、gen_gantt.mjs 的甘特图、部署架构图、自定义矢量图、Mermaid 渲染 SVG）
  *    - 压平全部 transform 与路径判形，支持已知与自定义 marker 几何自动推断箭头类型
+ * 三类都照页面上画出来的颜色写进静态 SVG。<defs> 里给浏览器预览的六个箭头，挂了箭头的线都是同一种颜色时画成这种颜色，
+ * 否则画成黑色；转换脚本只认线上写的箭头名字，不看这里画的颜色。
  *
  * 一个页面里有不止一张图（几个 .figure / .diagram，如 gen-layers.mjs 不加 --split 出的合并页面）时不导出：
  * 每张图在这次输入里都有单图页面（以图 id 命名、只有这一张图、图 id 与文件名相同，gen-layers.mjs --split 出的
@@ -91,6 +94,26 @@ function collectInBrowser() {
     return '#' + parts.slice(0, 3)
       .map((v) => Math.round(v * a + 255 * (1 - a)).toString(16).padStart(2, '0'))
       .join('');
+  }
+
+  /** 填色：透明时按白色（节点框都是白底或名称区的浅色底） */
+  function fillOf(value) {
+    const color = parseColor(value);
+    return color === 'none' ? '#ffffff' : color;
+  }
+
+  /** 线和边框的颜色：透明时按黑色 */
+  function strokeOf(value) {
+    const color = parseColor(value);
+    return color === 'none' ? '#000000' : color;
+  }
+
+  /** 画成 div 的线（.ln、.sl）的颜色：实线是它的底色，虚线是重复渐变里的第一个颜色 */
+  function lineColorOf(cs) {
+    const color = parseColor(cs.backgroundColor);
+    if (color !== 'none') return color;
+    const stop = (cs.backgroundImage || '').match(/rgba?\([^)]*\)/);
+    return strokeOf(stop ? stop[0] : '');
   }
 
   function dist(a, b) {
@@ -259,24 +282,25 @@ function collectInBrowser() {
         const horizontal = w >= h;
         const p1 = horizontal ? [x, y + h / 2] : [x + w / 2, y];
         const p2 = horizontal ? [x + w, y + h / 2] : [x + w / 2, y + h];
+        const color = lineColorOf(cs);
 
         if (isFold) {
-          nodeElems.push({ kind: 'polyline', point_list: [p1, p2], fill: 'none', stroke: '#000000', stroke_width: 1, dash: '', marker_start: '', marker_end: '' });
+          nodeElems.push({ kind: 'polyline', point_list: [p1, p2], fill: 'none', stroke: color, stroke_width: 1, dash: '', marker_start: '', marker_end: '' });
           continue;
         }
         if (isLifeline) {
-          bgElems.push({ kind: 'polyline', point_list: [p1, p2], fill: 'none', stroke: '#000000', stroke_width: 1, dash: '5 4', marker_start: '', marker_end: '' });
+          bgElems.push({ kind: 'polyline', point_list: [p1, p2], fill: 'none', stroke: color, stroke_width: 1, dash: '5 4', marker_start: '', marker_end: '' });
           continue;
         }
         if (edgeKey) {
           if (!edgeSegMap.has(edgeKey)) edgeSegMap.set(edgeKey, []);
-          edgeSegMap.get(edgeKey).push({ p1, p2, dashed: isDashed });
+          edgeSegMap.get(edgeKey).push({ p1, p2, dashed: isDashed, color });
           if (el.dataset.from !== undefined) {
             const d = el.dataset;
             edgeDeclMap.set(edgeKey, { from: d.from, to: d.to, start: d.start, end: d.end, tipStart: d.tipStart, tipEnd: d.tipEnd });
           }
         } else {
-          looseShortLns.push({ p1, p2, used: false });
+          looseShortLns.push({ p1, p2, used: false, color });
         }
         continue;
       }
@@ -316,7 +340,7 @@ function collectInBrowser() {
         const sy = (parseFloat(el.style.top) || 0) + 0.5 + (parentRect.top - oy);
         const ex = sx + len * Math.cos(angle);
         const ey = sy + len * Math.sin(angle);
-        rawSlants.push({ p1: [sx, sy], p2: [ex, ey], len, used: false });
+        rawSlants.push({ p1: [sx, sy], p2: [ex, ey], len, used: false, color: lineColorOf(cs) });
         continue;
       }
 
@@ -326,7 +350,7 @@ function collectInBrowser() {
         if (matchedCap && matchedCap.consumed) continue;
         nodeElems.push({
           kind: 'ellipse', cx: x + w / 2, cy: y + h / 2, rx: w / 2, ry: h / 2,
-          fill: '#ffffff', stroke: '#000000', stroke_width: 1, dash: '',
+          fill: fillOf(cs.backgroundColor), stroke: strokeOf(cs.borderTopColor), stroke_width: 1, dash: '',
         });
         continue;
       }
@@ -337,7 +361,7 @@ function collectInBrowser() {
         if (el.dataset.shape === 'ellipse') {
           nodeElems.push({
             kind: 'ellipse', cx: x + w / 2, cy: y + h / 2, rx: w / 2, ry: h / 2,
-            fill: '#ffffff', stroke: '#000000', stroke_width: 1, dash: '',
+            fill: fillOf(cs.backgroundColor), stroke: strokeOf(cs.borderTopColor), stroke_width: 1, dash: '',
           });
           textElems.push(...collectDomText(el, ox, oy, { forceAnchor: 'middle' }));
           continue;
@@ -346,34 +370,40 @@ function collectInBrowser() {
         //      几何取自节点的 data-head（圆心 x、y 与半径）与 data-lines（分号隔开的折线），坐标相对节点框左上角
         if (el.dataset.shape === 'actor') {
           const [hx, hy, hr] = el.dataset.head.split(',').map(Number);
+          // 颜色取画出来的人形：头是第一笔（边框是线色、底是填色），其余各笔的底色是线色
+          const [headEl, strokeEl] = el.querySelectorAll('[data-part="figure"]');
+          const headCs = getComputedStyle(headEl);
           nodeElems.push({
             kind: 'ellipse', cx: x + hx, cy: y + hy, rx: hr, ry: hr,
-            fill: '#ffffff', stroke: '#000000', stroke_width: 1, dash: '',
+            fill: fillOf(headCs.backgroundColor), stroke: strokeOf(headCs.borderTopColor), stroke_width: 1, dash: '',
           });
+          const figureStroke = strokeOf(getComputedStyle(strokeEl).backgroundColor);
           for (const line of el.dataset.lines.split(';')) {
             nodeElems.push({
               kind: 'polyline',
               point_list: line.split(' ').map((pair) => pair.split(',').map(Number)).map(([px_, py_]) => [x + px_, y + py_]),
-              fill: 'none', stroke: '#000000', stroke_width: 1, dash: '', marker_start: '', marker_end: '',
+              fill: 'none', stroke: figureStroke, stroke_width: 1, dash: '', marker_start: '', marker_end: '',
             });
           }
           textElems.push(...collectDomText(el, ox, oy, { forceAnchor: 'middle' }));
           continue;
         }
-        // 5a) 起点实心黑圆
+        // 5a) 起点实心圆（填线色）
         if (cls.contains('dot')) {
           nodeElems.push({
             kind: 'ellipse', cx: x + w / 2, cy: y + h / 2, rx: w / 2, ry: h / 2,
-            fill: '#000000', stroke: '#000000', stroke_width: 1, dash: '',
+            fill: strokeOf(cs.backgroundColor), stroke: strokeOf(cs.borderTopColor), stroke_width: 1, dash: '',
           });
           continue;
         }
-        // 5b) 终点牛眼（外圆 + 内黑圆）
+        // 5b) 终点牛眼（外圆 + 填线色的内圆）
         if (el.querySelector(':scope > .dot')) {
-          const inner = el.querySelector(':scope > .dot').getBoundingClientRect();
+          const dotEl = el.querySelector(':scope > .dot');
+          const inner = dotEl.getBoundingClientRect();
+          const dotColor = strokeOf(getComputedStyle(dotEl).backgroundColor);
           nodeElems.push({
             kind: 'ellipse', cx: x + w / 2, cy: y + h / 2, rx: w / 2, ry: h / 2,
-            fill: '#ffffff', stroke: '#000000', stroke_width: 1, dash: '',
+            fill: fillOf(cs.backgroundColor), stroke: strokeOf(cs.borderTopColor), stroke_width: 1, dash: '',
           });
           nodeElems.push({
             kind: 'ellipse',
@@ -381,17 +411,18 @@ function collectInBrowser() {
             cy: inner.top - oy + inner.height / 2,
             rx: inner.width / 2,
             ry: inner.height / 2,
-            fill: '#000000', stroke: '#000000', stroke_width: 1, dash: '',
+            fill: dotColor, stroke: dotColor, stroke_width: 1, dash: '',
           });
           continue;
         }
         // 5c) 菱形判断/选择（外透明内 rotate(45deg)）
         if (cs.borderTopStyle === 'none' && el.firstElementChild && (el.firstElementChild.style.transform || '').includes('rotate(45deg)')) {
           const cx = x + w / 2, cy = y + h / 2;
+          const diamondCs = getComputedStyle(el.firstElementChild);
           nodeElems.push({
             kind: 'polygon',
             point_list: [[cx, y], [x + w, cy], [cx, y + h], [x, cy]],
-            fill: '#ffffff', stroke: '#000000', stroke_width: 1, dash: '',
+            fill: fillOf(diamondCs.backgroundColor), stroke: strokeOf(diamondCs.borderTopColor), stroke_width: 1, dash: '',
           });
           continue;
         }
@@ -409,12 +440,12 @@ function collectInBrowser() {
               w: cap.w,
               h: (y + h) - cap.y,
               cap_h: cap.h,
-              fill: '#ffffff', stroke: '#000000', stroke_width: 1, dash: '',
+              fill: fillOf(cs.backgroundColor), stroke: strokeOf(cs.borderLeftColor), stroke_width: 1, dash: '',
             });
           } else {
             nodeElems.push({
               kind: 'rect', x, y, w, h, rx: 0,
-              fill: '#ffffff', stroke: '#000000', stroke_width: 1, dash: '',
+              fill: fillOf(cs.backgroundColor), stroke: strokeOf(cs.borderLeftColor), stroke_width: 1, dash: '',
             });
           }
           // 旧有的五种图把 15 号字一律压成粗体；用例图、部署图按画出来的字重取（数据库的说明行是常规字）
@@ -425,7 +456,7 @@ function collectInBrowser() {
         const rx = parseFloat(cs.borderTopLeftRadius) || 0;
         nodeElems.push({
           kind: 'rect', x, y, w, h, rx,
-          fill: '#ffffff', stroke: '#000000', stroke_width: 1, dash: '',
+          fill: fillOf(cs.backgroundColor), stroke: strokeOf(cs.borderTopColor), stroke_width: 1, dash: '',
         });
         const nodeBold = !cls.contains('note') && boldMainTypes.has(figType) ? isMainTextEl : false;
         // 检查内部带 border-top 的分隔区（类图属性栏、状态图内部活动栏）
@@ -440,7 +471,7 @@ function collectInBrowser() {
               nodeElems.push({
                 kind: 'polyline',
                 point_list: [[x, sy], [x + w, sy]],
-                fill: 'none', stroke: '#000000', stroke_width: 1, dash: '', marker_start: '', marker_end: '',
+                fill: 'none', stroke: strokeOf(scs.borderTopColor), stroke_width: 1, dash: '', marker_start: '', marker_end: '',
               });
             }
             const subAlign = scs.textAlign === 'left' ? 'start' : 'middle';
@@ -474,7 +505,7 @@ function collectInBrowser() {
         const rx1 = Math.max(...xs), ry1 = Math.max(...ys);
         bgElems.push({
           kind: 'rect', x: rx0, y: ry0, w: rx1 - rx0, h: ry1 - ry0, rx: 0,
-          fill: 'none', stroke: '#000000', stroke_width: 1, dash: segs.some((s) => s.dashed) ? '5 4' : '',
+          fill: 'none', stroke: segs[0].color, stroke_width: 1, dash: segs.some((s) => s.dashed) ? '5 4' : '',
         });
         continue;
       }
@@ -483,7 +514,7 @@ function collectInBrowser() {
         for (const s of segs) {
           bgElems.push({
             kind: 'polyline', point_list: [s.p1, s.p2],
-            fill: 'none', stroke: '#000000', stroke_width: 1,
+            fill: 'none', stroke: s.color, stroke_width: 1,
             dash: s.dashed ? '5 4' : '', marker_start: '', marker_end: '',
           });
         }
@@ -502,7 +533,7 @@ function collectInBrowser() {
         if (markerOf(decl.start)) pts[0] = tipOf(decl.tipStart);
         if (markerOf(decl.end)) pts[pts.length - 1] = tipOf(decl.tipEnd);
         edgePolylines.push({
-          edgeKey, kind: 'polyline', point_list: pts, fill: 'none', stroke: '#000000', stroke_width: 1,
+          edgeKey, kind: 'polyline', point_list: pts, fill: 'none', stroke: segs[0].color, stroke_width: 1,
           dash: dashed ? '5 4' : '', marker_start: markerOf(decl.start), marker_end: markerOf(decl.end), declared: true,
         });
         continue;
@@ -512,7 +543,7 @@ function collectInBrowser() {
         kind: 'polyline',
         point_list: pts,
         fill: 'none',
-        stroke: '#000000',
+        stroke: segs[0].color,
         stroke_width: 1,
         dash: dashed ? '5 4' : '',
         marker_start: '',
@@ -607,7 +638,7 @@ function collectInBrowser() {
         for (const sl of cluster) {
           nodeElems.push({
             kind: 'polyline', point_list: [sl.p1, sl.p2],
-            fill: 'none', stroke: '#000000', stroke_width: 1, dash: '', marker_start: '', marker_end: '',
+            fill: 'none', stroke: sl.color, stroke_width: 1, dash: '', marker_start: '', marker_end: '',
           });
         }
       }
@@ -618,7 +649,7 @@ function collectInBrowser() {
       if (!ln.used) {
         bgElems.push({
           kind: 'polyline', point_list: [ln.p1, ln.p2],
-          fill: 'none', stroke: '#000000', stroke_width: 1, dash: '', marker_start: '', marker_end: '',
+          fill: 'none', stroke: ln.color, stroke_width: 1, dash: '', marker_start: '', marker_end: '',
         });
       }
     }
@@ -775,11 +806,12 @@ function collectInBrowser() {
         return;
       }
 
-      // 层标题框 .layer-name：使用无框透明承载框吸收居中文字，仅对 CSS 实际有边框的一侧画分隔线（避免与外层 .layer 边框双线叠加）
+      // 层标题框 .layer-name：使用无框承载框吸收居中文字（底色照画出来的取：黑白图透明，用了主题时是浅色），
+      // 仅对 CSS 实际有边框的一侧画分隔线（避免与外层 .layer 边框双线叠加）
       if (cls.contains('layer-name')) {
         elements.push({
           kind: 'rect', x, y, w, h, rx: 0,
-          fill: 'none', stroke: 'none', stroke_width: 0, dash: '',
+          fill: parseColor(cs.backgroundColor), stroke: 'none', stroke_width: 0, dash: '',
         });
         const bwT = parseFloat(cs.borderTopWidth) || 0;
         const bwR = parseFloat(cs.borderRightWidth) || 0;
@@ -1405,6 +1437,18 @@ function elementToSvgXml(el) {
   return '';
 }
 
+/**
+ * 给浏览器预览的六个箭头：挂了箭头的线都是同一种颜色时画成这种颜色，否则画成黑色。
+ * 转换脚本只认线上写的箭头名字，不看这里画的颜色（../../doc-output/references/static-svg.md 第 5 节）。
+ * @param {object[]} element_list 图元
+ * @returns {string} <marker> 们
+ */
+function previewMarkerDefs(element_list) {
+  const color_set = new Set(element_list.filter((el) => el.kind === 'polyline' && (el.marker_start || el.marker_end)).map((el) => el.stroke));
+  const color = color_set.size === 1 ? [...color_set][0] : '#000000';
+  return PREVIEW_MARKER_DEFS.split('#000000').join(color);
+}
+
 function buildStaticHtml(title, data) {
   const body = data.element_list.map(elementToSvgXml).filter(Boolean).join('\n  ');
   return `<!DOCTYPE html>
@@ -1420,7 +1464,7 @@ function buildStaticHtml(title, data) {
 <body data-rendered="1">
 <div class="diagram">
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="${esc(data.view_box)}" width="${fmt(data.width)}" height="${fmt(data.height)}">
-  <defs>${PREVIEW_MARKER_DEFS}</defs>
+  <defs>${previewMarkerDefs(data.element_list)}</defs>
   ${body}
 </svg>
 </div>

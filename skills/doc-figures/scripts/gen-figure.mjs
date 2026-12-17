@@ -1,27 +1,31 @@
 #!/usr/bin/env node
 /**
- * 图生成：把图的定义（JSON）生成只用 HTML 与 CSS 画出的黑白 UML 图，每个定义一个同名 .html。
+ * 图生成：把图的定义（JSON）生成只用 HTML 与 CSS 画出的 UML 图，每个定义一个同名 .html。缺省是黑白图；
+ * 定义所在的目录里有主题文件 figure-theme.json 时照它上色（找法、写法见 lib/figure-theme.mjs），并打印一行说明用了哪个主题色。
  *
  * 用法：node <技能目录>/scripts/gen-figure.mjs <定义.json 或 定义目录> <输出目录>
  *
- * 在任何目录下运行都行，相对路径按当前目录解析。给目录时取其中全部 .json（不进子目录）；输出目录不存在时自动建。
+ * 在任何目录下运行都行，相对路径按当前目录解析。给目录时取其中全部 .json（不进子目录，主题文件除外）；输出目录不存在时自动建。
  * 定义里的 type 区分图的种类：sequence（时序图）、activity（活动图）、state（状态图）、
  * class（概念数据关系图）、component（组件图）、usecase（用例图）、deployment（部署图）。共同写法见
  * <技能目录>/references/uml.md，各种图的写法见同目录的 sequence.md、activity.md、state.md、class.md、component.md、
  * usecase.md、deployment.md。
- * 定义有错时逐条报出、不生成该图，退出码为 1；“需留意”只提示，照常生成；参数不对时退出码为 2。
+ * 定义有错时逐条报出、不生成该图，退出码为 1；主题文件写错时逐条报出、一张图也不生成，退出码也是 1；
+ * 给的文件就是主题文件时报“这是主题文件，不是图的定义”，退出码也是 1。
+ * “需留意”只提示，照常生成；参数不对时退出码为 2。
  */
 import fs from 'node:fs';
 import path from 'node:path';
 import { createIssueList, isPlainObject } from './lib/definition-check.mjs';
-import { pageHtml } from './lib/html-kit.mjs';
+import { THEME_FILE, THEME_FILE_GIVEN, ThemeError, isThemeFile, loadTheme, themeLine } from './lib/figure-theme.mjs';
+import { inkOf, pageHtml } from './lib/html-kit.mjs';
 import { checkSequence, renderSequence } from './lib/sequence-figure.mjs';
 import { GRID_TYPE_LIST, checkGridFigure, renderGridFigure } from './lib/grid-figures.mjs';
 
 const TYPE_LIST = ['sequence', ...GRID_TYPE_LIST];
 
 /**
- * 列出要生成的定义文件：给的是文件就只有它，给的是目录就取其中全部 .json（不进子目录）。
+ * 列出要生成的定义文件：给的是文件就只有它，给的是目录就取其中全部 .json（不进子目录，主题文件不算定义）。
  * @param {string} input_path 定义文件或目录
  * @returns {string[]} 定义文件的绝对路径
  */
@@ -31,7 +35,7 @@ function listDefinitionFiles(input_path) {
   if (fs.statSync(resolved).isFile()) return [resolved];
   return fs
     .readdirSync(resolved)
-    .filter((name) => name.endsWith('.json'))
+    .filter((name) => name.endsWith('.json') && name !== THEME_FILE)
     .sort()
     .map((name) => path.join(resolved, name));
 }
@@ -40,9 +44,10 @@ function listDefinitionFiles(input_path) {
  * 生成一个定义：读入、检查、排版、写出 HTML。
  * @param {string} file_path 定义文件
  * @param {string} out_dir 输出目录
+ * @param {{ line: string, tint: string }} ink 墨色，见 lib/html-kit.mjs
  * @returns {{ ok: boolean, line_list: string[] }} 是否生成成功与要打印的各行
  */
-function generateOne(file_path, out_dir) {
+function generateOne(file_path, out_dir, ink) {
   const name = path.basename(file_path, '.json');
   const issue = createIssueList();
   let definition;
@@ -63,12 +68,12 @@ function generateOne(file_path, out_dir) {
   }
   let figure;
   try {
-    figure = definition.type === 'sequence' ? renderSequence(definition, issue) : renderGridFigure(definition, issue);
+    figure = definition.type === 'sequence' ? renderSequence(definition, issue, ink) : renderGridFigure(definition, issue, ink);
   } catch (error) {
     return { ok: false, line_list: [`${name}：排版失败，未生成：${error.message}`] };
   }
   const out_path = path.join(out_dir, `${name}.html`);
-  fs.writeFileSync(out_path, pageHtml(definition.title || name, definition.type, figure.width, figure.height, figure.body));
+  fs.writeFileSync(out_path, pageHtml(definition.title || name, definition.type, figure.width, figure.height, figure.body, ink));
   // 输出在当前目录之下时打印相对路径，否则打印绝对路径
   const shown_path = path.relative(process.cwd(), out_path).startsWith('..') ? out_path : path.relative(process.cwd(), out_path);
   return {
@@ -93,10 +98,25 @@ if (!file_list.length) {
   console.error(`${input_path} 里没有 .json 定义`);
   process.exit(2);
 }
+// 给的文件就是主题文件：当作定义有错，不读主题、不写文件
+if (file_list.length === 1 && isThemeFile(file_list[0])) {
+  console.log(`${path.basename(file_list[0], '.json')}：${THEME_FILE_GIVEN}\n1 个定义有错，未生成`);
+  process.exit(1);
+}
+// 主题文件在定义所在的目录里找：给的是目录就是它，给的是文件就是文件所在的目录
+let theme;
+try {
+  theme = loadTheme(path.dirname(file_list[0]));
+} catch (error) {
+  if (!(error instanceof ThemeError)) throw error;
+  console.log([`主题文件 ${error.file} 有 ${error.problem_list.length} 处错误，一张图也没有生成`, ...error.problem_list.map((item) => `  错误：${item}`)].join('\n'));
+  process.exit(1);
+}
+if (theme) console.log([themeLine(theme), ...(theme.notice ? [`  需留意：${theme.notice}`] : [])].join('\n'));
 fs.mkdirSync(path.resolve(out_dir), { recursive: true });
 let failure_count = 0;
 for (const file_path of file_list) {
-  const result = generateOne(file_path, path.resolve(out_dir));
+  const result = generateOne(file_path, path.resolve(out_dir), inkOf(theme));
   if (!result.ok) failure_count += 1;
   console.log(result.line_list.join('\n'));
 }

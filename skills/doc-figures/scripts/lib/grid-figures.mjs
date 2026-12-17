@@ -6,7 +6,7 @@
  * 用例图另有 boundary（系统边界的名称，边界圈住全部用例），部署图另有 groups（运行节点的框与外部边界）。
  */
 import { checkArray, checkEnum, checkId, checkKeys, checkPositiveInt, checkStereotypeNotChinese, checkString, isPlainObject } from './definition-check.mjs';
-import { CYLINDER_CAP, HEAD_SIZE, NAME_LINE, NAME_SIZE, TEXT_LINE, TEXT_SIZE, cylinderHtml, escapeHtml, hLine, lineEnd, polyline, px, textLines, vLine } from './html-kit.mjs';
+import { BLACK_INK, CYLINDER_CAP, HEAD_SIZE, NAME_LINE, NAME_SIZE, TEXT_LINE, TEXT_SIZE, cylinderHtml, escapeHtml, hLine, lineEnd, polyline, px, textLines, vLine } from './html-kit.mjs';
 import { layoutGrid } from './grid-engine.mjs';
 import { blockWidth, lineCharCount, splitLines, textWidth } from './text-metrics.mjs';
 
@@ -806,9 +806,10 @@ function buildModel(definition) {
  * 网格图排版并生成图里的元素。
  * @param {object} definition 已检查过的定义
  * @param {object} issue 问题清单（排版中发现的情况记为需留意）
+ * @param {{ line: string, tint: string }} [ink] 墨色，见 html-kit.mjs：线和框用 ink.line；这几种图没有填浅色的名称区
  * @returns {{ width: number, height: number, body: string }} 图宽、图高与元素
  */
-export function renderGridFigure(definition, issue) {
+export function renderGridFigure(definition, issue, ink = BLACK_INK) {
   const model = buildModel(definition);
   const layout = layoutGrid(model, LAYOUT_OPTION_MAP[definition.type]);
   const declared = DECLARED_TYPE_SET.has(definition.type);
@@ -840,7 +841,7 @@ export function renderGridFigure(definition, issue) {
     const box = layout.lane_box[index];
     part_list.push(`<div class="ttl" style="left:${px(box.x)};top:${px(box.y)};width:${px(box.w)};height:${px(box.h)};text-align:center">${textLines([{ text: lane.name.text, bold: true }])}</div>`);
   });
-  for (const box of layout.node_box.values()) part_list.push(nodeHtml(box));
+  for (const box of layout.node_box.values()) part_list.push(nodeHtml(box, ink));
   for (const edge of model.edge_list) {
     const point_list = layout.edge_point.get(edge.id).map((point) => [...point]);
     if (edge.label_seg && edge.label_seg > point_list.length - 1) issue.warn(`edges[${edge.index}].label_seg`, `路线只有 ${point_list.length - 1} 段，标签放在了最后一段`);
@@ -853,7 +854,7 @@ export function renderGridFigure(definition, issue) {
       const tip = point_list[tip_index];
       const end = at_start ? 'start' : 'end';
       const direction = tip[0] > near[0] ? 'right' : tip[0] < near[0] ? 'left' : tip[1] > near[1] ? 'down' : 'up';
-      const head = lineEnd(kind, tip[0], tip[1], direction, declared ? `data-head-of="${escapeHtml(edge.id)}:${end}"` : undefined);
+      const head = lineEnd(kind, tip[0], tip[1], direction, declared ? `data-head-of="${escapeHtml(edge.id)}:${end}"` : undefined, ink.line);
       head_html.push(head.html);
       tip_map[end] = [tip[0], tip[1]];
       // 线停在符号的底边，箭头尖贴着节点
@@ -911,9 +912,10 @@ function declaredEnds(edge, tip_map) {
 /**
  * 画一个节点。
  * @param {object} box 节点框（含节点信息）
+ * @param {{ line: string }} ink 墨色
  * @returns {string} HTML 片段
  */
-function nodeHtml(box) {
+function nodeHtml(box, ink) {
   const node = box.node;
   const position = `left:${px(box.x)};top:${px(box.y)};width:${px(box.w)};height:${px(box.h)}`;
   const data = ` data-id="${escapeHtml(node.id)}"`;
@@ -921,20 +923,20 @@ function nodeHtml(box) {
   if (node.kind === 'final') return `<div class="node"${data} style="${position};border-radius:50%"><div class="dot" style="width:12px;height:12px"></div></div>`;
   // 用例：椭圆，名字居中；data-shape 供自检与压平按椭圆认
   if (node.shape === 'ellipse') return `<div class="node"${data} data-shape="ellipse" style="${position};border-radius:50%">${textLines(node.line_list)}</div>`;
-  if (node.shape === 'actor') return actorHtml(box, data, position);
+  if (node.shape === 'actor') return actorHtml(box, data, position, ink);
   if (node.shape === 'diamond') {
     const side = Math.round((box.w / Math.SQRT2) * 100) / 100;
-    return `<div class="node"${data} style="${position};border:none;background:transparent"><div style="width:${px(side)};height:${px(side)};border:1px solid #000;background:#fff;transform:rotate(45deg)"></div></div>`;
+    return `<div class="node"${data} style="${position};border:none;background:transparent"><div style="width:${px(side)};height:${px(side)};border:1px solid ${ink.line};background:#fff;transform:rotate(45deg)"></div></div>`;
   }
-  if (node.shape === 'cylinder') return cylinderHtml(box.x, box.y, box.w, box.h, node.line_list).replace('class="node cyl"', `class="node cyl"${data}`);
+  if (node.shape === 'cylinder') return cylinderHtml(box.x, box.y, box.w, box.h, node.line_list, ink).replace('class="node cyl"', `class="node cyl"${data}`);
   if (node.kind === 'class') {
     const head = `<div style="padding:5px 12px">${textLines(node.head_list)}</div>`;
-    const body = node.attribute_list.length ? `<div style="align-self:stretch;border-top:1px solid #000;padding:4px 10px;text-align:left;flex:1">${textLines(node.attribute_list)}</div>` : '';
+    const body = node.attribute_list.length ? `<div style="align-self:stretch;border-top:1px solid ${ink.line};padding:4px 10px;text-align:left;flex:1">${textLines(node.attribute_list)}</div>` : '';
     return `<div class="node"${data} style="${position};justify-content:flex-start">${head}${body}</div>`;
   }
   if (node.kind === 'state' && node.activity_list.length) {
     const head = `<div style="padding:7px 12px 6px">${textLines(node.line_list)}</div>`;
-    const body = `<div style="align-self:stretch;border-top:1px solid #000;padding:3px 10px 4px;flex:1;display:flex;flex-direction:column;justify-content:center">${textLines(node.activity_list)}</div>`;
+    const body = `<div style="align-self:stretch;border-top:1px solid ${ink.line};padding:3px 10px 4px;flex:1;display:flex;flex-direction:column;justify-content:center">${textLines(node.activity_list)}</div>`;
     return `<div class="node round"${data} style="${position};justify-content:flex-start">${head}${body}</div>`;
   }
   return `<div class="node${node.shape === 'round' ? ' round' : ''}"${data} style="${position}">${textLines(node.line_list)}</div>`;
@@ -948,9 +950,10 @@ function nodeHtml(box) {
  * @param {object} box 节点框（含节点信息）
  * @param {string} data data-id 属性
  * @param {string} position 位置与尺寸的样式
+ * @param {{ line: string }} ink 墨色：人形的线条用 line，头是白底
  * @returns {string} HTML 片段
  */
-function actorHtml(box, data, position) {
+function actorHtml(box, data, position, ink) {
   const node = box.node;
   const f = ACTOR_FIGURE;
   const x0 = (box.w - f.width) / 2;
@@ -967,14 +970,14 @@ function actorHtml(box, data, position) {
   const coordinate = (value) => Math.round(value * 100) / 100;
   const head_data = [cx, y0 + radius, radius].map(coordinate).join(',');
   const lines_data = line_list.map((point_list) => point_list.map((point) => point.map(coordinate).join(',')).join(' ')).join(';');
-  const stroke = (left, top, width, height) => `<div data-part="figure" style="position:absolute;left:${px(left)};top:${px(top)};width:${px(width)};height:${px(height)};background:#000"></div>`;
+  const stroke = (left, top, width, height) => `<div data-part="figure" style="position:absolute;left:${px(left)};top:${px(top)};width:${px(width)};height:${px(height)};background:${ink.line}"></div>`;
   const leg = (to_x) => {
     const length = Math.hypot(to_x - cx, foot_y - hip[1]);
     const angle = Math.round(Math.atan2(foot_y - hip[1], to_x - cx) * 10000) / 10000;
-    return `<div data-part="figure" style="position:absolute;left:${px(cx)};top:${px(hip[1] - 0.5)};width:${px(length)};height:1px;background:#000;transform-origin:0 50%;transform:rotate(${angle}rad)"></div>`;
+    return `<div data-part="figure" style="position:absolute;left:${px(cx)};top:${px(hip[1] - 0.5)};width:${px(length)};height:1px;background:${ink.line};transform-origin:0 50%;transform:rotate(${angle}rad)"></div>`;
   };
   const part_list = [
-    `<div data-part="figure" style="position:absolute;left:${px(cx - radius)};top:${px(y0)};width:${px(f.head)};height:${px(f.head)};border:1px solid #000;border-radius:50%;background:#fff"></div>`,
+    `<div data-part="figure" style="position:absolute;left:${px(cx - radius)};top:${px(y0)};width:${px(f.head)};height:${px(f.head)};border:1px solid ${ink.line};border-radius:50%;background:#fff"></div>`,
     stroke(cx - 0.5, y0 + f.head, 1, f.hip_y - f.head),
     stroke(cx - f.hand_x, y0 + f.arm_y - 0.5, f.hand_x * 2, 1),
     leg(cx - f.foot_x),

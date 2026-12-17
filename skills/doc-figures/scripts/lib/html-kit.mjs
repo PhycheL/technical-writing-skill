@@ -4,6 +4,9 @@
  * 坐标约定：线的坐标是线条中心；横线 y=10 占 9.5～10.5 像素。节点框用整数坐标与偶数宽高，
  * 中心落在整数上，从中心引出的线在 2 倍像素密度下正好对齐像素。
  * 图里只有 div 与内嵌样式：线是 1 像素宽的 div，虚线用重复渐变，箭头用边框三角形或旋转的细线。
+ *
+ * 颜色由“墨色”（ink）定：line 是线和框的颜色，tint 是名称区填的浅色（黑白图为空串，名称区不填色）。
+ * 黑白图用 BLACK_INK，写出的 HTML 与不分墨色时逐字节相同；用了主题时由 inkOf 按主题给出，见 figure-theme.mjs。
  */
 
 const FONT_FAMILY = '"PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif';
@@ -55,6 +58,33 @@ const CSS = `
   .figure .round { border-radius: 10px; }
   .figure .dot { border-radius: 50%; background: #000; }
 `;
+
+/** 黑白图的墨色：线和框是黑的，名称区不填色 */
+export const BLACK_INK = Object.freeze({ line: '#000', tint: '' });
+
+/**
+ * 按主题给出墨色：没有主题时是 BLACK_INK。
+ * @param {{ color: string, tint: string } | null} theme 主题，见 figure-theme.mjs 的 loadTheme
+ * @returns {{ line: string, tint: string }} 墨色
+ */
+export function inkOf(theme) {
+  return theme ? { line: theme.color, tint: theme.tint } : BLACK_INK;
+}
+
+/**
+ * 用了主题时追加在样式表后面的几条：线、斜线、实心圆点和节点的边框改用主题色；字仍是黑色。
+ * 节点自己在内嵌样式里写了 border:none 的（菱形、参与者）不受影响。
+ * @param {string} line 线和框的颜色
+ * @returns {string} 样式
+ */
+function themeCss(line) {
+  return `  /* 主题色：线和框 */
+  .figure .ln, .figure .sl, .figure .dot { background: ${line}; }
+  .figure .ln.dh { background: repeating-linear-gradient(90deg, ${line} 0 5px, transparent 5px 9px); }
+  .figure .ln.dv { background: repeating-linear-gradient(180deg, ${line} 0 5px, transparent 5px 9px); }
+  .figure .node { border-color: ${line}; }
+`;
+}
 
 /**
  * 转义写进 HTML 的文字。
@@ -163,10 +193,11 @@ export function polyline(point_list, option = {}) {
  * @param {number} length 沿线长度
  * @param {number} half 半宽
  * @param {string} [attrs] 另加的属性
+ * @param {string} [line] 颜色
  * @returns {string} HTML 片段
  */
-function filledTriangle(tip_x, tip_y, direction, length, half, attrs) {
-  const solid = `${px(length)} solid #000`;
+function filledTriangle(tip_x, tip_y, direction, length, half, attrs, line = BLACK_INK.line) {
+  const solid = `${px(length)} solid ${line}`;
   const clear = `${px(half)} solid transparent`;
   const style_map = {
     right: `left:${px(tip_x - length)};top:${px(tip_y - half)};border-width:0;border-left:${solid};border-top:${clear};border-bottom:${clear}`,
@@ -184,14 +215,15 @@ function filledTriangle(tip_x, tip_y, direction, length, half, attrs) {
  * @param {number} tip_y 尖端 y
  * @param {string} direction 符号指向：right、left、down、up
  * @param {string} [attrs] 另加在符号每一笔上的属性（如标明它属于哪条线的哪一端）
+ * @param {string} [line] 线的颜色：实心的符号用它填（斜线、短线的颜色由样式表定）
  * @returns {{ html: string, stop: number }} HTML 片段；stop 是连线应在离尖端多远处停下
  */
-export function lineEnd(kind, tip_x, tip_y, direction, attrs) {
+export function lineEnd(kind, tip_x, tip_y, direction, attrs, line = BLACK_INK.line) {
   const { length, half } = HEAD_SIZE[kind];
   const [ux, uy] = DIRECTION_VECTOR[direction];
   const [nx, ny] = [-uy, ux];
   const at = (along, side) => [tip_x - ux * along + nx * side, tip_y - uy * along + ny * side];
-  if (kind === 'filled') return { html: filledTriangle(tip_x, tip_y, direction, length, half, attrs), stop: length - 1 };
+  if (kind === 'filled') return { html: filledTriangle(tip_x, tip_y, direction, length, half, attrs, line), stop: length - 1 };
   if (kind === 'open') {
     const [ax, ay] = at(length, half);
     const [bx, by] = at(length, -half);
@@ -207,7 +239,7 @@ export function lineEnd(kind, tip_x, tip_y, direction, attrs) {
   const [backx, backy] = at(length, 0);
   if (kind === 'diamond-filled') {
     const opposite = { right: 'left', left: 'right', down: 'up', up: 'down' }[direction];
-    return { html: filledTriangle(tip_x, tip_y, direction, length / 2, half, attrs) + filledTriangle(backx, backy, opposite, length / 2, half, attrs), stop: length };
+    return { html: filledTriangle(tip_x, tip_y, direction, length / 2, half, attrs, line) + filledTriangle(backx, backy, opposite, length / 2, half, attrs, line), stop: length };
   }
   const [ax, ay] = [mx + nx * half, my + ny * half];
   const [bx, by] = [mx - nx * half, my - ny * half];
@@ -235,13 +267,16 @@ export function textLines(line_list) {
  * @param {number} width 宽
  * @param {number} height 总高
  * @param {Array<{ text: string, size?: number, bold?: boolean }>} line_list 文字行
+ * @param {{ line: string }} [ink] 墨色：顶面椭圆的边框用 line
+ * @param {string} [fill] 填色：空串时是白底（圆柱本身的白底来自样式表）；名称区的圆柱填浅色
  * @returns {string} HTML 片段
  */
-export function cylinderHtml(left, top, width, height, line_list) {
+export function cylinderHtml(left, top, width, height, line_list, ink = BLACK_INK, fill = '') {
   const half = CYLINDER_CAP / 2;
+  const body_fill = fill ? `;background:${fill}` : '';
   return [
-    `<div class="node cyl" style="left:${px(left)};top:${px(top + half)};width:${px(width)};height:${px(height - half)};border-top:none;border-radius:0 0 ${px(width / 2)} ${px(width / 2)} / 0 0 ${px(half)} ${px(half)};padding-top:${px(half)}">${textLines(line_list)}</div>`,
-    `<div class="cap" style="left:${px(left)};top:${px(top)};width:${px(width)};height:${px(CYLINDER_CAP)};border:1px solid #000;border-radius:50%;background:#fff"></div>`,
+    `<div class="node cyl" style="left:${px(left)};top:${px(top + half)};width:${px(width)};height:${px(height - half)};border-top:none;border-radius:0 0 ${px(width / 2)} ${px(width / 2)} / 0 0 ${px(half)} ${px(half)};padding-top:${px(half)}${body_fill}">${textLines(line_list)}</div>`,
+    `<div class="cap" style="left:${px(left)};top:${px(top)};width:${px(width)};height:${px(CYLINDER_CAP)};border:1px solid ${ink.line};border-radius:50%;background:${fill || '#fff'}"></div>`,
   ].join('');
 }
 
@@ -252,15 +287,16 @@ export function cylinderHtml(left, top, width, height, line_list) {
  * @param {number} width 图宽
  * @param {number} height 图高
  * @param {string} body 图里的元素
+ * @param {{ line: string }} [ink] 墨色：不是 BLACK_INK 时在样式表后面追加主题色的几条
  * @returns {string} 完整 HTML
  */
-export function pageHtml(title, type, width, height, body) {
+export function pageHtml(title, type, width, height, body, ink = BLACK_INK) {
   return `<!doctype html>
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
 <title>${escapeHtml(title)}</title>
-<style>${CSS}</style>
+<style>${CSS}${ink === BLACK_INK ? '' : themeCss(ink.line)}</style>
 </head>
 <body>
 <h1>${escapeHtml(title)}</h1>

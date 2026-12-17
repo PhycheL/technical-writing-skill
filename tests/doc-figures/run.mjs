@@ -32,6 +32,12 @@
  * 静态 SVG 里逐条线核对两端落在哪个形状的轮廓上、方向、虚实和两端的符号；该拦住的反例和定义写错的各种情形要报错、
  * 不生成，报错的字段和说明是定下的；把画对的 HTML 改坏，自检要报得出。
  * 第十一节是组件图的两个反例（也在 fixtures/counterexamples/）：挤在一起的箭头压平后各归各的线；线和标签不进无关的分组框。
+ * 第十二节是上色，也没有旧脚本可对照：十种图（技能里 UML 七种的样例，层次框图的样例与 fixtures/layers-multi.json，组成图、
+ * 甘特图的样例）拷进临时目录，放主题文件出一套、不放出一套对照。生成的输出除主题那一行外相同，自检的输出相同，PNG 尺寸相同、
+ * 有主题色的像素；静态 SVG 去掉颜色后相同，逐个图元的颜色照 look.md“颜色”（字不变，黑线和实心图形换主题色，名称区填浅色，
+ * 填浅色的个数是定下的数）；层次框图的层间说明连同两侧的 ⇧ 在截图和静态 SVG 里都是黑字。主题文件写错的五种情形，四个生成脚本
+ * 都报错、写明文件和字段、不生成，退出码与定义有错时相同；把主题文件本身当定义交给四个生成脚本，报“这是主题文件”，同样不生成、
+ * 退出码相同；主题色太浅时报“需留意”、分用户给的与自己取的说怎么办、照常生成。
  *
  * 运行要求：Node、本机 Chrome；playwright-core 装在系统临时目录下的 figure-playwright，或用 FIGURE_PLAYWRIGHT_DIR 指明。
  * 旧脚本用各自的环境变量（FIGURE_*、LAYER_*、SHOT_*）找它；新脚本只在装在别处时才给 FIGURE_PLAYWRIGHT_DIR。
@@ -1350,6 +1356,280 @@ console.log('\n十一、组件图的两个反例');
   const label_box = label && textBox(label);
   const label_out = Boolean(label_box && frame) && (label_box.x2 <= frame.x1 || label_box.x1 >= frame.x2 || label_box.y2 <= frame.y1 || label_box.y1 >= frame.y2);
   check('component-wall：“归档请求”线绕开审批分系统的框，标签也在框外', Boolean(frame && line) && !polylineEnters(line.point_list, frame) && label_out, line ? line.point_list.map((point) => point.join(',')).join(' ') : '找不到线');
+}
+
+// ---------- 十二、上色：定义目录里的主题文件 ----------
+
+console.log('\n十二、上色');
+{
+  const THEME = '#1F4E79';
+  // 浅色：主题色占 15%、白占 85%，各分量四舍五入
+  const TINT = '#DDE4EB';
+  const [theme_lc, tint_lc] = [THEME.toLowerCase(), TINT.toLowerCase()];
+  const UML_KIND_LIST = ['activity-version-publish', 'class-version-model', 'component-version-arch', 'sequence-version-publish', 'state-form-version', 'usecase-form-version', 'deployment-form-version'];
+  const LAYER_ID_LIST = ['tool-3-7', 'tool-a', 'tool-b'];
+  // 压平后填浅色的图元个数：时序图的参与者框（圆柱是一个组和顶盖），层次框图的层名框（tool-a 三层，单个侧栏框不填；
+  // tool-b 三层加侧栏里的一层），组成图的根框和模块框，甘特图的非关键任务条（含图例）；别的图没有
+  const TINT_COUNT = { 'sequence-version-publish': 5, 'tool-3-7': 4, 'tool-a': 3, 'tool-b': 4, 'composition-example': 4, 'schedule-example': 2 };
+
+  /**
+   * 十种图出一套：定义拷进 <in>/theme/<套>/ 的四个目录，color 不空时每个目录放一份主题文件；出页面、PNG，跑自检，压平。
+   * @param {string} variant 套名
+   * @param {string} color 主题色，空串为黑白
+   * @returns {object} 各目录与各次运行
+   */
+  const makeSet = (variant, color) => {
+    const in_dir = path.join(IN_ROOT, 'theme', variant);
+    const out_dir = path.join(NEW_ROOT, 'theme', variant);
+    const def_dir = Object.fromEntries(['uml', 'layers', 'composition', 'gantt'].map((name) => [name, path.join(in_dir, name)]));
+    const [uml_dir, layer_dir, split_dir, other_dir, svg_dir] = ['uml', 'layers', 'layers/split', 'other', 'svg'].map((name) => path.join(out_dir, name));
+    for (const dir of Object.values(def_dir)) fs.mkdirSync(dir, { recursive: true });
+    for (const name of UML_KIND_LIST) fs.copyFileSync(path.join(ASSETS, `${name}.json`), path.join(def_dir.uml, `${name}.json`));
+    fs.copyFileSync(path.join(ASSETS, 'layers-example.json'), path.join(def_dir.layers, 'layers-example.json'));
+    fs.copyFileSync(path.join(FIXTURES, 'layers-multi.json'), path.join(def_dir.layers, 'layers-multi.json'));
+    fs.copyFileSync(path.join(ASSETS, 'composition-example.json'), path.join(def_dir.composition, 'composition-example.json'));
+    fs.copyFileSync(path.join(ASSETS, 'schedule-example.json'), path.join(def_dir.gantt, 'schedule-example.json'));
+    if (color) for (const dir of Object.values(def_dir)) fs.writeFileSync(path.join(dir, 'figure-theme.json'), `{ "color": "${color}" }\n`);
+    const gen_list = [
+      { key: 'gen-figure', dir: def_dir.uml, result: run(path.join(NEW, 'gen-figure.mjs'), [def_dir.uml, uml_dir], NEW_ENV) },
+      ...['layers-example', 'layers-multi'].map((name) => ({
+        key: `gen-layers ${name}`, dir: def_dir.layers,
+        result: run(path.join(NEW, 'gen-layers.mjs'), [path.join(def_dir.layers, `${name}.json`), path.join(layer_dir, `${name}.html`), '--split', split_dir], NEW_ENV),
+      })),
+      { key: 'gen-composition', dir: def_dir.composition, result: run(path.join(NEW, 'gen-composition.mjs'), [path.join(def_dir.composition, 'composition-example.json'), path.join(other_dir, 'composition-example.html')], NEW_ENV) },
+      { key: 'gen_gantt', dir: def_dir.gantt, result: run(path.join(NEW, 'gen_gantt.mjs'), [path.join(def_dir.gantt, 'schedule-example.json'), path.join(other_dir, 'schedule-example.html')], NEW_ENV) },
+    ];
+    const check_list = [
+      { key: 'render-figures', result: run(path.join(NEW, 'render-figures.mjs'), [uml_dir], NEW_ENV) },
+      ...['layers-example', 'layers-multi'].map((name) => ({
+        key: `check-layers ${name}`, result: run(path.join(NEW, 'check-layers.mjs'), [path.join(layer_dir, `${name}.html`), path.join(layer_dir, 'check')], NEW_ENV),
+      })),
+    ];
+    const export_list = [uml_dir, split_dir, other_dir].map((dir) => run(path.join(NEW, 'export-html-to-svg.mjs'), [dir, svg_dir], NEW_ENV));
+    const png_list = [
+      ...UML_KIND_LIST.map((name) => path.join(uml_dir, `${name}.png`)),
+      ...LAYER_ID_LIST.map((id) => path.join(layer_dir, 'check', `${id}.png`)),
+      ...['composition-example', 'schedule-example'].map((name) => path.join(other_dir, `${name}.png`)),
+    ];
+    return { def_dir, uml_dir, svg_dir, gen_list, check_list, export_list, png_list };
+  };
+  const bw = makeSet('bw', '');
+  const blue = makeSet('blue', THEME);
+  // 两套的目录只差套名；比输出时换成同一个记号，并去掉主题那一行
+  const plain = (text) => text.split(path.join(IN_ROOT, 'theme', 'bw')).join('<套>').split(path.join(IN_ROOT, 'theme', 'blue')).join('<套>')
+    .split(path.join(NEW_ROOT, 'theme', 'bw')).join('<套>').split(path.join(NEW_ROOT, 'theme', 'blue')).join('<套>')
+    .split('\n').filter((line) => !line.startsWith('主题色 ')).join('\n');
+
+  // 生成：上色的每次都打印主题那一行，写明主题色、浅色和主题文件；黑白的不打印；别的输出（尺寸、自检、需留意）与黑白版相同
+  bw.gen_list.forEach((bw_gen, index) => {
+    const blue_gen = blue.gen_list[index];
+    const theme_line = `主题色 ${THEME}（浅色 ${TINT}），出自 ${path.join(blue_gen.dir, 'figure-theme.json')}`;
+    const printed = blue_gen.result.stdout.split('\n').includes(theme_line);
+    check(
+      `上色 ${blue_gen.key}：生成了，打印主题那一行；黑白版不打印这一行`,
+      blue_gen.result.status === 0 && printed && bw_gen.result.status === 0 && !bw_gen.result.stdout.includes('主题色'),
+      printed ? lastLine(blue_gen.result) : `没有这一行：${theme_line}`,
+    );
+    check(
+      `上色 ${blue_gen.key}：除主题那一行外，输出（尺寸、自检、需留意）与黑白版相同`,
+      plain(blue_gen.result.stdout) === plain(bw_gen.result.stdout) && plain(blue_gen.result.stderr) === plain(bw_gen.result.stderr),
+    );
+  });
+  {
+    const made_list = fs.readdirSync(blue.uml_dir).filter((name) => name.endsWith('.html')).sort();
+    check(
+      '上色 gen-figure 给目录：主题文件不当定义，只出 7 张图',
+      made_list.join() === UML_KIND_LIST.map((name) => `${name}.html`).sort().join() && !blue.gen_list[0].result.stdout.includes('figure-theme：'),
+      `${made_list.length} 张`,
+    );
+  }
+
+  // 自检：上色前后报的相同，都没有问题
+  bw.check_list.forEach((bw_check, index) => {
+    const blue_check = blue.check_list[index];
+    check(
+      `上色 ${blue_check.key}：自检没有问题，输出与黑白版相同`,
+      blue_check.result.status === 0 && plain(blue_check.result.stdout) === plain(bw_check.result.stdout),
+      lastLine(blue_check.result),
+    );
+  });
+
+  // PNG：尺寸与黑白版相同；上色的有主题色的像素，黑白的没有
+  /**
+   * 数 PNG 里一块范围内的像素：接近主题色的，接近黑色的（三个分量都低于 100）。
+   * @param {string} file PNG
+   * @param {number[]} [box] 范围 [x1, y1, x2, y2]，单位是 PNG 的像素；不给时数整张
+   * @returns {{ theme: number, dark: number }} 个数；文件不在时都是 -1
+   */
+  const pixelCount = (file, box) => {
+    if (!fs.existsSync(file)) return { theme: -1, dark: -1 };
+    const { channels, pixels } = decodePng(file);
+    const [width, height] = pngSize(file);
+    const [x1, y1, x2, y2] = box || [0, 0, width, height];
+    let [theme, dark] = [0, 0];
+    for (let y = Math.max(0, y1); y < Math.min(height, y2); y += 1) {
+      for (let x = Math.max(0, x1); x < Math.min(width, x2); x += 1) {
+        const index = (y * width + x) * channels;
+        const [red, green, blue_value] = [pixels[index], pixels[index + 1], pixels[index + 2]];
+        if (Math.abs(red - 0x1f) <= 24 && Math.abs(green - 0x4e) <= 24 && Math.abs(blue_value - 0x79) <= 24) theme += 1;
+        else if (red < 100 && green < 100 && blue_value < 100) dark += 1;
+      }
+    }
+    return { theme, dark };
+  };
+  bw.png_list.forEach((bw_png, index) => {
+    const blue_png = blue.png_list[index];
+    const name = path.basename(blue_png);
+    const both = fs.existsSync(bw_png) && fs.existsSync(blue_png);
+    const [bw_size, blue_size] = both ? [pngSize(bw_png).join('×'), pngSize(blue_png).join('×')] : ['', ''];
+    const [bw_count, blue_count] = both ? [pixelCount(bw_png).theme, pixelCount(blue_png).theme] : [-1, -1];
+    check(
+      `上色 ${name}：尺寸与黑白版相同，有主题色的像素，黑白版没有`,
+      both && bw_size === blue_size && blue_count > 0 && bw_count === 0,
+      both ? `${blue_size}，主题色像素 ${blue_count}（黑白版 ${bw_count}）` : '缺 PNG',
+    );
+  });
+
+  // 压平：逐个图元对照两版的颜色
+  check('上色 压平：两套都压平了', [...bw.export_list, ...blue.export_list].every((result) => result.status === 0), blue.export_list.map(lastLine).join('；'));
+  const DARK_SET = new Set(['#000000', '#111111', '#222222']);
+  /**
+   * 同一张图黑白版与上色版的静态 SVG，逐个图元对照填色和线色：
+   * 字不变；原来是黑色、近黑（#111111、#222222）的线和实心图形换成主题色；甘特图浅灰的非关键任务条（#d8d8d8）填浅色；
+   * 原来填白或不填的框可以填浅色（名称区，个数另核）；别的颜色不变。<defs> 里给浏览器预览的箭头：图里有挂箭头的线时
+   * 黑色换成主题色，没有时不变。去掉全部颜色以后两版逐字相同。
+   * @param {string} bw_page 黑白版
+   * @param {string} blue_page 上色版
+   * @returns {{ problem_list: string[], tint_count: number }} 对不上的地方，填浅色的图元个数
+   */
+  const colorProblems = (bw_page, blue_page) => {
+    const strip = (page) => page.replace(/#[0-9a-fA-F]{6}\b/g, '#').replace(/="none"/g, '="#"');
+    const problem_list = strip(bw_page) === strip(blue_page) ? [] : ['去掉颜色以后两版不同'];
+    const tagsOf = (page) => page.slice(page.indexOf('<svg')).match(/<defs>|<\/defs>|<[a-z]+\s[^>]*>/g) || [];
+    const colorsOf = (tag) => new Map([...tag.matchAll(/\s(fill|stroke)="([^"]*)"/g)].map(([, key, value]) => [key, value.toLowerCase()]));
+    const has_marker = /marker-(start|end)="url\(#/.test(bw_page);
+    const blue_tags = tagsOf(blue_page);
+    let [in_defs, tint_count] = [false, 0];
+    tagsOf(bw_page).forEach((bw_tag, index) => {
+      if (bw_tag === '<defs>' || bw_tag === '</defs>') {
+        in_defs = bw_tag === '<defs>';
+        return;
+      }
+      const name = bw_tag.match(/^<([a-z]+)/)[1];
+      const blue_colors = colorsOf(blue_tags[index] || '');
+      for (const [key, before] of colorsOf(bw_tag)) {
+        const after = blue_colors.get(key);
+        let expect = before;
+        if (in_defs) expect = has_marker && before === '#000000' ? theme_lc : before;
+        else if (name === 'text' || name === 'tspan') expect = before;
+        else if (DARK_SET.has(before)) expect = theme_lc;
+        else if (key === 'fill' && (before === '#d8d8d8' || ((before === '#ffffff' || before === 'none') && after === tint_lc))) expect = tint_lc;
+        if (!in_defs && key === 'fill' && after === tint_lc) tint_count += 1;
+        if (after !== expect && problem_list.length < 5) problem_list.push(`第 ${index + 1} 个 <${name}> 的 ${key}：${before} 变成 ${after}，应为 ${expect}`);
+      }
+    });
+    return { problem_list, tint_count };
+  };
+  const svg_name_list = [...UML_KIND_LIST, ...LAYER_ID_LIST, 'composition-example', 'schedule-example'];
+  for (const name of svg_name_list) {
+    const [bw_file, blue_file] = [path.join(bw.svg_dir, `${name}.html`), path.join(blue.svg_dir, `${name}.html`)];
+    if (!fs.existsSync(bw_file) || !fs.existsSync(blue_file)) {
+      check(`上色 ${name} 静态 SVG：线、框是主题色，名称区填浅色，字是黑的`, false, '没有压平');
+      continue;
+    }
+    const { problem_list, tint_count } = colorProblems(fs.readFileSync(bw_file, 'utf8'), fs.readFileSync(blue_file, 'utf8'));
+    const expect_tint = TINT_COUNT[name] || 0;
+    check(
+      `上色 ${name} 静态 SVG：线、框是主题色，名称区填浅色，字是黑的，只换了颜色`,
+      !problem_list.length && tint_count === expect_tint,
+      problem_list.join('；') || `填浅色的图元 ${tint_count} 个${tint_count === expect_tint ? '' : `，应为 ${expect_tint} 个`}`,
+    );
+  }
+
+  // 层次框图的层间说明连同两侧的 ⇧ 是一行字，上色后仍是黑色（look.md“颜色”）：tool-a 的“数据处理支撑”这一行，
+  // 页面截图里没有主题色、有黑字，静态 SVG 里这一行的字是黑色
+  {
+    const SUPPORT_TEXT = '⇧数据处理支撑⇧';
+    const page_file = path.join(blue.svg_dir, 'tool-a.html');
+    const page = fs.existsSync(page_file) ? fs.readFileSync(page_file, 'utf8') : '';
+    const support_tag = (page.match(/<text\s[^>]*>[\s\S]*?<\/text>/g) || []).find((tag) => tag.includes(SUPPORT_TEXT)) || '';
+    const fill_list = [...support_tag.matchAll(/\sfill="([^"]*)"/g)].map(([, value]) => value.toLowerCase());
+    const span = page ? svgParts(page).text_list.find((text) => text.text === SUPPORT_TEXT)?.span_list[0] : null;
+    // 截图是 2 倍像素，原点与静态 SVG 相同；数这一行字左右各 100、上 18、下 6 个 CSS 像素以内（两层的框线在这以外）
+    const png = blue.png_list.find((file) => path.basename(file) === 'tool-a.png');
+    const count = span ? pixelCount(png, [span.x - 100, span.y - 18, span.x + 100, span.y + 6].map((value) => Math.round(value * 2))) : { theme: -1, dark: -1 };
+    check(
+      `上色 tool-a：层间说明连同两侧的 ⇧ 仍是黑字（截图里这一行没有主题色，静态 SVG 里这一行是黑色）`,
+      fill_list.length > 0 && fill_list.every((value) => value === '#000000') && count.theme === 0 && count.dark > 0,
+      support_tag ? `静态 SVG 字色 ${[...new Set(fill_list)].join('、')}；截图这一行主题色像素 ${count.theme}，黑色像素 ${count.dark}` : '静态 SVG 里找不到这一行',
+    );
+  }
+
+  // 主题文件写错：报错写明文件和字段，一张图也不生成，退出码与定义有错时相同
+  const bad_theme_list = [
+    { name: '不是合法的 JSON', text: '{ "color": "#1F4E79"', expect: 'JSON 写法有误' },
+    { name: '不是对象', text: '["#1F4E79"]', expect: '应为一个对象' },
+    { name: '多写了字段', text: '{ "color": "#1F4E79", "tint": "#DDE4EB" }', expect: 'tint：没有这个字段' },
+    { name: '缺 color', text: '{}', expect: 'color：缺少' },
+    { name: '色值不对', text: '{ "color": "#1F4E7" }', expect: 'color：取值 "#1F4E7" 不对' },
+  ];
+  const generator_list = [
+    { key: 'gen-figure', script: 'gen-figure.mjs', source: path.join(ASSETS, 'state-form-version.json'), bad: '{ "type": "nosuch" }', args: (file, out) => [file, out] },
+    { key: 'gen-layers', script: 'gen-layers.mjs', source: path.join(ASSETS, 'layers-example.json'), bad: '{ "title": "x" }', args: (file, out) => [file, path.join(out, 'page.html')] },
+    { key: 'gen-composition', script: 'gen-composition.mjs', source: path.join(ASSETS, 'composition-example.json'), bad: '{ "title": "x" }', args: (file, out) => [file, path.join(out, 'page.html'), '--no-png'] },
+    { key: 'gen_gantt', script: 'gen_gantt.mjs', source: path.join(ASSETS, 'schedule-example.json'), bad: '{ "start_month": "2026-13" }', args: (file, out) => [file, path.join(out, 'page.html'), '--no-png'] },
+  ];
+  const madeIn = (dir) => fs.existsSync(dir) && fs.readdirSync(dir).some((name) => /\.(html|png)$/.test(name));
+  for (const generator of generator_list) {
+    const case_root = path.join(IN_ROOT, 'theme-bad', generator.key);
+    const out_root = path.join(NEW_ROOT, 'theme-bad', generator.key);
+    // 定义有错时的退出码
+    fs.mkdirSync(path.join(case_root, 'definition'), { recursive: true });
+    fs.writeFileSync(path.join(case_root, 'definition', 'bad.json'), generator.bad);
+    const definition_run = run(path.join(NEW, generator.script), generator.args(path.join(case_root, 'definition', 'bad.json'), path.join(out_root, 'definition')), NEW_ENV);
+    bad_theme_list.forEach((item, index) => {
+      const dir = path.join(case_root, `theme-${index + 1}`);
+      fs.mkdirSync(dir, { recursive: true });
+      const file = path.join(dir, path.basename(generator.source));
+      fs.copyFileSync(generator.source, file);
+      const theme_file = path.join(dir, 'figure-theme.json');
+      fs.writeFileSync(theme_file, item.text);
+      const out = path.join(out_root, `theme-${index + 1}`);
+      const result = run(path.join(NEW, generator.script), generator.args(file, out), NEW_ENV);
+      const output = `${result.stdout}\n${result.stderr}`;
+      const line = output.split('\n').find((text) => text.includes(item.expect))?.trim() || lastLine(result);
+      check(
+        `主题文件${item.name}：${generator.key} 报错写明文件和字段，不生成，退出码与定义有错时相同（${definition_run.status}）`,
+        result.status !== 0 && result.status === definition_run.status && output.includes(theme_file) && output.includes(item.expect) && !madeIn(out),
+        `退出码 ${result.status}；${line}`,
+      );
+    });
+    // 太浅的主题色：报“需留意”，说明用户给的色值照用、告诉用户由用户定，自己取的换深，照常生成
+    const light_dir = path.join(case_root, 'light');
+    fs.mkdirSync(light_dir, { recursive: true });
+    const light_file = path.join(light_dir, path.basename(generator.source));
+    fs.copyFileSync(generator.source, light_file);
+    fs.writeFileSync(path.join(light_dir, 'figure-theme.json'), '{ "color": "#EEEEEE" }\n');
+    const light_out = path.join(out_root, 'light');
+    const light = run(path.join(NEW, generator.script), generator.args(light_file, light_out), NEW_ENV);
+    const notice = light.stdout.split('\n').find((text) => text.includes('需留意') && text.includes('对比度只有 1.1:1，低于 3:1')
+      && text.includes('色值是用户给的：照用，把这一点告诉用户，建议换深一些的颜色，由用户定') && text.includes('是写图时自己取的：换一个'))?.trim();
+    check(`主题色太浅（#EEEEEE）：${generator.key} 报“需留意”，分用户给的与自己取的说怎么办，照常生成`, light.status === 0 && Boolean(notice) && madeIn(light_out), notice || lastLine(light));
+
+    // 把主题文件本身当定义交给生成脚本：报“这是主题文件，不是图的定义”，不打印主题那一行，不写文件，退出码与定义有错时相同
+    const given_dir = path.join(case_root, 'given');
+    fs.mkdirSync(given_dir, { recursive: true });
+    const given_file = path.join(given_dir, 'figure-theme.json');
+    fs.writeFileSync(given_file, `{ "color": "${THEME}" }\n`);
+    const given_out = path.join(out_root, 'given');
+    const given = run(path.join(NEW, generator.script), generator.args(given_file, given_out), NEW_ENV);
+    const given_output = `${given.stdout}\n${given.stderr}`;
+    check(
+      `把主题文件当定义交给 ${generator.key}：报“这是主题文件，不是图的定义”，不打印主题那一行，不写文件，退出码与定义有错时相同（${definition_run.status}）`,
+      given.status === definition_run.status && given_output.includes('这是主题文件，不是图的定义') && !given_output.includes('主题色') && !fs.existsSync(given_out),
+      `退出码 ${given.status}；${given_output.split('\n').find((text) => text.includes('这是主题文件'))?.trim() || lastLine(given)}`,
+    );
+  }
 }
 
 // ---------- 汇总 ----------

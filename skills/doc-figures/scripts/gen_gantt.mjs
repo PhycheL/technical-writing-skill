@@ -8,7 +8,10 @@
  * - 纯白底黑白/灰度出版级扁平 SVG（仅 rect / line / polygon / text，无 pattern / clipPath / filter / transform），
  *   图内不含图题与图号，天然兼容 export-html-to-svg.mjs → Visio (.vsdx) 转换；
  * - 内置 Playwright 实测几何自检（画布越界、左栏文字贴线、节点标签框内边距、底部说明列间距与 A4 排版高度 <= 850px），
- *   Playwright 的查找见 lib/launch-browser.mjs。
+ *   Playwright 的查找见 lib/launch-browser.mjs；
+ * - 定义所在的目录里有主题文件 figure-theme.json 时照它上色（找法、写法见 lib/figure-theme.mjs）：主框线、阶段汇总条、
+ *   关键路径任务条、进度节点用主题色，非关键任务条填浅色，原有的灰色与字照旧；打印一行说明用了哪个主题色。
+ *   主题文件写错，或给的数据就是主题文件时，报错、不生成，退出码 1。
  *
  * 用法：
  *   node gen_gantt.mjs <schedule-data.json> <输出.html> [--png <输出.png>] [--no-png] [--allow-milestones] [--node-label <名称>]
@@ -16,7 +19,30 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { THEME_FILE_GIVEN, ThemeError, isThemeFile, loadTheme, themeLine } from './lib/figure-theme.mjs';
 import { launchBrowser } from './lib/launch-browser.mjs';
+
+/** 黑白图里换成主题色的几样：主框线、阶段汇总条、关键路径任务条、非关键任务条、进度节点；其余的灰色不在这里，上色时照旧 */
+const BLACK_INK = {
+  frame: '#111111',
+  phase: '#111111',
+  critical_fill: '#222222',
+  critical_stroke: '#111111',
+  minor_fill: '#d8d8d8',
+  minor_stroke: '#222222',
+  node: '#000000',
+};
+
+/**
+ * 按主题给出颜色：没有主题时是 BLACK_INK；有主题时非关键任务条填浅色，其余几样用主题色。
+ * @param {{ color: string, tint: string } | null} theme 主题
+ * @returns {object} 与 BLACK_INK 同样的几项
+ */
+function inkOf(theme) {
+  if (!theme) return BLACK_INK;
+  const c = theme.color;
+  return { frame: c, phase: c, critical_fill: c, critical_stroke: c, minor_fill: theme.tint, minor_stroke: c, node: c };
+}
 
 function usage() {
   console.error(
@@ -197,6 +223,7 @@ function resolveNodeLabel(data, override) {
 }
 
 function buildGanttSvg(data, opts = {}) {
+  const ink = opts.ink || BLACK_INK;
   const totalMonths = Number(data.total_months);
   if (!Number.isInteger(totalMonths) || totalMonths < 1) {
     throw new Error(`total_months 须为正整数，当前为：${data.total_months}`);
@@ -361,10 +388,10 @@ function buildGanttSvg(data, opts = {}) {
 
   // ==================== 第 1 层：表头背景与表体行底纹 ====================
   push(
-    `<rect x="${TABLE_X}" y="${MARGIN_TOP}" width="${WBS_W}" height="${HEADER_H}" fill="#efefef" stroke="#111111" stroke-width="0.9"/>`
+    `<rect x="${TABLE_X}" y="${MARGIN_TOP}" width="${WBS_W}" height="${HEADER_H}" fill="#efefef" stroke="${ink.frame}" stroke-width="0.9"/>`
   );
   push(
-    `<rect x="${NAME_X}" y="${MARGIN_TOP}" width="${NAME_W}" height="${HEADER_H}" fill="#efefef" stroke="#111111" stroke-width="0.9"/>`
+    `<rect x="${NAME_X}" y="${MARGIN_TOP}" width="${NAME_W}" height="${HEADER_H}" fill="#efefef" stroke="${ink.frame}" stroke-width="0.9"/>`
   );
 
   // 年份跨度表头
@@ -372,7 +399,7 @@ function buildGanttSvg(data, opts = {}) {
     const yx = TIMELINE_X + ys.startSlot * SLOT_W;
     const yw = ys.slotCount * SLOT_W;
     push(
-      `<rect x="${fmt(yx)}" y="${MARGIN_TOP}" width="${fmt(yw)}" height="${HDR_YEAR_H}" fill="#efefef" stroke="#111111" stroke-width="0.9"/>`
+      `<rect x="${fmt(yx)}" y="${MARGIN_TOP}" width="${fmt(yw)}" height="${HDR_YEAR_H}" fill="#efefef" stroke="${ink.frame}" stroke-width="0.9"/>`
     );
   }
 
@@ -470,17 +497,17 @@ function buildGanttSvg(data, opts = {}) {
   );
   // 左栏与时间轴主分隔线
   push(
-    `<line x1="${TIMELINE_X}" y1="${MARGIN_TOP}" x2="${TIMELINE_X}" y2="${BODY_BOTTOM}" stroke="#111111" stroke-width="1.15"/>`
+    `<line x1="${TIMELINE_X}" y1="${MARGIN_TOP}" x2="${TIMELINE_X}" y2="${BODY_BOTTOM}" stroke="${ink.frame}" stroke-width="1.15"/>`
   );
   // 表头底边主分隔线
   push(
-    `<line x1="${TABLE_X}" y1="${BODY_TOP}" x2="${fmt(TABLE_RIGHT)}" y2="${BODY_TOP}" stroke="#111111" stroke-width="1.15"/>`
+    `<line x1="${TABLE_X}" y1="${BODY_TOP}" x2="${fmt(TABLE_RIGHT)}" y2="${BODY_TOP}" stroke="${ink.frame}" stroke-width="1.15"/>`
   );
   // 主表外框
   push(
     `<rect x="${TABLE_X}" y="${MARGIN_TOP}" width="${fmt(TABLE_W)}" height="${
       HEADER_H + BODY_H
-    }" fill="none" stroke="#111111" stroke-width="1.2"/>`
+    }" fill="none" stroke="${ink.frame}" stroke-width="1.2"/>`
   );
 
   // ==================== 第 3 层：表头文字 ====================
@@ -571,7 +598,7 @@ function buildGanttSvg(data, opts = {}) {
       ]
         .map((pt) => `${fmt(pt[0])},${fmt(pt[1])}`)
         .join(' ');
-      push(`<polygon points="${pts}" fill="#111111" stroke="#111111" stroke-width="0.5"/>`);
+      push(`<polygon points="${pts}" fill="${ink.phase}" stroke="${ink.phase}" stroke-width="0.5"/>`);
     } else {
       const t = r.task;
       const x0 = TIMELINE_X + t.start_slot * SLOT_W;
@@ -581,11 +608,11 @@ function buildGanttSvg(data, opts = {}) {
 
       if (t.critical) {
         push(
-          `<rect x="${fmt(x0)}" y="${fmt(by)}" width="${fmt(w)}" height="${BAR_H}" rx="2" fill="#222222" stroke="#111111" stroke-width="0.6"/>`
+          `<rect x="${fmt(x0)}" y="${fmt(by)}" width="${fmt(w)}" height="${BAR_H}" rx="2" fill="${ink.critical_fill}" stroke="${ink.critical_stroke}" stroke-width="0.6"/>`
         );
       } else {
         push(
-          `<rect x="${fmt(x0)}" y="${fmt(by)}" width="${fmt(w)}" height="${BAR_H}" rx="2" fill="#d8d8d8" stroke="#222222" stroke-width="1"/>`
+          `<rect x="${fmt(x0)}" y="${fmt(by)}" width="${fmt(w)}" height="${BAR_H}" rx="2" fill="${ink.minor_fill}" stroke="${ink.minor_stroke}" stroke-width="1"/>`
         );
       }
     }
@@ -605,7 +632,7 @@ function buildGanttSvg(data, opts = {}) {
       `${fmt(mx)},${fmt(my + DIAMOND_R)}`,
       `${fmt(mx - DIAMOND_R)},${fmt(my)}`,
     ].join(' ');
-    push(`<polygon points="${dPts}" fill="#000000" stroke="#ffffff" stroke-width="1.2"/>`);
+    push(`<polygon points="${dPts}" fill="${ink.node}" stroke="#ffffff" stroke-width="1.2"/>`);
 
     const lblText = `${nd.id}(${shortMonthLabel(nd)})`;
     const pillW = computePillWidth(lblText);
@@ -685,7 +712,7 @@ function buildGanttSvg(data, opts = {}) {
     );
   }
   push(
-    `<rect x="${TABLE_X}" y="${FOOTER_Y}" width="${FOOTER_W}" height="${FOOTER_H}" fill="none" stroke="#111111" stroke-width="1"/>`
+    `<rect x="${TABLE_X}" y="${FOOTER_Y}" width="${FOOTER_W}" height="${FOOTER_H}" fill="none" stroke="${ink.frame}" stroke-width="1"/>`
   );
 
   // 图例行内容（有节点 4 项、无节点 3 项，均匀平衡分布）
@@ -709,7 +736,7 @@ function buildGanttSvg(data, opts = {}) {
     `${lg1X + 5},${legMidY}`,
     `${lg1X},${legMidY + 4}`,
   ].join(' ');
-  push(`<polygon points="${lg1Pts}" fill="#111111" stroke="#111111" stroke-width="0.5"/>`);
+  push(`<polygon points="${lg1Pts}" fill="${ink.phase}" stroke="${ink.phase}" stroke-width="0.5"/>`);
   push(
     `<text x="${lg1X + 35}" y="${legTextY}" text-anchor="start" font-size="11.5" font-weight="400" fill="#222222">阶段汇总条（${esc(
       phaseRangeText
@@ -719,7 +746,7 @@ function buildGanttSvg(data, opts = {}) {
   // 图例 2：关键路径任务
   const lg2X = lgXs[1];
   push(
-    `<rect x="${lg2X}" y="${legMidY - 5.5}" width="26" height="11" rx="2" fill="#222222" stroke="#111111" stroke-width="0.6"/>`
+    `<rect x="${lg2X}" y="${legMidY - 5.5}" width="26" height="11" rx="2" fill="${ink.critical_fill}" stroke="${ink.critical_stroke}" stroke-width="0.6"/>`
   );
   push(
     `<text x="${lg2X + 33}" y="${legTextY}" text-anchor="start" font-size="11.5" font-weight="400" fill="#222222">关键路径任务</text>`
@@ -728,7 +755,7 @@ function buildGanttSvg(data, opts = {}) {
   // 图例 3：非关键路径并行任务
   const lg3X = lgXs[2];
   push(
-    `<rect x="${lg3X}" y="${legMidY - 5.5}" width="26" height="11" rx="2" fill="#d8d8d8" stroke="#222222" stroke-width="1"/>`
+    `<rect x="${lg3X}" y="${legMidY - 5.5}" width="26" height="11" rx="2" fill="${ink.minor_fill}" stroke="${ink.minor_stroke}" stroke-width="1"/>`
   );
   push(
     `<text x="${lg3X + 33}" y="${legTextY}" text-anchor="start" font-size="11.5" font-weight="400" fill="#222222">非关键路径并行任务</text>`
@@ -745,7 +772,7 @@ function buildGanttSvg(data, opts = {}) {
     ].join(' ');
     const nodeRangeText =
       nodes.length > 1 ? `${nodes[0].id}～${nodes[nodes.length - 1].id}` : nodes[0].id;
-    push(`<polygon points="${lg4Pts}" fill="#000000" stroke="#000000" stroke-width="0.5"/>`);
+    push(`<polygon points="${lg4Pts}" fill="${ink.node}" stroke="${ink.node}" stroke-width="0.5"/>`);
     push(
       `<text x="${lg4X + 19}" y="${legTextY}" text-anchor="start" font-size="11.5" font-weight="400" fill="#222222">${esc(
         nodeLabel
@@ -796,7 +823,7 @@ function buildGanttSvg(data, opts = {}) {
         `${fmt(baseX + ndR)},${fmt(cy + ndR)}`,
         `${fmt(baseX)},${fmt(cy)}`,
       ].join(' ');
-      push(`<polygon points="${dPts}" fill="#000000" stroke="none"/>`);
+      push(`<polygon points="${dPts}" fill="${ink.node}" stroke="none"/>`);
 
       const headStr = `${nd.display_id || nd.id}（${nd.month}）：`;
       push(
@@ -888,8 +915,15 @@ async function main() {
     console.error(`错误：找不到进度数据源 ${opts.dataPath}`);
     process.exit(2);
   }
+  // 给的数据就是主题文件：当作数据有错，不读主题、不写文件
+  if (isThemeFile(opts.dataPath)) throw new Error(`${path.resolve(opts.dataPath)}：${THEME_FILE_GIVEN}`);
 
   const data = JSON.parse(fs.readFileSync(opts.dataPath, 'utf-8'));
+  const theme = loadTheme(path.dirname(path.resolve(opts.dataPath)));
+  if (theme) {
+    console.log(themeLine(theme));
+    if (theme.notice) console.log(`需留意：${theme.notice}`);
+  }
   const phases = data.phases || [];
   const totalTasks = phases.reduce((sum, p) => sum + (p.tasks || []).length, 0);
   const criticalTasks = phases.reduce(
@@ -899,7 +933,7 @@ async function main() {
   const nonCriticalTasks = totalTasks - criticalTasks;
   const nodes = data.nodes || [];
 
-  const built = buildGanttSvg(data, opts);
+  const built = buildGanttSvg(data, { ...opts, ink: inkOf(theme) });
   const htmlOut = buildHtml(data, built);
 
   const forbiddenChecks = [
@@ -1115,6 +1149,10 @@ async function main() {
 }
 
 main().catch((err) => {
-  console.error(`错误：${err.message}`);
+  if (err instanceof ThemeError) {
+    console.error([`错误：主题文件 ${err.file} 有 ${err.problem_list.length} 处错误，未生成`, ...err.problem_list.map((item) => `  错误：${item}`)].join('\n'));
+  } else {
+    console.error(`错误：${err.message}`);
+  }
   process.exit(1);
 });
