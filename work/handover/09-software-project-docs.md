@@ -8,6 +8,8 @@
 
 ## 主会话、用户要看的
 
+用户 2026-12-18 定：本节各条都是细节，照已做的定版，不再过问。
+
 - 成套手册界面上没有的功能，保留同名的节，正文只写“本节功能尚未实现，实现后补充。”（执行者定）。这一节只能有这一句，由 spd/scripts/manual_checks.py 的扩展检查 SP01 查（主会话定，修订清单第 5 条）。改这一句要一起改：spd/references/manual.md 第 6 节；spd/config/manual.json 的 V01 `allow_lines` 和 F12 `exempt_lines`（SP01 读 F12 的这一项，不另抄）；tests/doc-output/fixtures/spd-manual/ 的两份样稿；tests/software-project-docs/run.py 的 `FIXED_LINE` 和样稿 sample/work/parts/用户手册/2-功能使用说明.md；试写小样 trial/工作/parts/用户手册/2-2-维修管理.md 和 trial/文档/用户手册.md。试写之后加的 SP02（功能组成表里这一节的界面入口写“—”）也取 F12 的这一项。
 - 接 SP01 时改了 tests/doc-output/word/run_word.py 两处（第 6 项测试和“成套手册与另外两份共用前置小节和目录深度”），建软件项目文档的三份配置时照 to_word.py 一样载入扩展：不载入时 manual.json 里的 SP01 是没登记的检查，配置报错。这两处是工作包 ⑧ 提交之后 ⑨ 改的，⑧ 的执行者没有看过。对照旧脚本的叠加配置 tests/doc-output/compare/configs/assemble_mjs.json 没有关掉 SP01：它同时叠在单独手册的配置上，那边没有 SP01，写进去就报错；SP01 在对照用的样稿上不报，对照结果不变。试写之后加的 SP02 同样没有关，对照用的样稿里没有功能组成表，也不报。
 - 成套手册的 F14（图片独占一行）定为错误，与需求规格说明、设计方案相同（执行者定，`work/handover/02-doc-output.md` ⑨ 一条）。跟着改了 tests/doc-output/fixtures/regressions/scenarios.json 的 A17（说明和成套手册那一步的退出码、两处级别）和 tests/doc-output/compare/differences.md 里 F14 一行。A17 不在任务书列出的样稿目录里，是“跟着改的测试期望值”，请主会话确认。
