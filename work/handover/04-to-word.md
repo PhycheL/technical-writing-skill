@@ -6,7 +6,7 @@
 
 ## ⑧ 投标技术方案
 
-- 实测页数的两个脚本没有收进出稿工具（任务书第 8 条；清点乙 8）：sd/scripts/md-to-html.py 把文档排成 A4 页面，sd/scripts/html-to-pdf.mjs 打印成 PDF、报出页数，用来和篇幅目标比（sd/SKILL.md:95、:147-163）。要留就放进投标技术方案自己的 `scripts/`。两点要一起定：md-to-html.py 的版式写死在 CSS 里，和缺省版式不同（边距 2.54/2.8 对 2.5/2.0 cm，标题字号逐级不同对一律 12 磅，一级章不分页对分页），量出的页数只是近似，要准就让它读合并后配置的 `word` 一节（`to_word.py --export` 写出的 word-config.json 里有）；html-to-pdf.mjs 引用 `./lib/launch-browser.mjs`，画图技能有同名的一份（skills/doc-figures/scripts/lib/launch-browser.mjs），挪的时候改引用路径。
+- 实测页数的两个脚本（sd/scripts/md-to-html.py、sd/scripts/html-to-pdf.mjs）不搬进任何技能，投标的步骤里也不写量页数：用户定了量页数不进技能，篇幅目标和怎样量由任务定（`work/process-inventory/bid-steps.md`“用户定的”第 3 条）。
 - 步骤里转 Word 的旧命令（bid/SKILL.md:124-134、:176-177，bid/references/assembly-and-word.md:77-81、:105-112 的 build_docx.py、check_docx.py 和 `--style`、`--ui-prefix`）换成 `<工具目录>/venv/bin/python <出稿工具>/scripts/to_word.py 全书.md --config <投标技术方案>/config/bid.json`；完成标准写“退出码 0，检查通过”。改版式写在项目配置的 `word` 一节（out/references/config.md 3.12），旧样式 JSON 的字段怎样对应见差别表 B1。
 - bid.json 的检查放行几种 Word 排不了的写法：引用（`>`）、链接、分隔线、后面还有字的块公式（如 `$$T=3$$。`，M13 只管没闭合的）没有对应的检查，夹在文字里的图片 F14 只是预警。转 Word 时它们照原文当正文排、出预警（`word.unsupported` 用缺省的 `warning`）。要不要改成报错（在 bid.json 的 `word` 里写 `"unsupported": "error"`）或加检查，由 ⑧ 定。来源：这次核对各配置。
 - 偏离表、评分索引表的页码列：bid.json 的 `word.page_refs` 认“详见：”（可以不写）加一处或几处“X节”（`cite` 为 `{section}节`），引用之间用顿号、逗号、分号或空白隔开；别的写法（如“见3.2节”）照原文排，不换成页码域。投标技术方案里页码列的写法规定要与此一致。单独转一章、全文没有编号的节时，页码列照原文排并预警（差别表 B20、B21），要页码就转全书。
