@@ -16,6 +16,12 @@
     "F03": {
       "level": "off"
     },
+    "F05": {
+      "level": "off"
+    },
+    "F06": {
+      "level": "off"
+    },
     "F07": {
       "level": "off"
     },
@@ -37,10 +43,19 @@
     "N06": {
       "level": "off"
     },
+    "V06": {
+      "level": "off"
+    },
     "R02": {
       "level": "off"
     },
     "M01": {
+      "level": "off"
+    },
+    "M02": {
+      "level": "off"
+    },
+    "M06": {
       "level": "off"
     },
     "M09": {

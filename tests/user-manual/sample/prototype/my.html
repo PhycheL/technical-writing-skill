@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="zh-CN">
+<head><meta charset="utf-8"><title>我的申领</title><link rel="stylesheet" href="style.css"></head>
+<body>
+<header><span class="name">办公用品申领系统</span><span>申领人 王芳</span></header>
+<div class="layout">
+  <nav>
+    <a href="home.html">首页</a>
+    <a href="apply.html">新建申领单</a>
+    <a class="on" href="my.html">我的申领</a>
+    <a href="approve.html">审批</a>
+    <a href="catalog.html">系统设置</a>
+  </nav>
+  <main>
+    <div class="panel" id="list">
+      <h2>我的申领</h2>
+      <table>
+        <tr><th>单号</th><th>物品</th><th>数量</th><th>提交时间</th><th>状态</th><th>操作</th></tr>
+        <tr><td>SL-20261208-11</td><td>A4 复印纸</td><td>2 盒</td><td>2026-12-08 09:42</td><td>待审批</td><td><button id="withdraw">撤回</button></td></tr>
+        <tr><td>SL-20261205-02</td><td>黑色签字笔</td><td>10 支</td><td>—</td><td>草稿</td><td><button>编辑</button></td></tr>
+        <tr><td>SL-20261203-07</td><td>A4 复印纸</td><td>2 盒</td><td>2026-12-03 14:15</td><td>已退回</td><td><button>修改</button></td></tr>
+        <tr><td>SL-20261126-05</td><td>订书机</td><td>1 个</td><td>2026-11-26 10:08</td><td>已发放</td><td></td></tr>
+      </table>
+    </div>
+  </main>
+</div>
+</body>
+</html>

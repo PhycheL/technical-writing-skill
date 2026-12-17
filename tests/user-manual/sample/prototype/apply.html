@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="zh-CN">
+<head><meta charset="utf-8"><title>新建申领单</title><link rel="stylesheet" href="style.css"></head>
+<body>
+<header><span class="name">办公用品申领系统</span><span>申领人 王芳</span></header>
+<div class="layout">
+  <nav>
+    <a href="home.html">首页</a>
+    <a class="on" href="apply.html">新建申领单</a>
+    <a href="my.html">我的申领</a>
+    <a href="approve.html">审批</a>
+    <a href="catalog.html">系统设置</a>
+  </nav>
+  <main>
+    <div class="panel" id="form">
+      <h2>新建申领单</h2>
+      <div class="row"><label for="item">物品</label><select id="item"><option>A4 复印纸</option><option>黑色签字笔</option></select></div>
+      <div class="row"><label for="qty">数量</label><input id="qty" value="2"></div>
+      <div class="row"><label for="use">用途</label><textarea id="use">打印季度报表</textarea></div>
+      <div class="actions"><button id="draft">保存草稿</button><button class="primary" id="submit">提交</button></div>
+    </div>
+  </main>
+</div>
+</body>
+</html>

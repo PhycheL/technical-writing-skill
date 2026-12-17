@@ -668,7 +668,7 @@
   {
    "id": "A08",
    "audit": "必须改 4",
-   "desc": "手册替代文字以“图 + 号”开头、下面有图注时跟着图注走；改号前两处的号不同报 F02",
+   "desc": "手册替代文字以“图 + 号”开头、下面有图注时跟着图注走；改号前两处的号不同报 F02。单独手册的配置改成了整句比（compare 为 full），第 1 步用 proj.json 设回按图题比，测这种比法下号不同的说明",
    "config": "skills/user-manual/config/manual.json",
    "images": [
     "images/1-login.png",
@@ -687,7 +687,8 @@
      "![图 2 退出](images/1-logout.png)",
      "",
      "图 2 退出"
-    ]
+    ],
+    "proj.json": {"checks": {"F02": {"params": {"compare": "title"}}}}
    },
    "steps": [
     {
@@ -698,7 +699,9 @@
       "--image-base",
       ".",
       "--only",
-      "F02,N05,N07"
+      "F02,N05,N07",
+      "--project",
+      "proj.json"
      ],
      "exit": 1,
      "issues": [
@@ -1968,7 +1971,7 @@
   {
    "id": "A17",
    "audit": "必须改 13",
-   "desc": "夹在文字里的图片：F01、F07 照查，F14 在需求、设计里是错误，投标和两份手册用缺省的预警；行内代码里的不算图片",
+   "desc": "夹在文字里的图片：F01、F07 照查，F14 在需求、设计、单独的手册里是错误，投标和成套手册用缺省的预警；行内代码里的不算图片",
    "config": "skills/software-project-docs/config/design.json",
    "files": {
     "d.md": [
@@ -2073,7 +2076,7 @@
       [
        "F14",
        3,
-       "warning"
+       "error"
       ],
       [
        "F01",
@@ -2088,7 +2091,7 @@
       [
        "F14",
        5,
-       "warning"
+       "error"
       ]
      ]
     },

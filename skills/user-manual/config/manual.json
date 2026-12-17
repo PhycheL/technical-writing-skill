@@ -1,10 +1,10 @@
 {
   "_说明": [
-    "用户手册的文档配置，给出稿工具 doc-output 的 assemble.py、renumber.py、check.py、to_word.py 用。",
-    "字段和检查项的含义见 doc-output 的 references/config.md、references/checks.md。",
-    "单独编写的手册（user-manual）和软件项目文档里的成套手册（software-project-docs）各有一份这样的配置，起初内容相同，此后各自修改。",
+    "单独编写的用户手册的文档配置，给出稿工具 doc-output 的 assemble.py、renumber.py、check.py、to_word.py 用。",
+    "字段和检查项的含义见 doc-output 的 references/config.md、references/checks.md；各项为什么这样取，见本技能的 references/rules.md。",
     "项目自己的词、放行的词写在那次任务的项目配置里（--project），不改本文件。"
   ],
+  "_未开": "写作原则对应的检查里，这几项不开：V02（只管写设计）；V03、V05（手册照抄的界面原文里常有“待核实”这类状态词，缺省词表放不进来）；V09、V10（界面上的名称照抄，常带英文标识和产品名，审阅时对照行文 2.4、2.5 查）；T01～T06（手册的表不编号）；N08（单独的手册没有同套文档）；M08（手册没有公式）；V04（缺省没有要查的英文说法，任务里要禁的写进项目配置的 words.forbid）；I01（只列英文词、不报问题，审阅时要看就加 --vocab）。",
   "structure": {
     "chapter_level": 2,
     "start_chapter": 1,
@@ -16,11 +16,11 @@
     "kinds": ["图"],
     "placeholder": "N",
     "ref_space": "one",
-    "_说明": "全书图号单级；分稿里写“图 N”，合稿时按次序给号。手册只有图没有表注。"
+    "_说明": "全书图号单级，合稿时按次序重编。分稿里用组织者分给的临时号段（如 101 起），引出句、替代文字、图注都写临时号；占位号“图 N”只当漏写的号查（N07）。手册的表不编号。"
   },
   "references": {
-    "section_forms": ["see"],
-    "_section_forms": "章节互引写“见 2.2 节”。"
+    "section_forms": ["chapter", "section", "see"],
+    "_section_forms": "章节互引写成“见 2.2 节“取消预约””“见第 3 章“管理会议室””：号后面接加引号的标题。"
   },
   "figures": {
     "caption_gap": 1,
@@ -32,7 +32,7 @@
   },
   "word": {
     "figure": {"embed_mode": "png"},
-    "_说明": "版式用缺省版式；手册的图是截图，一律嵌 PNG。"
+    "_说明": "版式用缺省版式；手册的图是截图，一律嵌 PNG。代码块转 Word 时照原文逐行排成正文，出预警。"
   },
   "assemble": {
     "unnumbered_headings": "below_numbered",
@@ -42,28 +42,37 @@
     "_说明": "分稿里的图片路径相对成稿所在目录；不编号的小标题比前面最近的编号标题低一级；连续空行并成一个。"
   },
   "words": {
-    "forbid": ["暂不支持", "尚未实现", "后续版本", "正在开发"],
-    "_forbid": "手册写软件现在能做的事，不写实现状态。"
+    "forbid": ["暂不支持", "尚未实现", "后续版本", "正在开发", "待开发", "已实现"],
+    "_forbid": "缺省词表是实现状态词（行文 4.1）。界面原文里正好有其中的词时，在项目配置里用 remove 去掉。"
   },
-  "part": {"checks_off": ["N02", "F13"]},
+  "part": {
+    "checks_off": ["N02", "F13", "L03", "L04", "R01"],
+    "_checks_off": "分稿自检不查这几项，合稿后查全书：分稿里的图号是临时的，图片目录归全书；一章分给几个写作者时，分稿缺了同章别人写的节，上级号（L03）、编号接续（L04）、引用别人写的节（R01）在分稿里都查不准。"
+  },
   "checks": {
     "L01": {"level": "error"},
     "L02": {"level": "error"},
     "L03": {"level": "error"},
-    "L04": {"level": "error", "_依据": "标题按“## 2 功能使用说明”“#### 2.1.2 …”编号。"},
+    "L04": {"level": "error", "_依据": "标题按“## 2 申领”“### 2.1 新建申领单”“#### 2.1.2 …”编号。"},
     "F01": {"level": "error"},
-    "F02": {"level": "error", "params": {"compare": "title"},
-            "_依据": "替代文字和图注的图题一致，替代文字带号时号也一致；分稿里两处都写占位号，合稿时给号。"},
+    "F02": {"level": "error", "params": {"compare": "full"},
+            "_依据": "替代文字和图注一字不差，都带图号（references/rules.md 第 2 节第 4 条）。"},
     "F03": {"level": "error"},
+    "F05": {"level": "error", "params": {"mode": "above", "window": 4, "nearest_only": true, "phrases": ["如{ref}所示"]},
+            "_依据": "图片上方紧挨着的一段里写“如图 101 所示”；它是不是在句末，审阅时看。"},
+    "F06": {"level": "error", "params": {"mode": "paragraph", "window": null},
+            "_依据": "图注后面接正文或段落标签（“操作步骤：”这类），不要求以“图 n 中，”开头：手册的例外。"},
     "F07": {"level": "error",
             "params": {"dir": "images", "name_pattern": "^\\d+(?:-\\d+)*-[a-z0-9]+(?:-[a-z0-9]+)*\\.png$"},
             "_依据": "截图放在 images/，文件名写成“节号用连字符-英文短名.png”。"},
     "F12": {"level": "warning",
             "params": {"unit": "own", "targets": "numbered", "skip_with_children": "all",
-                       "include_unnumbered": true, "min": 1},
-            "_依据": "每个编号小节、不编号的小标题至少一张截图。"},
+                       "include_unnumbered": true, "min": 1,
+                       "exempt_titles": ["系统概述", "文档概述", "术语", "用户与角色", "运行环境", "功能组成"]},
+            "_依据": "每个编号小节、不编号的小标题至少一张截图；第 1 章讲概况的几节不配图。缺口文字段不配图，所以是预警，逐条看。"},
     "F13": {"level": "error", "params": {"dirs": [{"dir": "images", "pattern": ".*", "match": "name"}]},
             "_依据": "完成时 images/ 里没有未引用的图片。"},
+    "F14": {"level": "error", "_依据": "正文里不夹小图：转 Word 时夹在文字里的图片照原文排成字。"},
     "N01": {"level": "error"},
     "N02": {"level": "error"},
     "N04": {"level": "error"},
@@ -73,13 +82,19 @@
     "R01": {"level": "error"},
     "R02": {"level": "warning"},
     "M01": {"level": "error", "params": {"allow": true, "require_language": true},
-            "_依据": "可以用代码块展示输入输出，要写语言。"},
-    "M03": {"level": "error", "params": {"match": "pair"}},
+            "_依据": "代码块是手册的例外，用来照录要输入的内容和软件的输出，要写语言。"},
+    "M02": {"level": "error", "params": {"include_headings": true}},
+    "M03": {"level": "error", "params": {"match": "pair", "underscore": true}, "_依据": "不用加粗，“**”和“__”成对的都查（行文 9.1）。"},
     "M05": {"level": "error"},
+    "M06": {"level": "error"},
     "M07": {"level": "error"},
     "M09": {"level": "error", "params": {"forbid": ["star_plus_bullets"]}, "_依据": "要点用“- ”。"},
     "M12": {"level": "error"},
     "M13": {"level": "error"},
-    "V01": {"level": "error", "params": {"include_headings": true}}
+    "V01": {"level": "error", "params": {"include_headings": true}},
+    "V06": {"level": "error", "params": {"words": ["上图", "下图", "上表", "下表"]},
+            "_依据": "引用图写图号，不写“如下图所示”（行文 12.1）。"},
+    "V07": {"level": "error", "_依据": "成对的说法全文按同一个顺序写（行文 6.3）；要查的说法由任务定，写进项目配置的 words.order_pairs。"},
+    "V08": {"level": "warning", "_依据": "一段一般不超过约 200 字（行文 7.2）；超过 450 字报预警。"}
   }
 }

@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="zh-CN">
+<head><meta charset="utf-8"><title>审批</title><link rel="stylesheet" href="style.css"></head>
+<body>
+<header><span class="name">办公用品申领系统</span><span>部门主管 李强</span></header>
+<div class="layout">
+  <nav>
+    <a href="home.html">首页</a>
+    <a href="approve.html" class="on">审批</a>
+    <a href="catalog.html">系统设置</a>
+  </nav>
+  <main>
+    <div class="panel" id="list">
+      <h2>审批</h2>
+      <div class="toolbar"><label for="dept">部门</label><select id="dept"><option>财务部</option><option>市场部</option></select><button id="export">导出</button></div>
+      <table>
+        <tr><th>单号</th><th>申领人</th><th>物品</th><th>数量</th><th>用途</th><th>操作</th></tr>
+        <tr><td>SL-20261208-11</td><td>王芳</td><td>A4 复印纸</td><td>2 盒</td><td>打印季度报表</td><td><button id="agree">同意</button> <button id="reject">退回</button></td></tr>
+        <tr><td>SL-20261208-14</td><td>赵磊</td><td>黑色签字笔</td><td>5 支</td><td>新员工入职</td><td><button>同意</button> <button>退回</button></td></tr>
+      </table>
+    </div>
+  </main>
+</div>
+</body>
+</html>

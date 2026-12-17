@@ -1,6 +1,8 @@
 {
   "_说明": [
     "单独手册带错样稿：一本已合好的手册。issues 逐条比对检查编号、行号、级别；line 为 null 的不落在某一行。",
+    "第 27 行的引出句写了占位号“图 N”：报 N07，第 29 行的图片上方没有引出“图 3”的句子，报 F05。",
+    "第 41 行写“如下图所示”：报 V06，第 43 行的图片上方没有引出“图 4”的句子，报 F05。",
     "第 71 行起的代码块到文末没有闭合：报 M13，它后面的内容按代码块跳过。",
     "第 65 行的代码块没写语言，报 M01；第 71 行的写了 text，不报 M01。",
     "F13：images/9-unused.png 没被引用。"
@@ -14,7 +16,10 @@
       "issues": [
         {"check": "F02", "line": 17, "level": "error"},
         {"check": "N07", "line": 27, "level": "error"},
+        {"check": "F05", "line": 29, "level": "error"},
         {"check": "M03", "line": 37, "level": "error"},
+        {"check": "V06", "line": 41, "level": "error"},
+        {"check": "F05", "line": 43, "level": "error"},
         {"check": "F07", "line": 43, "level": "error"},
         {"check": "V01", "line": 47, "level": "error"},
         {"check": "M07", "line": 49, "level": "error"},

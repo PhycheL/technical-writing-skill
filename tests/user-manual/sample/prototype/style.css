@@ -1,0 +1,28 @@
+* { box-sizing: border-box; }
+body { margin: 0; font-family: "PingFang SC", "Microsoft YaHei", sans-serif; font-size: 14px; color: #1f2329; background: #f2f3f5; }
+header { height: 52px; display: flex; align-items: center; justify-content: space-between; padding: 0 24px; background: #1f3a5f; color: #fff; }
+header .name { font-size: 17px; font-weight: 600; }
+.layout { display: flex; min-height: calc(100vh - 52px); }
+nav { width: 180px; background: #fff; border-right: 1px solid #e5e6eb; padding-top: 12px; }
+nav a { display: block; padding: 10px 24px; color: #1f2329; text-decoration: none; }
+nav a.on { background: #e8f0fb; color: #1f3a5f; font-weight: 600; }
+main { flex: 1; padding: 24px; }
+.panel { background: #fff; border: 1px solid #e5e6eb; border-radius: 4px; padding: 20px 24px; }
+.panel h2 { margin: 0 0 16px; font-size: 16px; }
+.row { display: flex; align-items: center; margin-bottom: 14px; }
+.row label { width: 72px; color: #4e5969; }
+input, select, textarea { font: inherit; padding: 6px 10px; border: 1px solid #c9cdd4; border-radius: 3px; width: 280px; }
+textarea { height: 64px; }
+button { font: inherit; padding: 6px 16px; border: 1px solid #c9cdd4; border-radius: 3px; background: #fff; cursor: pointer; }
+button.primary { background: #1f3a5f; border-color: #1f3a5f; color: #fff; }
+.actions { margin-left: 72px; display: flex; gap: 12px; }
+.toolbar { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
+.toolbar select { width: 160px; }
+table { width: 100%; border-collapse: collapse; }
+th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid #e5e6eb; }
+th { background: #f7f8fa; color: #4e5969; font-weight: 500; }
+td button { padding: 2px 10px; }
+.login { width: 360px; margin: 120px auto 0; }
+.login .row label { width: 48px; }
+.login input { width: 240px; }
+.login .actions { margin-left: 48px; }
