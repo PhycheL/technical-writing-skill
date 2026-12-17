@@ -1,0 +1,26 @@
+{
+  "type": "component",
+  "title": "维修管理模块组成",
+  "nodes": [
+    { "id": "repairer", "kind": "actor", "text": "维修员", "row": 2, "col": 1 },
+    { "id": "browser", "text": "浏览器端", "row": 2, "col": 2 },
+    { "id": "accept", "text": "报修受理", "row": 1, "col": 3 },
+    { "id": "record", "text": "维修登记", "row": 2, "col": 3 },
+    { "id": "stat", "stereotype": "service", "text": "统计服务", "row": 3, "col": 3 },
+    { "id": "db", "kind": "database", "text": "关系数据库", "row": 2, "col": 4 },
+    { "id": "file", "stereotype": "artifact", "text": "表格文件", "row": 4, "col": 3 }
+  ],
+  "groups": [
+    { "id": "order_svc", "title": "报修单服务", "stereotype": "service", "members": ["accept", "record"] }
+  ],
+  "edges": [
+    { "from": "repairer", "to": "browser" },
+    { "from": "browser", "to": "accept", "label": "受理报修单", "label_seg": 2 },
+    { "from": "browser", "to": "record", "label": "登记维修情况" },
+    { "from": "browser", "to": "stat", "label": "按月统计\n导出统计结果", "label_seg": 2 },
+    { "from": "accept", "to": "db", "label": "记下受理人\n改为“维修中”" },
+    { "from": "record", "to": "db", "label": "保存维修情况\n改为“已完成”" },
+    { "from": "stat", "to": "db", "label": "只读报修单、\n维修情况和评价" },
+    { "from": "stat", "to": "file", "label": "导出", "line": "dashed" }
+  ]
+}

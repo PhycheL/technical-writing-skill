@@ -1,0 +1,21 @@
+{
+  "type": "state",
+  "title": "访客码状态图",
+  "nodes": [
+    { "id": "init", "kind": "initial", "row": 1, "col": 1 },
+    { "id": "route", "kind": "choice", "row": 2, "col": 1 },
+    { "id": "wait", "text": "未到时段", "row": 3, "col": 1 },
+    { "id": "valid", "text": "有效", "row": 4, "col": 1 },
+    { "id": "expired", "text": "已失效", "row": 5, "col": 1 }
+  ],
+  "edges": [
+    { "from": "init", "to": "route", "label": "预约生效/生成访客码" },
+    { "from": "route", "to": "wait", "label": "[来访时段未开始]" },
+    { "from": "route", "to": "valid", "label": "[来访时段已开始]", "from_side": "right", "to_side": "right" },
+    { "from": "wait", "to": "valid", "label": "来访时段开始" },
+    { "from": "valid", "to": "expired", "label": "来访时段结束" },
+    { "from": "wait", "to": "wait", "label": "校验/无效：\n不在来访时段内", "from_side": "left", "to_side": "top" },
+    { "from": "valid", "to": "valid", "label": "校验/有效", "from_side": "left", "to_side": "bottom" },
+    { "from": "expired", "to": "expired", "label": "校验/无效：\n不在来访时段内", "from_side": "right", "to_side": "bottom" }
+  ]
+}

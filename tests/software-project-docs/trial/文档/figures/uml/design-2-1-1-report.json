@@ -1,0 +1,41 @@
+{
+  "type": "sequence",
+  "title": "报修登记交互",
+  "autonumber": true,
+  "participants": [
+    { "id": "reporter", "name": "报修人", "kind": "actor" },
+    { "id": "browser", "name": "浏览器端" },
+    { "id": "device", "name": "设备信息服务", "stereotype": "service" },
+    { "id": "order", "name": "报修单服务", "stereotype": "service" },
+    { "id": "db", "name": "关系数据库", "kind": "database" }
+  ],
+  "messages": [
+    { "from": "reporter", "to": "browser", "text": "打开报修登记" },
+    { "from": "browser", "to": "device", "text": "查询设备清单" },
+    { "from": "device", "to": "browser", "text": "设备清单", "kind": "return" },
+    { "from": "reporter", "to": "browser", "text": "选择设备\n填写并提交" },
+    { "from": "browser", "to": "order", "text": "提交报修" },
+    { "from": "order", "to": "order", "text": "检查填写的内容" },
+    {
+      "fragment": "alt",
+      "branches": [
+        {
+          "guard": "内容齐全",
+          "messages": [
+            { "from": "order", "to": "device", "text": "读取设备信息" },
+            { "from": "device", "to": "order", "text": "编号、名称、\n类别、存放位置", "kind": "return" },
+            { "from": "order", "to": "order", "text": "生成报修单号" },
+            { "from": "order", "to": "db", "text": "保存报修单" },
+            { "from": "order", "to": "browser", "text": "报修单号", "kind": "return" }
+          ]
+        },
+        {
+          "guard": "有缺项",
+          "messages": [
+            { "from": "order", "to": "browser", "text": "缺少的项", "kind": "return" }
+          ]
+        }
+      ]
+    }
+  ]
+}

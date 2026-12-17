@@ -1,0 +1,38 @@
+{
+  "type": "sequence",
+  "title": "登录与退出",
+  "autonumber": true,
+  "participants": [
+    { "id": "user", "name": "使用者", "kind": "actor" },
+    { "id": "browser", "name": "浏览器端" },
+    { "id": "api", "name": "接口服务" },
+    { "id": "db", "name": "关系数据库", "kind": "database" }
+  ],
+  "messages": [
+    { "from": "user", "to": "browser", "text": "输入账号和口令" },
+    { "from": "browser", "to": "api", "text": "登录" },
+    { "from": "api", "to": "db", "text": "读取账号信息" },
+    { "from": "api", "to": "api", "text": "核对账号和口令" },
+    {
+      "fragment": "alt",
+      "branches": [
+        {
+          "guard": "核对通过",
+          "messages": [
+            { "from": "api", "to": "api", "text": "建立会话" },
+            { "from": "api", "to": "browser", "text": "姓名、角色、\n登记的电话", "kind": "return" }
+          ]
+        },
+        {
+          "guard": "核对不通过",
+          "messages": [
+            { "from": "api", "to": "browser", "text": "登录失败", "kind": "return" }
+          ]
+        }
+      ]
+    },
+    { "from": "user", "to": "browser", "text": "退出" },
+    { "from": "browser", "to": "api", "text": "退出" },
+    { "from": "api", "to": "api", "text": "结束会话" }
+  ]
+}

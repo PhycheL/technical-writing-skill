@@ -98,11 +98,20 @@ def _item(cid, items, index, keys):
     return item
 
 
-def _target(ctx, item, title):
+def _children(ctx, heading):
+    """heading 下面直接的一级小节：它的范围里级别最高的那些标题。"""
+    end = _end(ctx, heading)
+    inside = [h for h in ctx.doc.doc_headings if heading.line < h.line < end]
+    top = min((h.level for h in inside), default=None)
+    return [h for h in inside if h.level == top]
+
+
+def _target(ctx, item, title, key=None):
     """item 指的小节：under 给出分系统标题时在它下面找标题为 title 的小节，没给时全文只能有一个。
 
+    与 under 同名的标题有几个时（如第 3 章按分系统分节），取下面直接有 key 小节的那一个，key 缺省是 title。
     返回 (标题, 说明, 范围, 重名)：范围是找过的那段行（两端不含），从文件第一行算起；
-    找不到时标题为 None，说明写原因；重名为真表示找到不止一个。
+    找不到时标题为 None，说明写原因；重名为真表示同名的认不出是哪一个，分稿自检时也要报。
     """
     doc = ctx.doc
     under = item.get('under')
@@ -112,6 +121,16 @@ def _target(ctx, item, title):
         parents = [h for h in doc.doc_headings if h.text == under]
         if not parents:
             return None, f'没有标题为“{under}”的小节', scope, False
+        if len(parents) > 1:
+            key = key or title
+            direct = [h for h in parents if any(c.text == key for c in _children(ctx, h))]
+            if len(direct) != 1:
+                places = '、'.join(f'第 {h.line + 1} 行“{h.title}”' for h in parents)
+                if direct:
+                    return None, (f'有 {len(parents)} 处标题为“{under}”（{places}），其中 {len(direct)} 处下面直接有“{key}”，'
+                                  '认不出是哪一处：把不是这个分系统的几处改名'), scope, True
+                return None, f'有 {len(parents)} 处标题为“{under}”（{places}），哪一处下面都没有直接的“{key}”小节', scope, False
+            parents = direct
         scope = (parents[0].line, _end(ctx, parents[0]))
         where = f'“{under}”下'
     found = [h for h in doc.doc_headings if h.text == title and scope[0] < h.line < scope[1]]
@@ -256,6 +275,11 @@ def _first_difference(actual, expected):
     return ''
 
 
+def _source_path(ctx, item):
+    source = Path(item['file'])
+    return source if source.is_absolute() else _config_dir(ctx) / source
+
+
 def check_requirement_copy(ctx):
     p = ctx.params
     copies = p['copies']
@@ -266,9 +290,7 @@ def check_requirement_copy(ctx):
             if duplicated or not ctx.part:
                 ctx.issue(None, f'无从核对照抄的技术要求：{why}')
             continue
-        source = Path(item['file'])
-        if not source.is_absolute():
-            source = _config_dir(ctx) / source
+        source = _source_path(ctx, item)
         expected = _source_section(source, item['section'])
         body = '\n'.join(ctx.lines[heading.line + 1:_end(ctx, heading)]).strip('\n')
         if body != expected:
@@ -453,6 +475,97 @@ def check_prototype_suffix(ctx):
             ctx.issue(image.line, f'界面原型图的图名要以“{p["suffix"]}”结尾', image.alt)
 
 
+# ---------------------------------------------------------------- BD12 技术要求响应对照表对照原文
+
+CELL_SPLIT_RE = re.compile(r'(?<!\\)\|')
+SEPARATOR_CELL_RE = re.compile(r'^:?-{3,}:?$')
+SENTENCE_RE = re.compile(r'[^。；]+[。；]?')
+CLAUSE_NUMBER_RE = re.compile(r'^(?:\d+(?:\.\d+)+|（\d+）|\(\d+\)|\d+[.．、])[ \t　]*')  # 条款号、条目号
+
+
+def _cells(line):
+    text = line.strip()
+    if text.startswith('|'):
+        text = text[1:]
+    if text.endswith('|') and not text.endswith('\\|'):
+        text = text[:-1]
+    return [c.strip().replace('\\|', '|') for c in CELL_SPLIT_RE.split(text)]
+
+
+def _column_rows(ctx, start, end, column):
+    """start、end 之间（两端不含）第一张有 column 列的表：返回 (表头的行号, [(行号, 这一列的格子)])；没有时返回 None。"""
+    doc = ctx.doc
+    i = start + 1
+    while i < end:
+        if not doc.table_row[i] or doc.skip_content[i]:
+            i += 1
+            continue
+        rows = []
+        while i < end and doc.table_row[i]:
+            rows.append((i, _cells(ctx.lines[i])))
+            i += 1
+        header_line, header = rows[0]
+        if column not in header:
+            continue
+        index = header.index(column)
+        body = [(k, cells) for k, cells in rows[1:] if not all(SEPARATOR_CELL_RE.match(c) for c in cells)]
+        return header_line, [(k, cells[index] if index < len(cells) else '') for k, cells in body]
+    return None
+
+
+def _sentences(text):
+    """原文按句号、分号断成句；标题行、表格行不算，只有条款号的不算。"""
+    result = []
+    for line in text.split('\n'):
+        line = line.strip()
+        if not line or HEADING_RE.match(line) or line.startswith('|'):
+            continue
+        for piece in SENTENCE_RE.findall(line):
+            piece = piece.strip()
+            if piece and CLAUSE_NUMBER_RE.sub('', piece).strip():
+                result.append(piece)
+    return result
+
+
+def _covered(sentence, cells):
+    """这一句有没有被承接：去掉句首的条款号、条目号以后，有一格把这一句整句写全，句末的句号、分号可写可不写。
+    只写了其中一个逗号分句、或只写列举项的格不算。"""
+    whole = CLAUSE_NUMBER_RE.sub('', sentence).rstrip('。；')
+    return any(whole in cell for cell in cells if cell)
+
+
+def check_response_table(ctx):
+    p = ctx.params
+    bd08 = ctx.doc.cfg.params('BD08')
+    copies = bd08['copies']
+    for index in range(len(copies)):
+        item = _item('BD12', copies, index, ('file', 'section'))
+        heading, why, _, duplicated = _target(ctx, item, p['heading'], key=bd08['heading'])
+        if heading is None:
+            if duplicated or not ctx.part:
+                ctx.issue(None, f'无从核对技术要求响应对照表：{why}')
+            continue
+        found = _column_rows(ctx, heading.line, _end(ctx, heading), p['column'])
+        if found is None:
+            ctx.issue(heading.line, f'“{heading.title}”下没有带“{p["column"]}”列的表', heading.title)
+            continue
+        header_line, rows = found
+        source = _source_path(ctx, item)
+        text = _source_section(source, item['section'])
+        where = f'{source.name} 的“{item["section"]}”'
+        for line, cell in rows:
+            if not cell:
+                ctx.issue(line, f'对照表这一行的“{p["column"]}”是空的', ctx.lines[line].strip())
+            elif cell not in text:
+                shown = cell if len(cell) <= 30 else cell[:30] + '……'
+                ctx.issue(line, f'对照表“{p["column"]}”一列的“{shown}”在{where}里找不到逐字相同的文字：'
+                                '这一列照抄本分系统那一节的原话', cell)
+        cells = [cell for _, cell in rows]
+        for sentence in _sentences(text):
+            if not _covered(sentence, cells):
+                ctx.issue(header_line, f'{where}里的这一句，对照表里没有哪一行承接：“{sentence}”', sentence)
+
+
 def register(api):
     api.add_check('BD01', check_clause_reporting, '正文不报招标条款号', params={'patterns': CLAUSE_PATTERNS})
     api.add_check('BD02', check_schedule_holidays, '进度安排不写节假日',
@@ -471,3 +584,5 @@ def register(api):
                   params={'parent_titles': ['功能设计'], 'titles': GENERIC_TITLES})
     api.add_check('BD11', check_prototype_suffix, '界面原型图的图名以“（原型）”结尾',
                   params={'prefixes': ['ui-'], 'suffix': '（原型）'})
+    api.add_check('BD12', check_response_table, '技术要求响应对照表的原文照抄原文、逐句不漏',
+                  params={'heading': '技术要求响应对照', 'column': '原文'})

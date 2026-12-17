@@ -9,7 +9,7 @@
   ],
   "groups": [
     {"id": "pc", "stereotype": "device", "title": "馆员计算机", "members": ["browser"]},
-    {"id": "browser", "stereotype": "execution environment", "title": "浏览器", "members": ["page"]},
+    {"id": "browser", "stereotype": "executionEnvironment", "title": "浏览器", "members": ["page"]},
     {"id": "app_host", "stereotype": "device", "title": "应用服务器", "members": ["svc"]},
     {"id": "db_host", "stereotype": "device", "title": "数据库服务器", "members": ["db"]},
     {"id": "card_sys", "kind": "external", "title": "读者证管理系统", "members": ["card"]}

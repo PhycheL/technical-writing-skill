@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>访客码发放时序图</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 24px; background: #fff; color: #000; font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif; }
+  /* 页面标题不属于图，截图只截 .figure */
+  h1 { font-size: 18px; font-weight: 400; margin: 0 0 16px; }
+  .figure { position: relative; background: #fff; color: #000; font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
+    font-size: 14px; line-height: 18px; overflow: hidden; }
+  .figure div { position: absolute; }
+  /* 线：实线为黑底细条，虚线为重复渐变 */
+  .figure .ln { background: #000; }
+  .figure .ln.dh { background: repeating-linear-gradient(90deg, #000 0 5px, transparent 5px 9px); }
+  .figure .ln.dv { background: repeating-linear-gradient(180deg, #000 0 5px, transparent 5px 9px); }
+  .figure .sl { height: 1px; background: #000; transform-origin: 0 50%; }
+  .figure .ah { width: 0; height: 0; border-style: solid; border-color: transparent; }
+  /* 节点、标签与其中的文字行 */
+  .figure .node { border: 1px solid #000; background: #fff; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; text-align: center; }
+  .figure .node div, .figure .lbl div, .figure .ttl div { position: static; }
+  .figure .lbl, .figure .ttl { background: #fff; white-space: nowrap; }
+  .figure .tl { white-space: nowrap; }
+  .figure .t15 { font-size: 15px; line-height: 20px; }
+  .figure .t14 { font-size: 14px; line-height: 18px; }
+  .figure .b { font-weight: 700; }
+  .figure .round { border-radius: 10px; }
+  .figure .dot { border-radius: 50%; background: #000; }
+</style>
+</head>
+<body>
+<h1>访客码发放时序图</h1>
+<div class="figure" data-type="sequence" style="width:590px;height:518px">
+<div style="left:60px;top:12px;width:0;height:0">
+<div class="node" style="left:-48px;top:12px;width:96px;height:54px"><div class="tl t14">«actor»</div><div class="tl t15 b">访客</div></div><div class="ln dv ll" style="left:-0.5px;top:66px;width:1px;height:428px"></div>
+<div class="node" style="left:112px;top:12px;width:122px;height:54px"><div class="tl t15 b">访客预约服务</div></div><div class="ln dv ll" style="left:172.5px;top:66px;width:1px;height:428px"></div>
+<div class="node" style="left:262px;top:12px;width:122px;height:54px"><div class="tl t14">«system»</div><div class="tl t15 b">园区短信平台</div></div><div class="ln dv ll" style="left:322.5px;top:66px;width:1px;height:428px"></div>
+<div class="node cyl" style="left:412px;top:6px;width:106px;height:60px;border-top:none;border-radius:0 0 53px 53px / 0 0 6px 6px;padding-top:6px"><div class="tl t15 b">预约记录库</div></div><div class="cap" style="left:412px;top:0px;width:106px;height:12px;border:1px solid #000;border-radius:50%;background:#fff"></div><div class="ln dv ll" style="left:464.5px;top:66px;width:1px;height:428px"></div>
+<div class="ln" data-edge="m0" style="left:173px;top:122.5px;width:30.5px;height:1px"></div><div class="ln" data-edge="m0" style="left:202.5px;top:122.5px;width:1px;height:19px"></div><div class="ln" data-edge="m0" style="left:182px;top:140.5px;width:21.5px;height:1px"></div>
+<div class="ah" style="left:173px;top:136.5px;border-width:0;border-right:10px solid #000;border-top:4.5px solid transparent;border-bottom:4.5px solid transparent"></div>
+<div class="ln" data-edge="m2" style="left:173px;top:177.5px;width:283px;height:1px"></div>
+<div class="ah" style="left:455px;top:173.5px;border-width:0;border-left:10px solid #000;border-top:4.5px solid transparent;border-bottom:4.5px solid transparent"></div>
+<div class="ln" data-edge="m4" style="left:173px;top:232.5px;width:141px;height:1px"></div>
+<div class="ah" style="left:313px;top:228.5px;border-width:0;border-left:10px solid #000;border-top:4.5px solid transparent;border-bottom:4.5px solid transparent"></div>
+<div class="ln" data-edge="m6" style="left:9px;top:269.5px;width:314px;height:1px"></div>
+<div class="ah" style="left:0px;top:265.5px;border-width:0;border-right:10px solid #000;border-top:4.5px solid transparent;border-bottom:4.5px solid transparent"></div>
+<div class="ln" data-edge="m8" style="left:0px;top:324.5px;width:164px;height:1px"></div>
+<div class="ah" style="left:163px;top:320.5px;border-width:0;border-left:10px solid #000;border-top:4.5px solid transparent;border-bottom:4.5px solid transparent"></div>
+<div class="ln" data-edge="m10" style="left:173px;top:379.5px;width:283px;height:1px"></div>
+<div class="ah" style="left:455px;top:375.5px;border-width:0;border-left:10px solid #000;border-top:4.5px solid transparent;border-bottom:4.5px solid transparent"></div>
+<div class="ln dh" data-edge="m12" style="left:173px;top:416.5px;width:292px;height:1px"></div>
+<div class="sl" style="left:173px;top:416.5px;width:11.18px;transform:rotate(-0.4636rad)"></div><div class="sl" style="left:173px;top:416.5px;width:11.18px;transform:rotate(0.4636rad)"></div>
+<div class="ln dh" data-edge="m14" style="left:0px;top:471.5px;width:173px;height:1px"></div>
+<div class="sl" style="left:0px;top:471.5px;width:11.18px;transform:rotate(-0.4636rad)"></div><div class="sl" style="left:0px;top:471.5px;width:11.18px;transform:rotate(0.4636rad)"></div>
+<div class="lbl" style="left:179px;top:84px;width:73px;height:36px;text-align:left"><div class="tl t14">1. 预约生效</div><div class="tl t14">生成访客码</div></div>
+<div class="lbl" style="left:253px;top:157px;width:133px;height:18px;text-align:center"><div class="tl t14">2. 随预约保存访客码</div></div>
+<div class="lbl" style="left:189px;top:194px;width:119px;height:36px;text-align:center"><div class="tl t14">3. 发送访客码短信</div><div class="tl t14">附访客码页面链接</div></div>
+<div class="lbl" style="left:117px;top:249px;width:90px;height:18px;text-align:center"><div class="tl t14">4. 访客码短信</div></div>
+<div class="lbl" style="left:27px;top:286px;width:119px;height:36px;text-align:center"><div class="tl t14">5. 在手机浏览器上</div><div class="tl t14">打开短信里的链接</div></div>
+<div class="lbl" style="left:274px;top:341px;width:90px;height:36px;text-align:center"><div class="tl t14">6. 读取访客码</div><div class="tl t14">与来访时段</div></div>
+<div class="lbl" style="left:253px;top:396px;width:132px;height:18px;text-align:center"><div class="tl t14">7. 访客码与来访时段</div></div>
+<div class="lbl" style="left:14px;top:433px;width:145px;height:36px;text-align:center"><div class="tl t14">8. 访客码页面：</div><div class="tl t14">通行二维码与来访时段</div></div>
+</div>
+</div>
+</body>
+</html>

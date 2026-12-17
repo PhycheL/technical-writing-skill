@@ -8,6 +8,7 @@
 
 每份 Markdown 生成同目录同名的 .docx；只给一份时可以用 -o 另指。版式取自配置的 word 一节，不给配置时用缺省版式。
 先写到目标目录里的临时文件，检查通过才替换目标；检查不通过时原来的 .docx 不动。输出不能是输入的 Markdown。
+写出的 .docx 和 --export 写出的文件，权限与在那个目录新建的普通文件相同（照进程的 umask）。
 生成依赖 python-docx 1.2.0，有公式时另需 latex2mathml；检查只用 Python 标准库。--check-only 只检查已有的 .docx。
 --export 把转 Word 要用的脚本和合并后的配置写到一个目录，没装本技能的机器只装 python-docx 就能重新生成。
 几份 Markdown 逐份处理，一份出错（图不是 PNG、.vsdx 打不开这类）报出原因和行号，接着转下一份。
@@ -59,6 +60,13 @@ def parse_args(argv):
     return parser.parse_args(argv)
 
 
+def new_file_mode() -> int:
+    """在当前目录下新建一个普通文件时它会有的权限：0666 去掉进程的 umask。"""
+    mask = os.umask(0)
+    os.umask(mask)
+    return 0o666 & ~mask
+
+
 def export(dest_arg: str, cfg) -> int:
     dest = Path(dest_arg).resolve()
     if dest == HERE or HERE in dest.parents:
@@ -66,14 +74,21 @@ def export(dest_arg: str, cfg) -> int:
     if dest.exists() and not dest.is_dir():
         return fail(f'--export 要给目录，{dest} 是文件')
     dest.mkdir(parents=True, exist_ok=True)
-    shutil.copy2(HERE / 'to_word.py', dest / 'to_word.py')
+    # 写出的文件一律照 umask 定权限，不随技能目录里源文件的权限，也不留旧文件的权限
+    mode = new_file_mode()
+    written = [dest / 'to_word.py']
+    shutil.copyfile(HERE / 'to_word.py', written[0])
     for sub in ('word', 'lib'):
         (dest / sub).mkdir(exist_ok=True)
         for src in sorted((HERE / sub).glob('*.py')):
-            shutil.copy2(src, dest / sub / src.name)
+            written.append(dest / sub / src.name)
+            shutil.copyfile(src, written[-1])
     data = {'_说明': '转 Word 用的配置，由 to_word.py --export 从文档配置和项目配置合并写出。'}
     data.update({key: cfg.data[key] for key in EXPORT_KEYS})
-    (dest / EXPORT_CONFIG).write_text(json.dumps(data, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
+    written.append(dest / EXPORT_CONFIG)
+    written[-1].write_text(json.dumps(data, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
+    for path in written:
+        os.chmod(path, mode)
     print(f'已导出到 {dest}：to_word.py、word/、lib/、{EXPORT_CONFIG}')
     print(f'重新生成：<装了 python-docx 的 python> {dest / "to_word.py"} <Markdown> --config {dest / EXPORT_CONFIG}')
     return 0
@@ -175,6 +190,8 @@ def _convert(md: Path, out: Path, cfg, args, build_mod) -> bool:
                 print(f'  {kept_note(out)}')
             return False
         if build_mod is not None:
+            # 临时文件是 mkstemp 建的，只有本人能读写；换名之前改成在这个目录新建文件时的权限（照 umask）
+            os.chmod(target, new_file_mode())
             os.replace(target, out)
             print(f'已生成 {out}')
         for line in lines:

@@ -22,7 +22,7 @@
       "file": "{tmp}/用户手册.md",
       "args": [],
       "issues": [],
-      "stats": {"figures": 5, "tables": 0}
+      "stats": {"figures": 5, "tables": 0, "tables_uncaptioned": 0, "chapters": 3, "sections": 3, "subsections": 0}
     },
     {
       "command": "renumber",

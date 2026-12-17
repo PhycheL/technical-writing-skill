@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>发起邀约 - 园区访客管理系统</title>
+<link rel="stylesheet" href="common.css">
+<style>
+  .form-panel { width: 576px; flex: none; }
+  .list-panel { flex: 1; }
+</style>
+</head>
+<body>
+<!-- 被访人邀约界面（原型）：被访人王丽华在电脑浏览器上为访客李文杰填写预约信息；右侧是她此前发起的邀约。
+     演示数据取自访客预约分系统设计基线第 7 节。 -->
+<header class="topbar">
+  <div class="topbar-inner">
+    <span class="sysname">园区访客管理系统</span>
+    <span class="account"><i class="avatar"></i>被访人</span>
+  </div>
+</header>
+<main>
+  <div class="page-head"><h1 class="page-title">发起邀约</h1></div>
+  <div class="cols">
+    <section class="panel form-panel">
+      <div class="panel-hd">预约信息</div>
+      <div class="panel-bd form">
+        <div class="row"><span class="lbl"><i class="req">*</i>访客姓名</span><span class="ipt">李文杰</span></div>
+        <div class="row"><span class="lbl"><i class="req">*</i>手机号</span><span class="ipt">138****6721</span></div>
+        <div class="row"><span class="lbl"><i class="req">*</i>证件号码</span><span class="ipt">**************3517</span></div>
+        <div class="row"><span class="lbl"><i class="req">*</i>被访人</span><span class="ipt ro">王丽华（星河科技有限公司）</span></div>
+        <div class="row"><span class="lbl"><i class="req">*</i>来访事由</span><span class="ipt">商务洽谈</span></div>
+        <div class="row">
+          <span class="lbl"><i class="req">*</i>来访时段</span>
+          <span class="ipt date">2027-09-14</span><span class="ipt time">09:00</span><span class="sep">至</span><span class="ipt time">11:00</span>
+        </div>
+        <div class="row"><span class="lbl"></span><div class="hint">邀约提交后即生效，访客将收到带访客码的短信。</div></div>
+        <div class="row"><span class="lbl"></span><button class="btn primary">提交邀约</button></div>
+      </div>
+    </section>
+    <section class="panel list-panel">
+      <div class="panel-hd">我发起的邀约</div>
+      <table class="grid">
+        <thead><tr><th>访客</th><th>来访事由</th><th>来访时段</th><th>状态</th></tr></thead>
+        <tbody>
+          <tr><td>孙浩</td><td>合同签署</td><td>2027-09-14 10:00—12:00</td><td><span class="tag ok">已生效</span></td></tr>
+        </tbody>
+      </table>
+    </section>
+  </div>
+</main>
+</body>
+</html>

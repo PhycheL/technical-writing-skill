@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>园区访客管理系统总体层次框图</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 24px; background: #fff; color: #000;
+    font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif; }
+  /* 页面说明文字：不属于框图，导出图片时只截 .diagram */
+  h1 { font-size: 22px; margin: 0 0 8px; }
+  nav { font-size: 14px; line-height: 1.9; margin-bottom: 24px; }
+  nav a { color: #000; margin-right: 18px; white-space: nowrap; }
+  section { margin: 0 0 48px; }
+  h2 { font-size: 18px; margin: 0 0 4px; }
+  .note { font-size: 13px; margin: 0 0 10px; }
+
+  /* 框图本体：白底、黑字、黑色细实线、直角 */
+  .diagram { width: 1080px; padding: 12px; background: #fff; color: #000; font-size: 16px; line-height: 1.2; }
+  .layer { display: flex; width: 100%; border: 1px solid #000; }
+  .layer + .layer { margin-top: 6px; }
+  .layer-name { flex: 0 0 58px; border-right: 1px solid #000; display: flex; align-items: center; justify-content: center;
+    writing-mode: vertical-rl; text-orientation: upright; font-weight: 700; font-size: 17px; letter-spacing: 1px;
+    white-space: nowrap; padding: 8px 0; }
+  .layer-body { flex: 1; min-width: 0; display: flex; gap: 14px; padding: 14px; align-items: stretch; }
+  .layer-body.stack { flex-direction: column; }
+  .row { display: flex; gap: 14px; align-items: stretch; }
+  .zone { border: 1px solid #000; padding: 10px 14px 14px; display: flex; flex-direction: column; align-items: center; min-width: 0; }
+  .zone-name { font-weight: 700; font-size: 16px; margin-bottom: 10px; white-space: nowrap; }
+  .plain { display: flex; align-items: center; justify-content: center; min-width: 0; }
+  .grid { display: grid; gap: 10px 12px; margin: auto 0; }
+  .atom { width: var(--atom-w); height: 44px; border: 1px solid #000; display: flex; align-items: center; justify-content: center;
+    white-space: nowrap; font-size: 15px; font-weight: 700; }
+  .support { height: 40px; display: flex; align-items: center; justify-content: center; font-size: 16px; letter-spacing: 1px; }
+  .support span { margin: 0 12px; }
+  .source { display: flex; gap: 12px; align-items: center; justify-content: center; min-width: 0; }
+  .cylinder { position: relative; width: var(--atom-w); height: 46px; margin-top: 12px; border: 1px solid #000; border-top: none;
+    border-radius: 0 0 50% 50% / 0 0 10px 10px; display: flex; align-items: center; justify-content: center;
+    white-space: nowrap; font-size: 15px; font-weight: 700; padding-top: 8px; }
+  .cylinder::before { content: ""; position: absolute; left: -1px; right: -1px; top: -10px; height: 20px;
+    border: 1px solid #000; border-radius: 50%; background: #fff; }
+  /* 侧栏：排在各层一侧、从最上层贯通到最底层。侧栏比各层高时各层等量拉高，各层比侧栏高时侧栏里的层等量拉高 */
+  .with-side { display: flex; gap: 6px; align-items: stretch; }
+  .layers { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+  .layers > .layer, .side-stack > .layer { flex: 1 1 auto; }
+  .layers .layer-body.stack { justify-content: center; }
+  .side-box { flex: 0 0 58px; border: 1px solid #000; display: flex; align-items: center; justify-content: center;
+    writing-mode: vertical-rl; text-orientation: upright; white-space: nowrap; font-size: 15px; font-weight: 700; letter-spacing: 1px; padding: 8px 0; }
+  .side-stack { display: flex; flex-direction: column; }
+  .side-stack .layer-body { flex-direction: column; justify-content: center; }
+</style>
+</head>
+<body>
+<h1>园区访客管理系统总体层次框图</h1>
+<section>
+  <h2>园区访客管理系统总体层次框图</h2>
+  <p class="note">2 层、3 个分区（其中 3 个不套分区框）、8 个原子框（含侧栏的 4 个）</p>
+  <div class="diagram" id="layers-c3" style="--atom-w: 168px">
+    <div class="with-side">
+    <div class="layers">
+    <div class="layer">
+      <div class="layer-name">门禁核验服务</div>
+      <div class="layer-body">
+        <div class="plain" style="flex: 2">
+          <div class="grid" style="grid-template-columns: repeat(2, var(--atom-w))">
+            <div class="atom">通行核验与放行</div>
+            <div class="atom">门禁对接与记录</div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="support">⇧<span>访客码校验与预约记录支撑</span>⇧</div>
+    <div class="layer">
+      <div class="layer-name">访客预约服务</div>
+      <div class="layer-body">
+        <div class="plain" style="flex: 2">
+          <div class="grid" style="grid-template-columns: repeat(2, var(--atom-w))">
+            <div class="atom">预约发起与确认</div>
+            <div class="atom">访客码与预约记录</div>
+          </div>
+        </div>
+        <div class="source" style="flex: 1">
+          <div class="cylinder">预约记录库</div>
+        </div>
+      </div>
+    </div>
+    </div>
+    <div class="side side-stack" style="flex: 0 0 256px">
+    <div class="layer">
+      <div class="layer-name">安全管控</div>
+      <div class="layer-body">
+        <div class="plain" style="flex: none">
+          <div class="grid" style="grid-template-columns: repeat(1, var(--atom-w))">
+            <div class="atom">统一身份认证登录</div>
+            <div class="atom">角色权限控制</div>
+            <div class="atom">敏感信息加密与脱敏</div>
+            <div class="atom">操作日志留存</div>
+          </div>
+        </div>
+      </div>
+    </div>
+    </div>
+    </div>
+  </div>
+</section>
+</body>
+</html>

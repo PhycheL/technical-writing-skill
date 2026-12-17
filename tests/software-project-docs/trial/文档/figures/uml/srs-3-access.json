@@ -1,0 +1,21 @@
+{
+  "type": "usecase",
+  "title": "访问范围",
+  "boundary": "设备报修系统",
+  "nodes": [
+    { "id": "reporter", "kind": "actor", "text": "报修人", "row": 1, "col": 1 },
+    { "id": "repairer", "kind": "actor", "text": "维修员", "row": 3, "col": 1 },
+    { "id": "uc_own", "text": "查看本人的报修单", "row": 1, "col": 2 },
+    { "id": "uc_pending", "text": "查看待受理的报修单", "row": 2, "col": 2 },
+    { "id": "uc_accepted", "text": "查看本人受理的\n报修单", "row": 3, "col": 2 },
+    { "id": "uc_stats", "text": "维修统计", "row": 4, "col": 2 },
+    { "id": "uc_export", "text": "导出统计结果", "row": 4, "col": 3 }
+  ],
+  "edges": [
+    { "from": "reporter", "to": "uc_own", "from_side": "right" },
+    { "from": "repairer", "to": "uc_pending", "from_side": "right" },
+    { "from": "repairer", "to": "uc_accepted", "from_side": "right" },
+    { "from": "repairer", "to": "uc_stats", "from_side": "right" },
+    { "from": "uc_export", "to": "uc_stats", "rel": "extend" }
+  ]
+}

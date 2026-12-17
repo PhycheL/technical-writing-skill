@@ -21,6 +21,7 @@
  * - 侧栏：图里写 side，排在各层一侧、从最上层贯通到最底层。写成 "名称" 是右侧一个纵向的框；
  *   写成 { name 或 layers, position?: "left" } 可以改到左侧，或在侧栏里再分层、分区、原子框（层只写 name 与 zones）。
  * - 外层可选：limits（数量与框名字数范围）、width（图宽，缺省 1080）、atom_max（框宽上限，缺省 168）。
+ *   limits 也可以写在单张图里，逐项盖过外层的，只管这一张。
  *
  * 自检有“需留意”时照常生成 HTML，退出码仍为 0：逐条处理，或在汇报里说明保留的理由。
  */
@@ -77,6 +78,15 @@ try {
   process.exit(2);
 }
 const LIMITS = { layers: [3, 4], zones: [5, 8], atoms: [15, 22], name_length: [6, 10], ...(data.limits || {}) };
+
+/**
+ * 一张图用的数量与框名字数范围：外层的 limits 之上再盖这张图自己写的 limits（逐项盖）。
+ * @param {object} diagram 一张图的定义
+ * @returns {object} 范围
+ */
+function limitsOf(diagram) {
+  return diagram === data ? LIMITS : { ...LIMITS, ...(diagram.limits || {}) };
+}
 const FLAG_WORD_LIST = data.flag_words || ['自动', '智能', '推导'];
 
 // 图宽与框宽上限可在定义的外层用 width、atom_max 改，供框名长的图（如总体图）用
@@ -405,10 +415,11 @@ for (const { diagram, id, stat, side } of part_list) {
     ...every_layer_list.flatMap((layer) => (layer.support ? [layer.support] : [layer.name, ...(layer.zones || []).map((zone) => zone.name).filter(Boolean), ...(layer.sources || [])])),
   ];
   const problem_list = [];
-  if (!within(stat.layers, LIMITS.layers)) problem_list.push(`层数 ${stat.layers}，约定 ${LIMITS.layers.join('～')}`);
+  const limits = limitsOf(diagram);
+  if (!within(stat.layers, limits.layers)) problem_list.push(`层数 ${stat.layers}，约定 ${limits.layers.join('～')}`);
   const zone_total = stat.zones + stat.plain_groups;
-  if (!within(zone_total, LIMITS.zones)) problem_list.push(`分区数 ${zone_total}（套框的 ${stat.zones} 个），约定 ${LIMITS.zones.join('～')}`);
-  if (!within(stat.atoms, LIMITS.atoms)) problem_list.push(`原子框数 ${stat.atoms}，约定 ${LIMITS.atoms.join('～')}`);
+  if (!within(zone_total, limits.zones)) problem_list.push(`分区数 ${zone_total}（套框的 ${stat.zones} 个），约定 ${limits.zones.join('～')}`);
+  if (!within(stat.atoms, limits.atoms)) problem_list.push(`原子框数 ${stat.atoms}，约定 ${limits.atoms.join('～')}`);
   if (stat.atom_width < ATOM_MIN) problem_list.push(`有一层并排的列太多，框宽只剩 ${stat.atom_width} 像素，改成两行或减少并排的分区`);
   if (side_layer_list.some((layer) => layer.sources || layer.support)) problem_list.push('侧栏里的层只写 name 与 zones：数据源放到最底层，层间说明不画');
   for (const zone of every_layer_list.flatMap((layer) => layer.zones || [])) {
@@ -417,8 +428,8 @@ for (const { diagram, id, stat, side } of part_list) {
   }
   const duplicate_list = [...new Set(atom_name_list.filter((name, index) => atom_name_list.indexOf(name) !== index))];
   if (duplicate_list.length) problem_list.push(`图内重名：${duplicate_list.join('、')}`);
-  const odd_list = atom_name_list.filter((name) => !within([...name.replace(/\s/g, '')].length, LIMITS.name_length));
-  if (odd_list.length) problem_list.push(`框名字数不在 ${LIMITS.name_length.join('～')} 之间：${odd_list.join('、')}`);
+  const odd_list = atom_name_list.filter((name) => !within([...name.replace(/\s/g, '')].length, limits.name_length));
+  if (odd_list.length) problem_list.push(`框名字数不在 ${limits.name_length.join('～')} 之间：${odd_list.join('、')}`);
   const paren_list = every_name_list.filter((name) => /[（）()]/.test(name));
   if (paren_list.length) problem_list.push(`带括注：${paren_list.join('、')}`);
   const flagged_list = every_name_list.filter((name) => FLAG_WORD_LIST.some((word) => name.includes(word)));

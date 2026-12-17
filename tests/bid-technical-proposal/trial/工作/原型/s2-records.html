@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>通行记录查询 - 园区访客管理系统</title>
+<link rel="stylesheet" href="common.css">
+<style>
+  .filters { display: flex; align-items: center; }
+  .filters .f-lbl { color: var(--text-2); margin-right: 12px; }
+  .filters .f-gap { margin-left: 32px; }
+  .filters .actions { margin-left: 32px; }
+  .t-foot { height: 44px; padding: 0 20px; display: flex; align-items: center; justify-content: flex-end; color: var(--text-3); border-top: 1px solid var(--line-2); }
+  .grid td.no, .grid th.no { width: 72px; }
+  .panel-hd .btn { height: 30px; padding: 0 16px; font-size: 14px; font-weight: 400; }
+</style>
+</head>
+<body>
+<!-- 通行记录查询界面（原型）：管理人员按时间段 2027 年 9 月 14 日全天、出入口“全部”查询，列出当天的 5 条通行记录，每条带被访人。
+     演示数据取自门禁核验分系统设计基线第 7 节。 -->
+<header class="topbar">
+  <div class="topbar-inner">
+    <span class="sysname">园区访客管理系统</span>
+    <span class="account"><i class="avatar"></i>管理人员</span>
+  </div>
+</header>
+<main>
+  <div class="page-head"><h1 class="page-title">通行记录查询</h1></div>
+  <section class="panel">
+    <div class="panel-bd filters">
+      <span class="f-lbl">时间段</span>
+      <span class="ipt" style="flex:none;width:176px">2027-09-14 00:00</span>
+      <span class="sep">至</span>
+      <span class="ipt" style="flex:none;width:176px">2027-09-14 23:59</span>
+      <span class="f-lbl f-gap">出入口</span>
+      <span class="ipt select" style="flex:none;width:150px">全部</span>
+      <span class="actions"><button class="btn primary">查询</button></span>
+    </div>
+  </section>
+  <section class="panel">
+    <div class="panel-hd">查询结果<button class="btn">导出</button></div>
+    <table class="grid">
+      <thead><tr><th class="no">序号</th><th>时间</th><th>出入口</th><th>访客</th><th>被访人</th><th>结果</th><th>核验方式</th></tr></thead>
+      <tbody>
+        <tr><td class="no">1</td><td>2027-09-14 08:52</td><td>东门</td><td>李文杰<span class="minor">138****6721</span></td><td>王丽华</td><td class="fail">不通过（不在来访时段内）</td><td>扫码核验</td></tr>
+        <tr><td class="no">2</td><td>2027-09-14 09:01</td><td>东门</td><td>李文杰<span class="minor">138****6721</span></td><td>王丽华</td><td>通过</td><td>扫码核验</td></tr>
+        <tr><td class="no">3</td><td>2027-09-14 10:12</td><td>东门</td><td>孙浩<span class="minor">136****5802</span></td><td>王丽华</td><td>通过</td><td>门卫登记</td></tr>
+        <tr><td class="no">4</td><td>2027-09-14 10:20</td><td>南门</td><td>周宁<span class="minor">135****3318</span></td><td>王丽华</td><td>通过</td><td>门卫登记</td></tr>
+        <tr><td class="no">5</td><td>2027-09-14 14:05</td><td>西门</td><td>陈晓<span class="minor">137****0935</span></td><td>王丽华</td><td>通过</td><td>扫码核验</td></tr>
+      </tbody>
+    </table>
+    <div class="t-foot">共 5 条</div>
+  </section>
+</main>
+</body>
+</html>

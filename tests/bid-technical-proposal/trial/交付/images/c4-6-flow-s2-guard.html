@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>门卫登记放行与补录活动图</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 24px; background: #fff; color: #000; font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif; }
+  /* 页面标题不属于图，截图只截 .figure */
+  h1 { font-size: 18px; font-weight: 400; margin: 0 0 16px; }
+  .figure { position: relative; background: #fff; color: #000; font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
+    font-size: 14px; line-height: 18px; overflow: hidden; }
+  .figure div { position: absolute; }
+  /* 线：实线为黑底细条，虚线为重复渐变 */
+  .figure .ln { background: #000; }
+  .figure .ln.dh { background: repeating-linear-gradient(90deg, #000 0 5px, transparent 5px 9px); }
+  .figure .ln.dv { background: repeating-linear-gradient(180deg, #000 0 5px, transparent 5px 9px); }
+  .figure .sl { height: 1px; background: #000; transform-origin: 0 50%; }
+  .figure .ah { width: 0; height: 0; border-style: solid; border-color: transparent; }
+  /* 节点、标签与其中的文字行 */
+  .figure .node { border: 1px solid #000; background: #fff; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; text-align: center; }
+  .figure .node div, .figure .lbl div, .figure .ttl div { position: static; }
+  .figure .lbl, .figure .ttl { background: #fff; white-space: nowrap; }
+  .figure .tl { white-space: nowrap; }
+  .figure .t15 { font-size: 15px; line-height: 20px; }
+  .figure .t14 { font-size: 14px; line-height: 18px; }
+  .figure .b { font-weight: 700; }
+  .figure .round { border-radius: 10px; }
+  .figure .dot { border-radius: 50%; background: #000; }
+</style>
+</head>
+<body>
+<h1>门卫登记放行与补录活动图</h1>
+<div class="figure" data-type="activity" style="width:786px;height:816px">
+<div class="node dot" data-id="start" style="left:356px;top:10px;width:20px;height:20px"></div>
+<div class="node" data-id="online" style="left:348px;top:62px;width:36px;height:36px;border:none;background:transparent"><div style="width:25.46px;height:25.46px;border:1px solid #000;background:#fff;transform:rotate(45deg)"></div></div>
+<div class="node round" data-id="contact_off" style="left:70px;top:149px;width:168px;height:36px"><div class="tl t15 b">门卫联系被访人</div></div>
+<div class="node" data-id="agree_off" style="left:136px;top:235px;width:36px;height:36px;border:none;background:transparent"><div style="width:25.46px;height:25.46px;border:1px solid #000;background:#fff;transform:rotate(45deg)"></div></div>
+<div class="node" data-id="refused_off" style="left:10px;top:241px;width:24px;height:24px;border-radius:50%"><div class="dot" style="width:12px;height:12px"></div></div>
+<div class="node round" data-id="manual" style="left:70px;top:321px;width:168px;height:36px"><div class="tl t15 b">门卫人工登记放行</div></div>
+<div class="node round" data-id="backfill" style="left:70px;top:397px;width:168px;height:76px"><div class="tl t15 b">本系统或网络恢复后</div><div class="tl t15 b">门卫在“故障补录”</div><div class="tl t15 b">里补录</div></div>
+<div class="node round" data-id="search" style="left:274px;top:139px;width:184px;height:56px"><div class="tl t15 b">门卫按访客姓名或</div><div class="tl t15 b">手机号查找当天的预约</div></div>
+<div class="node round" data-id="query" style="left:274px;top:225px;width:184px;height:56px"><div class="tl t15 b">本服务经当天预约查询</div><div class="tl t15 b">取得已生效的预约</div></div>
+<div class="node round" data-id="check" style="left:274px;top:311px;width:184px;height:56px"><div class="tl t15 b">门卫核对证件号码</div><div class="tl t15 b">后 4 位和姓名</div></div>
+<div class="node" data-id="matched" style="left:348px;top:417px;width:36px;height:36px;border:none;background:transparent"><div style="width:25.46px;height:25.46px;border:1px solid #000;background:#fff;transform:rotate(45deg)"></div></div>
+<div class="node round" data-id="release" style="left:274px;top:513px;width:184px;height:36px"><div class="tl t15 b">门卫点“登记放行”</div></div>
+<div class="node round" data-id="contact_on" style="left:544px;top:417px;width:172px;height:36px"><div class="tl t15 b">门卫联系被访人</div></div>
+<div class="node" data-id="agree_on" style="left:612px;top:513px;width:36px;height:36px;border:none;background:transparent"><div style="width:25.46px;height:25.46px;border:1px solid #000;background:#fff;transform:rotate(45deg)"></div></div>
+<div class="node" data-id="refused_on" style="left:752px;top:519px;width:24px;height:24px;border-radius:50%"><div class="dot" style="width:12px;height:12px"></div></div>
+<div class="node round" data-id="onsite" style="left:544px;top:590px;width:172px;height:56px"><div class="tl t15 b">门卫在“现场登记”里</div><div class="tl t15 b">填写后点“登记放行”</div></div>
+<div class="node round" data-id="record" style="left:274px;top:676px;width:184px;height:76px"><div class="tl t15 b">本服务形成通行记录</div><div class="tl t15 b">核验方式为门卫登记</div><div class="tl t15 b">或故障补录</div></div>
+<div class="node" data-id="end" style="left:354px;top:782px;width:24px;height:24px;border-radius:50%"><div class="dot" style="width:12px;height:12px"></div></div>
+<div class="ln" data-edge="e0" style="left:365.5px;top:30px;width:1px;height:23px"></div>
+<div class="ah" style="left:361.5px;top:52px;border-width:0;border-top:10px solid #000;border-left:4.5px solid transparent;border-right:4.5px solid transparent"></div>
+<div class="ln" data-edge="e1" style="left:365.5px;top:98px;width:1px;height:32px"></div>
+<div class="ah" style="left:361.5px;top:129px;border-width:0;border-top:10px solid #000;border-left:4.5px solid transparent;border-right:4.5px solid transparent"></div>
+<div class="lbl" style="left:371px;top:104px;width:99px;height:18px;text-align:center"><div class="tl t14">[连得上本系统]</div></div>
+<div class="ln" data-edge="e2" style="left:153.5px;top:79.5px;width:194.5px;height:1px"></div><div class="ln" data-edge="e2" style="left:153.5px;top:79.5px;width:1px;height:60.5px"></div>
+<div class="ah" style="left:149.5px;top:139px;border-width:0;border-top:10px solid #000;border-left:4.5px solid transparent;border-right:4.5px solid transparent"></div>
+<div class="lbl" style="left:243px;top:58px;width:99px;height:18px;text-align:center"><div class="tl t14">[连不上本系统]</div></div>
+<div class="ln" data-edge="e3" style="left:153.5px;top:185px;width:1px;height:41px"></div>
+<div class="ah" style="left:149.5px;top:225px;border-width:0;border-top:10px solid #000;border-left:4.5px solid transparent;border-right:4.5px solid transparent"></div>
+<div class="ln" data-edge="e4" style="left:153.5px;top:271px;width:1px;height:41px"></div>
+<div class="ah" style="left:149.5px;top:311px;border-width:0;border-top:10px solid #000;border-left:4.5px solid transparent;border-right:4.5px solid transparent"></div>
+<div class="lbl" style="left:159px;top:277px;width:84px;height:18px;text-align:center"><div class="tl t14">[被访人同意]</div></div>
+<div class="ln" data-edge="e5" style="left:43px;top:252.5px;width:93px;height:1px"></div>
+<div class="ah" style="left:34px;top:248.5px;border-width:0;border-right:10px solid #000;border-top:4.5px solid transparent;border-bottom:4.5px solid transparent"></div>
+<div class="lbl" style="left:75px;top:231px;width:55px;height:18px;text-align:center"><div class="tl t14">[不同意]</div></div>
+<div class="ln" data-edge="e6" style="left:153.5px;top:357px;width:1px;height:31px"></div>
+<div class="ah" style="left:149.5px;top:387px;border-width:0;border-top:10px solid #000;border-left:4.5px solid transparent;border-right:4.5px solid transparent"></div>
+<div class="ln" data-edge="e7" style="left:153.5px;top:473px;width:1px;height:241.5px"></div><div class="ln" data-edge="e7" style="left:153.5px;top:713.5px;width:111.5px;height:1px"></div>
+<div class="ah" style="left:264px;top:709.5px;border-width:0;border-left:10px solid #000;border-top:4.5px solid transparent;border-bottom:4.5px solid transparent"></div>
+<div class="ln" data-edge="e8" style="left:365.5px;top:195px;width:1px;height:21px"></div>
+<div class="ah" style="left:361.5px;top:215px;border-width:0;border-top:10px solid #000;border-left:4.5px solid transparent;border-right:4.5px solid transparent"></div>
+<div class="ln" data-edge="e9" style="left:365.5px;top:281px;width:1px;height:21px"></div>
+<div class="ah" style="left:361.5px;top:301px;border-width:0;border-top:10px solid #000;border-left:4.5px solid transparent;border-right:4.5px solid transparent"></div>
+<div class="ln" data-edge="e10" style="left:365.5px;top:367px;width:1px;height:41px"></div>
+<div class="ah" style="left:361.5px;top:407px;border-width:0;border-top:10px solid #000;border-left:4.5px solid transparent;border-right:4.5px solid transparent"></div>
+<div class="ln" data-edge="e11" style="left:365.5px;top:453px;width:1px;height:51px"></div>
+<div class="ah" style="left:361.5px;top:503px;border-width:0;border-top:10px solid #000;border-left:4.5px solid transparent;border-right:4.5px solid transparent"></div>
+<div class="lbl" style="left:371px;top:459px;width:108px;height:36px;text-align:center"><div class="tl t14">[查到、证件一致</div><div class="tl t14">且在来访时段内]</div></div>
+<div class="ln" data-edge="e12" style="left:384px;top:434.5px;width:151px;height:1px"></div>
+<div class="ah" style="left:534px;top:430.5px;border-width:0;border-left:10px solid #000;border-top:4.5px solid transparent;border-bottom:4.5px solid transparent"></div>
+<div class="lbl" style="left:390px;top:395px;width:137px;height:36px;text-align:center"><div class="tl t14">[查不到、证件不一致</div><div class="tl t14">或不在来访时段内]</div></div>
+<div class="ln" data-edge="e13" style="left:365.5px;top:549px;width:1px;height:118px"></div>
+<div class="ah" style="left:361.5px;top:666px;border-width:0;border-top:10px solid #000;border-left:4.5px solid transparent;border-right:4.5px solid transparent"></div>
+<div class="ln" data-edge="e14" style="left:629.5px;top:453px;width:1px;height:51px"></div>
+<div class="ah" style="left:625.5px;top:503px;border-width:0;border-top:10px solid #000;border-left:4.5px solid transparent;border-right:4.5px solid transparent"></div>
+<div class="ln" data-edge="e15" style="left:629.5px;top:549px;width:1px;height:32px"></div>
+<div class="ah" style="left:625.5px;top:580px;border-width:0;border-top:10px solid #000;border-left:4.5px solid transparent;border-right:4.5px solid transparent"></div>
+<div class="lbl" style="left:635px;top:555px;width:84px;height:18px;text-align:center"><div class="tl t14">[被访人同意]</div></div>
+<div class="ln" data-edge="e16" style="left:648px;top:530.5px;width:95px;height:1px"></div>
+<div class="ah" style="left:742px;top:526.5px;border-width:0;border-left:10px solid #000;border-top:4.5px solid transparent;border-bottom:4.5px solid transparent"></div>
+<div class="lbl" style="left:654px;top:509px;width:55px;height:18px;text-align:center"><div class="tl t14">[不同意]</div></div>
+<div class="ln" data-edge="e17" style="left:629.5px;top:646px;width:1px;height:68.5px"></div><div class="ln" data-edge="e17" style="left:467px;top:713.5px;width:163.5px;height:1px"></div>
+<div class="ah" style="left:458px;top:709.5px;border-width:0;border-right:10px solid #000;border-top:4.5px solid transparent;border-bottom:4.5px solid transparent"></div>
+<div class="ln" data-edge="e18" style="left:365.5px;top:752px;width:1px;height:21px"></div>
+<div class="ah" style="left:361.5px;top:772px;border-width:0;border-top:10px solid #000;border-left:4.5px solid transparent;border-right:4.5px solid transparent"></div>
+</div>
+</body>
+</html>

@@ -39,6 +39,7 @@ const SHOTS = [
     ],
     clip: (page) => page.locator('#main'),
     padding: 48,
+    viewport: { width: 1100, height: 760 },   // 整屏的画面用较窄的视口，放进文档字还看得清
   },
   {
     screen: 'booking',
@@ -62,9 +63,11 @@ const SHOTS = [
 ];
 
 mkdirSync(image_dir, { recursive: true });
-const { browser, page } = await launch({ width: 1280, height: 760 });
+const VIEWPORT = { width: 1280, height: 760 };
+const { browser, page } = await launch(VIEWPORT);
 try {
   for (const shot of SHOTS) {
+    await page.setViewportSize(shot.viewport ?? VIEWPORT);
     await page.goto(`${pathToFileURL(prototype_page).href}#${shot.screen}`);
     await page.waitForTimeout(300);
     await annotate(page, { boxes: shot.boxes(page) });

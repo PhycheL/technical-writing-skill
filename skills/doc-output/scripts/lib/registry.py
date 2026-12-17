@@ -46,6 +46,7 @@ BUILTIN = [
     ('N08', {}, '引用了同套其他文档的图表号'),
     ('R01', {}, '章节引用指向存在的章节'),
     ('R02', {}, '拿不准的章节引用'),
+    ('R03', {'mode': 'quoted', 'require_title': False}, '章节引用后面接的标题与被引章节的标题相同'),
     ('M01', {'allow': False, 'require_language': False}, '代码块'),
     ('M02', {'include_headings': True}, '反引号'),
     ('M03', {'match': 'marker', 'underscore': False, 'include_headings': True,

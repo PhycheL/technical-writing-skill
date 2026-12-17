@@ -1,0 +1,15 @@
+{
+  "type": "deployment",
+  "title": "运行环境",
+  "nodes": [
+    { "id": "browser", "kind": "node", "stereotype": "executionEnvironment", "text": "浏览器", "row": 1, "col": 1 },
+    { "id": "system", "text": "设备报修系统", "row": 2, "col": 1 }
+  ],
+  "groups": [
+    { "id": "pc", "stereotype": "device", "title": "办公电脑", "members": ["browser"] },
+    { "id": "server", "stereotype": "device", "title": "服务器（Linux）", "members": ["system"] }
+  ],
+  "edges": [
+    { "from": "browser", "to": "system", "label": "单位内网", "arrow": "end" }
+  ]
+}

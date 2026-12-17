@@ -1,0 +1,44 @@
+{
+  "type": "sequence",
+  "title": "维修登记交互",
+  "autonumber": true,
+  "participants": [
+    { "id": "repairer", "name": "维修员", "kind": "actor" },
+    { "id": "browser", "name": "浏览器端" },
+    { "id": "order", "name": "报修单服务", "stereotype": "service" },
+    { "id": "db", "name": "关系数据库", "kind": "database" }
+  ],
+  "messages": [
+    { "from": "repairer", "to": "browser", "text": "查看本人受理的报修单" },
+    { "from": "browser", "to": "order", "text": "查询本人受理的报修单" },
+    { "from": "order", "to": "db", "text": "读取本人受理的报修单" },
+    { "from": "order", "to": "browser", "text": "报修单列表", "kind": "return" },
+    { "from": "repairer", "to": "browser", "text": "选定“维修中”的报修单\n填写维修情况并提交" },
+    { "from": "browser", "to": "order", "text": "提交维修情况" },
+    { "from": "order", "to": "order", "text": "检查状态\n和填写的内容" },
+    {
+      "fragment": "alt",
+      "branches": [
+        {
+          "guard": "检查通过",
+          "messages": [
+            { "from": "order", "to": "db", "text": "保存维修情况\n状态改为“已完成”" },
+            { "from": "order", "to": "browser", "text": "登记成功", "kind": "return" }
+          ]
+        },
+        {
+          "guard": "有缺项",
+          "messages": [
+            { "from": "order", "to": "browser", "text": "缺少的项", "kind": "return" }
+          ]
+        },
+        {
+          "guard": "已不是“维修中”",
+          "messages": [
+            { "from": "order", "to": "browser", "text": "不能登记的原因", "kind": "return" }
+          ]
+        }
+      ]
+    }
+  ]
+}

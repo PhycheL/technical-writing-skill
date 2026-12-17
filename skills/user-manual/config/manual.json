@@ -4,7 +4,7 @@
     "字段和检查项的含义见 doc-output 的 references/config.md、references/checks.md；各项为什么这样取，见本技能的 references/rules.md。",
     "项目自己的词、放行的词写在那次任务的项目配置里（--project），不改本文件。"
   ],
-  "_未开": "写作原则对应的检查里，这几项不开：V02（只管写设计）；V03、V05（手册照抄的界面原文里常有“待核实”这类状态词，缺省词表放不进来）；V09、V10（界面上的名称照抄，常带英文标识和产品名，审阅时对照行文 2.4、2.5 查）；T01～T06（手册的表不编号）；N08（单独的手册没有同套文档）；M08（手册没有公式）；V04（缺省没有要查的英文说法，任务里要禁的写进项目配置的 words.forbid）；I01（只列英文词、不报问题，审阅时要看就加 --vocab）。",
+  "_未开": "checks 里没写的检查都不做。写作原则对应的检查里，这几项不开：V02（只管写设计）；V03、V05（手册照抄的界面原文里常有“待核实”这类状态词，缺省词表放不进来）；V09、V10（界面上的名称照抄，常带英文标识和产品名，审阅时对照行文 2.4、2.5 查）；T01～T06（手册的表不编号）；N08（单独的手册没有同套文档）；M08（手册没有公式）；V04（缺省没有要查的英文说法，任务里要禁的写进项目配置的 words.forbid）；I01（只列英文词、不报问题，审阅时要看就加 --vocab）。其余不开的：F04、F10、F11（管画图脚本生成的图，手册的图都是截图）；F09（手册不另定图题的字数）；N03（全书图号单级，不按章编号）；M04、M10（管“（1）”这类条目，手册的条目只用“- ”和“1.”）；M11（用 Pandoc 实测列表和代码块，手册放行这两样）；I02、I03（只打印统计和大纲，要看时加 --stats、--outline）。",
   "structure": {
     "chapter_level": 2,
     "start_chapter": 1,
@@ -65,6 +65,8 @@
     "F07": {"level": "error",
             "params": {"dir": "images", "name_pattern": "^\\d+(?:-\\d+)*-[a-z0-9]+(?:-[a-z0-9]+)*\\.png$"},
             "_依据": "截图放在 images/，文件名写成“节号用连字符-英文短名.png”。"},
+    "F08": {"level": "warning",
+            "_依据": "截图放进文档按版心宽缩小：宽超过 2200 像素的字看不清，折算后高过一页的放不下（画图技能 references/screenshot.md“截图怎样截”）。预警逐张看，能留的只有宽表格的列表取了不折行的最窄宽度仍超宽的一种，其余改截图脚本重截（references/rules.md 第 6 节）。"},
     "F12": {"level": "warning",
             "params": {"unit": "own", "targets": "numbered", "skip_with_children": "all",
                        "include_unnumbered": true, "min": 1,
@@ -81,6 +83,8 @@
     "N07": {"level": "error"},
     "R01": {"level": "error"},
     "R02": {"level": "warning"},
+    "R03": {"level": "error", "params": {"mode": "quoted", "require_title": true},
+            "_依据": "章节引用的号后面接加引号的标题，引号里的标题与被引的章节一字不差（references/rules.md 第 2 节第 10 条）；号后面没接加引号的标题的也报。"},
     "M01": {"level": "error", "params": {"allow": true, "require_language": true},
             "_依据": "代码块是手册的例外，用来照录要输入的内容和软件的输出，要写语言。"},
     "M02": {"level": "error", "params": {"include_headings": true}},

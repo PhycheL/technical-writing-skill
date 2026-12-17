@@ -1,0 +1,22 @@
+{
+  "type": "usecase",
+  "title": "用户与角色",
+  "boundary": "设备报修系统",
+  "nodes": [
+    { "id": "reporter", "kind": "actor", "text": "报修人", "row": 1, "col": 1 },
+    { "id": "user", "kind": "actor", "text": "使用者", "row": 3, "col": 1 },
+    { "id": "repairer", "kind": "actor", "text": "维修员", "row": 5, "col": 1 },
+    { "id": "uc_reporting", "text": "报修服务", "row": 1, "col": 2 },
+    { "id": "uc_login", "text": "登录", "row": 2, "col": 2 },
+    { "id": "uc_logout", "text": "退出", "row": 4, "col": 2 },
+    { "id": "uc_maintenance", "text": "维修管理", "row": 5, "col": 2 }
+  ],
+  "edges": [
+    { "from": "reporter", "to": "uc_reporting", "from_side": "right" },
+    { "from": "repairer", "to": "uc_maintenance", "from_side": "right" },
+    { "from": "reporter", "to": "user", "rel": "generalization" },
+    { "from": "repairer", "to": "user", "rel": "generalization" },
+    { "from": "user", "to": "uc_login", "from_side": "right" },
+    { "from": "user", "to": "uc_logout", "from_side": "right" }
+  ]
+}

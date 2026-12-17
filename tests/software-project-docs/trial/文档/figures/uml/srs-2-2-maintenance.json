@@ -1,0 +1,16 @@
+{
+  "type": "usecase",
+  "title": "维修管理用例",
+  "boundary": "设备报修系统",
+  "nodes": [
+    { "id": "repairer", "kind": "actor", "text": "维修员", "row": 2, "col": 1 },
+    { "id": "uc_accept", "text": "报修受理", "row": 1, "col": 2 },
+    { "id": "uc_record", "text": "维修登记", "row": 2, "col": 2 },
+    { "id": "uc_stats", "text": "维修统计", "row": 3, "col": 2 }
+  ],
+  "edges": [
+    { "from": "repairer", "to": "uc_accept", "from_side": "right" },
+    { "from": "repairer", "to": "uc_record", "from_side": "right" },
+    { "from": "repairer", "to": "uc_stats", "from_side": "right" }
+  ]
+}

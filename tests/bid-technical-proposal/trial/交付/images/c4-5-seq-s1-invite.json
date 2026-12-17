@@ -1,0 +1,37 @@
+{
+  "type": "sequence",
+  "title": "被访人发起邀约时序图",
+  "autonumber": true,
+  "participants": [
+    { "id": "host", "name": "被访人", "kind": "actor" },
+    { "id": "other", "name": "园区其他\n业务系统", "stereotype": "system" },
+    { "id": "svc", "name": "访客预约服务" },
+    { "id": "auth", "name": "园区统一身份\n认证平台", "stereotype": "system" },
+    { "id": "db", "name": "预约记录库", "kind": "database" }
+  ],
+  "messages": [
+    { "fragment": "alt", "branches": [
+      { "guard": "被访人在电脑浏览器上发起", "messages": [
+        { "from": "host", "to": "svc", "text": "点“提交邀约”" }
+      ] },
+      { "guard": "园区其他业务系统代被访人发起", "messages": [
+        { "from": "other", "to": "svc", "text": "调用访客预约接口" },
+        { "from": "svc", "to": "auth", "text": "查询员工身份" },
+        { "from": "auth", "to": "svc", "text": "员工身份", "kind": "return" }
+      ] }
+    ] },
+    { "from": "svc", "to": "svc", "text": "核对被访人、\n预约信息与来访时段" },
+    { "fragment": "opt", "guard": "核对通过", "messages": [
+      { "from": "svc", "to": "db", "text": "保存预约\n状态为已生效" },
+      { "from": "svc", "to": "svc", "text": "发放访客码" }
+    ] },
+    { "fragment": "alt", "branches": [
+      { "guard": "被访人在电脑浏览器上发起", "messages": [
+        { "from": "svc", "to": "host", "text": "邀约已生效\n或不受理的原因", "kind": "return" }
+      ] },
+      { "guard": "园区其他业务系统代被访人发起", "messages": [
+        { "from": "svc", "to": "other", "text": "预约编号\n或不受理的原因", "kind": "return" }
+      ] }
+    ] }
+  ]
+}

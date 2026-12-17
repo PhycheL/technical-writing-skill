@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>登记放行 - 园区访客管理系统</title>
+<link rel="stylesheet" href="common.css">
+<style>
+  .gate { display: flex; align-items: center; gap: 8px; color: var(--text-2); }
+  .gate b { color: var(--text); font-size: 15px; }
+
+  /* 三个标签页，只用 CSS 切换；缺省停在“按预约登记” */
+  .tabs { display: flex; gap: 6px; padding: 0 20px; border-bottom: 1px solid var(--line-2); }
+  .tabs label {
+    height: 46px; padding: 0 16px; margin-bottom: -1px;
+    display: flex; align-items: center; font-size: 15px; color: var(--text-2);
+    border-bottom: 2px solid transparent; cursor: pointer;
+  }
+  #tab-1:checked ~ .tabs label[for="tab-1"],
+  #tab-2:checked ~ .tabs label[for="tab-2"],
+  #tab-3:checked ~ .tabs label[for="tab-3"] {
+    color: var(--primary); border-bottom-color: var(--primary); font-weight: 600;
+  }
+  .tab-body { display: none; padding: 20px; }
+  #tab-1:checked ~ .b1, #tab-2:checked ~ .b2, #tab-3:checked ~ .b3 { display: block; }
+
+  .search { display: flex; align-items: center; gap: 12px; }
+  .search .s-lbl { color: var(--text-2); }
+  .search .s-tip { color: var(--text-3); margin-left: 4px; }
+  .r-title { margin: 22px 0 10px; font-weight: 600; }
+  .r-title .minor { font-weight: 400; }
+  .card { border: 1px solid var(--line); border-radius: 4px; }
+  .card .kv { grid-template-columns: 76px 1fr 76px 1.3fr 76px 1.4fr; padding: 18px 20px 18px 0; }
+  .verify {
+    display: flex; align-items: center; justify-content: space-between; gap: 16px;
+    padding: 12px 20px; background: var(--primary-light); border-top: 1px solid var(--primary-line);
+  }
+  .verify .big { font-size: 18px; }
+
+  /* 另两个标签页（截图不含） */
+  .form2 { display: grid; grid-template-columns: 92px 1fr 92px 1fr; gap: 16px 0; align-items: center; }
+  .form2 .ipt { margin-right: 24px; }
+  .check { display: flex; align-items: center; gap: 8px; margin: 18px 0 18px 92px; }
+  .box { width: 16px; height: 16px; border: 1px solid var(--line); border-radius: 3px; background: #fff; }
+  .tab-body .hint { margin-bottom: 18px; }
+  .tab-body .submit { margin-left: 92px; }
+</style>
+</head>
+<body>
+<!-- 门卫登记放行界面（原型）：2027 年 9 月 14 日 10:12，东门门卫按访客姓名查到孙浩当天的预约，对照证件号码后 4 位。
+     右上的出入口是门卫登录后在页面上选定的，登记放行的通行记录记这个出入口。演示数据取自两份设计基线第 7 节。
+     “现场登记”“故障补录”两个标签页可以点开，内容是原型拟的空白表单，不截图。 -->
+<header class="topbar">
+  <div class="topbar-inner">
+    <span class="sysname">园区访客管理系统</span>
+    <span class="account"><i class="avatar"></i>门卫</span>
+  </div>
+</header>
+<main>
+  <div class="page-head">
+    <h1 class="page-title">登记放行</h1>
+    <span class="gate">出入口<b>东门</b></span>
+  </div>
+  <section class="panel">
+    <input type="radio" name="tab" id="tab-1" checked hidden>
+    <input type="radio" name="tab" id="tab-2" hidden>
+    <input type="radio" name="tab" id="tab-3" hidden>
+    <nav class="tabs">
+      <label for="tab-1">按预约登记</label>
+      <label for="tab-2">现场登记</label>
+      <label for="tab-3">故障补录</label>
+    </nav>
+
+    <div class="tab-body b1">
+      <div class="search">
+        <span class="s-lbl">访客姓名或手机号</span>
+        <span class="ipt" style="flex:none;width:300px">孙浩</span>
+        <button class="btn primary">查找</button>
+        <span class="s-tip">查找当天已生效的预约</span>
+      </div>
+      <div class="r-title">当天的预约<span class="minor">共 1 条</span></div>
+      <div class="card">
+        <dl class="kv">
+          <dt>访客姓名</dt><dd><b>孙浩</b></dd>
+          <dt>手机号</dt><dd>136****5802</dd>
+          <dt>证件号码</dt><dd>**************2049</dd>
+          <dt>被访人</dt><dd>王丽华</dd>
+          <dt>来访事由</dt><dd>合同签署</dd>
+          <dt>来访时段</dt><dd>2027-09-14 10:00—12:00</dd>
+        </dl>
+        <div class="verify">
+          <span>请核对访客证件：姓名 <b>孙浩</b>，证件号码后 4 位 <b class="big">2049</b>，一致后登记放行。</span>
+          <button class="btn primary">登记放行</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="tab-body b2">
+      <div class="hint">没有预约的访客：联系被访人，被访人同意后登记放行。</div>
+      <div class="form2">
+        <span class="lbl"><i class="req">*</i>访客姓名</span><span class="ipt empty">请输入</span>
+        <span class="lbl"><i class="req">*</i>手机号</span><span class="ipt empty">请输入</span>
+        <span class="lbl"><i class="req">*</i>证件号码</span><span class="ipt empty">请输入</span>
+        <span class="lbl"><i class="req">*</i>被访人</span><span class="ipt empty">请输入</span>
+        <span class="lbl"><i class="req">*</i>来访事由</span><span class="ipt empty">请输入</span>
+      </div>
+      <div class="check"><span class="box"></span>已联系被访人，被访人同意来访</div>
+      <div class="submit"><button class="btn primary">登记放行</button></div>
+    </div>
+
+    <div class="tab-body b3">
+      <div class="hint">连不上本系统期间人工登记放行的访客，本系统或网络恢复后在这里补录，核验方式记为故障补录。</div>
+      <div class="form2">
+        <span class="lbl"><i class="req">*</i>放行时间</span><span class="ipt empty">请选择</span>
+        <span class="lbl">出入口</span><span class="ipt ro">东门</span>
+        <span class="lbl"><i class="req">*</i>访客姓名</span><span class="ipt empty">请输入</span>
+        <span class="lbl"><i class="req">*</i>手机号</span><span class="ipt empty">请输入</span>
+        <span class="lbl"><i class="req">*</i>证件号码</span><span class="ipt empty">请输入</span>
+        <span class="lbl"><i class="req">*</i>被访人</span><span class="ipt empty">请输入</span>
+        <span class="lbl"><i class="req">*</i>来访事由</span><span class="ipt empty">请输入</span>
+      </div>
+      <div class="submit" style="margin-top:18px"><button class="btn primary">提交补录</button></div>
+    </div>
+  </section>
+</main>
+</body>
+</html>

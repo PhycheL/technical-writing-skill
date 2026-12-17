@@ -37,7 +37,7 @@ def parse_args(argv):
     parser.add_argument('--strict', action='store_true', help='预警也算不通过')
     parser.add_argument('--json', action='store_true', help='输出一个 JSON 对象')
     parser.add_argument('--vocab', action='store_true', help='打印正文里的英文词')
-    parser.add_argument('--stats', action='store_true', help='打印字数、图数、表数')
+    parser.add_argument('--stats', action='store_true', help='打印字数、图数、表数，章、节、小节数')
     parser.add_argument('--outline', action='store_true', help='打印标题大纲')
     return parser.parse_args(argv)
 
@@ -91,8 +91,10 @@ def main(argv=None):
                 number = f'{item["number"]} ' if item['number'] else ''
                 print(f'  {item["line"]}: {"#" * item["level"]} {number}{item["title"]}')
         if args.stats:
-            pages = f'，约 {stats["pages"]} 页' if 'pages' in stats else ''
-            print(f'统计：{stats["chars"]} 字，图 {stats["figures"]} 张，表 {stats["tables"]} 张{pages}')
+            pages = f'；约 {stats["pages"]} 页' if 'pages' in stats else ''
+            print(f'统计：{stats["chars"]} 字；图 {stats["figures"]} 张；'
+                  f'带表注的表 {stats["tables"]} 张、不带表注的表 {stats["tables_uncaptioned"]} 张；'
+                  f'章 {stats["chapters"]} 个、节 {stats["sections"]} 个、小节 {stats["subsections"]} 个{pages}')
         if args.vocab:
             words = '、'.join(f'{w["word"]}({w["count"]})' for w in english) or '无'
             print(f'英文词：{words}')

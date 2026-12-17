@@ -1,0 +1,25 @@
+{
+  "type": "deployment",
+  "title": "部署",
+  "nodes": [
+    { "id": "ui", "text": "浏览器端", "row": 1, "col": 1 },
+    { "id": "file", "kind": "artifact", "text": "表格文件\n导出的统计结果", "row": 1, "col": 2 },
+    { "id": "api", "text": "接口服务", "row": 2, "col": 1 },
+    { "id": "biz", "text": "业务服务\n报修单服务、统计服务、\n设备信息服务", "row": 2, "col": 2 },
+    { "id": "db", "kind": "database", "text": "关系数据库", "row": 3, "col": 2 },
+    { "id": "asset_host", "kind": "node", "stereotype": "device", "text": "资产管理系统服务器", "row": 2, "col": 3 }
+  ],
+  "groups": [
+    { "id": "pc", "stereotype": "device", "title": "办公电脑", "members": ["browser", "file"] },
+    { "id": "browser", "stereotype": "executionEnvironment", "title": "浏览器", "members": ["ui"] },
+    { "id": "server", "stereotype": "device", "title": "服务器（Linux）", "members": ["api", "biz", "db"] },
+    { "id": "asset", "kind": "external", "title": "资产管理系统", "members": ["asset_host"] }
+  ],
+  "edges": [
+    { "from": "ui", "to": "api", "label": "单位内网", "arrow": "end" },
+    { "from": "api", "to": "biz", "label": "转交请求", "arrow": "end" },
+    { "from": "biz", "to": "db", "label": "读写", "arrow": "end" },
+    { "from": "biz", "to": "asset_host", "label": "读取设备清单", "arrow": "end" },
+    { "from": "ui", "to": "file", "label": "导出保存", "line": "dashed", "arrow": "end" }
+  ]
+}

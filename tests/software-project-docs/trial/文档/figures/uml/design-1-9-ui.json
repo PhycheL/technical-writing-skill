@@ -1,0 +1,32 @@
+{
+  "type": "component",
+  "title": "界面组成",
+  "nodes": [
+    { "id": "login", "text": "登录的页面", "row": 3, "col": 1 },
+    { "id": "nav_r", "text": "报修人的导航", "row": 2, "col": 2 },
+    { "id": "report", "text": "报修登记的页面", "row": 1, "col": 3 },
+    { "id": "own_list", "text": "本人报修单的列表\n按状态筛选", "row": 2, "col": 3 },
+    { "id": "own_detail", "text": "本人报修单的详情\n处理记录、撤销、评价", "row": 2, "col": 4 },
+    { "id": "nav_m", "text": "维修员的导航", "row": 5, "col": 2 },
+    { "id": "pending", "text": "待受理报修单的列表\n受理", "row": 4, "col": 3 },
+    { "id": "accepted", "text": "本人受理的报修单的列表", "row": 5, "col": 3 },
+    { "id": "record", "text": "维修登记的页面", "row": 5, "col": 4 },
+    { "id": "stats", "text": "维修统计的页面\n统计、导出", "row": 6, "col": 3 }
+  ],
+  "groups": [
+    { "id": "ui", "title": "浏览器端", "members": ["login", "reporter_part", "repairer_part"] },
+    { "id": "reporter_part", "title": "报修人的界面", "members": ["nav_r", "report", "own_list", "own_detail"] },
+    { "id": "repairer_part", "title": "维修员的界面", "members": ["nav_m", "pending", "accepted", "record", "stats"] }
+  ],
+  "edges": [
+    { "from": "login", "to": "nav_r", "label": "报修人" },
+    { "from": "login", "to": "nav_m", "label": "维修员" },
+    { "from": "nav_r", "to": "report" },
+    { "from": "nav_r", "to": "own_list" },
+    { "from": "own_list", "to": "own_detail", "label": "打开一张" },
+    { "from": "nav_m", "to": "pending" },
+    { "from": "nav_m", "to": "accepted" },
+    { "from": "nav_m", "to": "stats" },
+    { "from": "accepted", "to": "record", "label": "选定一张" }
+  ]
+}

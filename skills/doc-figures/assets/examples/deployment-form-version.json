@@ -10,7 +10,7 @@
   ],
   "groups": [
     { "id": "pc", "stereotype": "device", "title": "用户计算机", "members": ["browser"] },
-    { "id": "browser", "stereotype": "execution environment", "title": "浏览器", "members": ["page"] },
+    { "id": "browser", "stereotype": "executionEnvironment", "title": "浏览器", "members": ["page"] },
     { "id": "app_host", "stereotype": "device", "title": "应用服务器", "members": ["form_svc", "package"] },
     { "id": "db_host", "stereotype": "device", "title": "数据库服务器", "members": ["db"] },
     { "id": "fill_sys", "kind": "external", "title": "数据填报系统", "members": ["fill_host"] }

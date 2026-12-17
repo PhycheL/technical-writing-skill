@@ -10,6 +10,7 @@ import subprocess
 from pathlib import Path
 
 from .numbering import common_findings, resolve_targets, uncertain_findings
+from .refs import QUOTED_TITLE_RE
 from .text import FILL
 
 HTML_TAG_RE = re.compile(r'</?([A-Za-z][A-Za-z0-9]*)(?:\s[^>]*)?/?>')
@@ -44,7 +45,11 @@ IMPL_PATTERNS = {
     'kebab': ('连字符标识符', re.compile(r'(?<![A-Za-z0-9-])[a-z]+(?:-[a-z]+)+(?![A-Za-z0-9-])')),
 }
 REFERENCED_PATH_RE = re.compile(r'\]\(\s*<?([^)\s>]+)')
-CLAUSE_SPLIT_RE = re.compile(r'[。！？；，、]')
+# 语序对按分句查；冒号也算分句的界：“甲和乙保存：甲和乙……”这类条目标题接正文的写法，前后两对不连成一句
+CLAUSE_SPLIT_RE = re.compile(r'[。！？；，、：]')
+# R03：章节引用后面先跳过空白，接着的是文字（字母、数字、汉字）才算接了标题；到了行尾、接着标点的算没有接标题
+TITLE_START_RE = re.compile(r'\w')
+TITLE_SHOWN_RE = re.compile(r'[\s，。；：、！？（）()“”|' + FILL + ']')
 
 
 def is_url(path):
@@ -230,6 +235,17 @@ def phrase_ok(doc, line, kind, num, phrase, at_start=False):
     return False
 
 
+def lead_in_message(doc, num, candidates, phrases):
+    """F05 的说明。配了句式（说法不只是“{ref}”）时写出要的句式；图前提到了图号、只是句式不对的，照实说。"""
+    ref = f'图 {num}'
+    if not phrases or any(nospace(ph) == '{ref}' for ph in phrases):
+        return f'图前没有引出“{ref}”的句子'
+    wanted = '或'.join('“' + ph.replace('{ref}', ref) + '”' for ph in phrases)
+    if any(phrase_ok(doc, k, '图', num, '{ref}') for k in candidates):
+        return f'图前提到了“{ref}”，但引出句没有写成{wanted}这样的句式'
+    return f'图前没有引出“{ref}”的句子；引出句要写成{wanted}这样的句式'
+
+
 def nonblank_above(doc, line, window=None):
     k = line - 1
     while k >= 0 and (window is None or line - k <= window):
@@ -343,7 +359,6 @@ def check_figures(ctx):
                     cap.title)
         image = cap.image
         p = ctx.params('F05')
-        ok = False
         if p['mode'] == 'above':
             if p['nearest_only']:
                 k = nonblank_above(doc, image.line, p['window'])
@@ -351,13 +366,9 @@ def check_figures(ctx):
             else:
                 candidates = [k for k in range(max(0, image.line - p['window']), image.line) if doc.lines[k].strip()]
         else:
-            candidates = range(doc.section_start(image.line) + 1, image.line)
-        for k in candidates:
-            if any(phrase_ok(doc, k, '图', cap.num, ph) for ph in p['phrases']):
-                ok = True
-                break
-        if not ok:
-            ctx.add('F05', image.line, f'图前没有引出“图 {cap.num}”的句子', image.alt)
+            candidates = list(range(doc.section_start(image.line) + 1, image.line))
+        if not any(phrase_ok(doc, k, '图', cap.num, ph) for k in candidates for ph in p['phrases']):
+            ctx.add('F05', image.line, lead_in_message(doc, cap.num, candidates, p['phrases']), image.alt)
         p = ctx.params('F06')
         k = nonblank_below(doc, cap.line, p['window'])
         if p['mode'] == 'phrase':
@@ -611,6 +622,41 @@ def check_section_refs(ctx, unchecked):
             unchecked.append({'file': ctx.report.file, 'line': sref.line + 1, 'text': sref.text})
 
 
+def check_section_titles(ctx):
+    """R03：本文档的章节引用后面接的标题与被引的标题相同。列举、范围不查；单章自检时被引的章节不在本文件里的，
+    R01 那里已列进没有核对的引用，这里不查。"""
+    if ctx.level('R03') == 'off':
+        return
+    doc = ctx.doc
+    p = ctx.params('R03')
+    titles = {h.number: h.text for h in doc.numbered}
+    for sref in doc.section_refs:
+        if sref.cls != 'ref' or len(sref.numbers) != 1:
+            continue
+        number = sref.numbers[0][0]
+        title = titles.get(number)
+        if title is None or (ctx.part and not doc.in_own_scope(number)):
+            continue
+        which = '这一章' if len(number.split('.')) == 1 else '这一节'
+        after = doc.plain(sref.line)[sref.end:]
+        # 先跳过空白（跳过区在 plain 里已换成空格），再看接着的是中文引号、文字，还是标点、行尾
+        rest = after.lstrip(' \t　')
+        quoted = QUOTED_TITLE_RE.match(rest)
+        if quoted:
+            if nospace(quoted.group(1)) != nospace(title):
+                ctx.add('R03', sref.line, f'“{sref.text}”后面引号里的“{quoted.group(1)}”与{which}的标题“{title}”不同',
+                        sref.text + quoted.group(0))
+            continue
+        if p['mode'] == 'quoted' or not TITLE_START_RE.match(rest):
+            if p['require_title']:
+                how = '中文引号里的标题' if p['mode'] == 'quoted' else '标题'
+                ctx.add('R03', sref.line, f'“{sref.text}”后面没有接{how}；{which}的标题是“{title}”', sref.text)
+            continue
+        if not nospace(rest).startswith(nospace(title)):
+            shown = TITLE_SHOWN_RE.split(rest, 1)[0][:len(title) + 4]
+            ctx.add('R03', sref.line, f'“{sref.text}”后面接的“{shown}”不是{which}的标题“{title}”', sref.text + shown)
+
+
 # ---------------------------------------------------------------- M 格式、V 用词（按行）
 
 def check_blocks(ctx):
@@ -861,11 +907,15 @@ def info(ctx):
             words[word] = words.get(word, 0) + 1
     figures = sum(1 for c in doc.captions if c.kind == '图')
     tables = sum(1 for c in doc.captions if c.kind == '表')
-    stats = {'chars': chars, 'figures': figures, 'tables': tables}
+    # 不带表注的表：前置部分里的不算（照录区里的表本来就不认）
+    uncaptioned = sum(1 for t in doc.tables if not t.front and t.caption is None)
+    depths = [len(h.parts) for h in doc.numbered]
+    stats = {'chars': chars, 'figures': figures, 'tables': tables, 'tables_uncaptioned': uncaptioned,
+             'chapters': depths.count(1), 'sections': depths.count(2), 'subsections': sum(1 for d in depths if d >= 3)}
     estimate = ctx.cfg.params('I02')['page_estimate']
     if estimate:
         stats['pages'] = round(chars / estimate.get('chars_per_page', 750) + figures * estimate.get('per_figure', 0)
-                               + tables * estimate.get('per_table', 0), 1)
+                               + (tables + uncaptioned) * estimate.get('per_table', 0), 1)
     english = [{'word': w, 'count': c} for w, c in sorted(words.items(), key=lambda x: (-x[1], x[0]))]
     outline = [{'line': h.line + 1, 'level': h.level, 'number': h.number, 'title': h.text}
                for h in doc.doc_headings]
@@ -889,6 +939,7 @@ def run_all(ctx):
         if ref.cls == 'ref' and not ref.in_scope:
             unchecked.append({'file': ctx.report.file, 'line': ref.line + 1, 'text': ref.text})
     check_section_refs(ctx, unchecked)
+    check_section_titles(ctx)
     check_blocks(ctx)
     check_lines(ctx)
     check_pandoc(ctx)

@@ -1,0 +1,33 @@
+{
+  "type": "component",
+  "title": "常用页面的数据来源",
+  "nodes": [
+    { "id": "report", "text": "报修登记的页面", "row": 1, "col": 1 },
+    { "id": "own_list", "text": "本人报修单的列表", "row": 2, "col": 1 },
+    { "id": "own_detail", "text": "本人报修单的详情", "row": 3, "col": 1 },
+    { "id": "pending", "text": "待受理报修单的列表", "row": 4, "col": 1 },
+    { "id": "accepted", "text": "本人受理的报修单的列表", "row": 5, "col": 1 },
+    { "id": "record", "text": "维修登记的页面", "row": 6, "col": 1 },
+    { "id": "api", "text": "接口服务", "row": 4, "col": 2 },
+    { "id": "device", "stereotype": "service", "text": "设备信息服务", "row": 1, "col": 3 },
+    { "id": "order", "stereotype": "service", "text": "报修单服务", "row": 4, "col": 3 },
+    { "id": "asset", "kind": "external", "text": "资产管理系统", "row": 1, "col": 4 },
+    { "id": "db", "kind": "database", "text": "关系数据库", "row": 4, "col": 4 }
+  ],
+  "groups": [
+    { "id": "ui", "title": "浏览器端", "members": ["report", "own_list", "own_detail", "pending", "accepted", "record"] }
+  ],
+  "edges": [
+    { "from": "report", "to": "api" },
+    { "from": "own_list", "to": "api" },
+    { "from": "own_detail", "to": "api" },
+    { "from": "pending", "to": "api" },
+    { "from": "accepted", "to": "api" },
+    { "from": "record", "to": "api" },
+    { "from": "api", "to": "device", "label": "设备清单" },
+    { "from": "api", "to": "order", "label": "报修单" },
+    { "from": "device", "to": "db", "label": "读取副本" },
+    { "from": "order", "to": "db", "label": "读取" },
+    { "from": "device", "to": "asset", "label": "按周期读取" }
+  ]
+}

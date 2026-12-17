@@ -1,0 +1,18 @@
+{
+  "type": "state",
+  "title": "门禁设备连接状态图",
+  "nodes": [
+    { "id": "init", "kind": "initial", "row": 1, "col": 1 },
+    { "id": "online", "text": "在线", "activity": "读到的访客码提交核验", "row": 2, "col": 1 },
+    { "id": "upload", "text": "补传", "activity": "补传时照常在线核验", "row": 3, "col": 2 },
+    { "id": "offline", "text": "离线核验", "activity": "按本地清单核验", "row": 4, "col": 1 }
+  ],
+  "edges": [
+    { "from": "init", "to": "online", "label": "登记出入口后接入" },
+    { "from": "online", "to": "online", "label": "收到当天有效访客码\n/保存在本地，对齐时间", "from_side": "left", "to_side": "top" },
+    { "from": "online", "to": "offline", "label": "网络中断或\n系统故障" },
+    { "from": "offline", "to": "upload", "label": "网络恢复或系统恢复" },
+    { "from": "upload", "to": "offline", "label": "连接再次中断" },
+    { "from": "upload", "to": "online", "label": "离线记录传完" }
+  ]
+}

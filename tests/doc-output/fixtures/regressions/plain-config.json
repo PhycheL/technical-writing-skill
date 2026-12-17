@@ -1,0 +1,13 @@
+{
+  "_说明": "复现稿 B 组的文档配置，不随哪个文档技能的配置变：按章编号，认三种章节引用的写法，图表引用、章节引用的检查都开着；R03、V07、F05 这类由各步的项目配置开。",
+  "structure": {"chapter_level": "auto", "start_chapter": "auto", "front_sections": ["修订记录", "目录"], "verbatim_sections": ["技术要求"]},
+  "numbering": {"style": "chapter", "kinds": ["图", "表"], "ref_space": "one"},
+  "references": {"section_forms": ["chapter", "section", "see"], "sibling_docs": ["需求规格说明"]},
+  "checks": {
+    "N05": {"level": "error"},
+    "N06": {"level": "warning"},
+    "N08": {"level": "error"},
+    "R01": {"level": "error"},
+    "R02": {"level": "warning"}
+  }
+}

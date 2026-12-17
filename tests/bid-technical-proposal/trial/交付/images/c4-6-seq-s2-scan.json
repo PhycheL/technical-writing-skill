@@ -1,0 +1,33 @@
+{
+  "type": "sequence",
+  "title": "访客扫码核验时序图",
+  "autonumber": true,
+  "participants": [
+    { "id": "visitor", "name": "访客", "kind": "actor" },
+    { "id": "device", "name": "门禁设备", "stereotype": "device" },
+    { "id": "svc", "name": "门禁核验服务" },
+    { "id": "booking", "name": "访客预约服务" },
+    { "id": "db", "name": "通行记录库", "kind": "database" }
+  ],
+  "messages": [
+    { "from": "visitor", "to": "device", "text": "出示通行二维码" },
+    { "from": "device", "to": "svc", "text": "提交读到的访客码" },
+    { "from": "svc", "to": "booking", "text": "调用访客码校验接口\n访客码、核验时刻" },
+    { "from": "booking", "to": "svc", "text": "访客、被访人和来访时段，\n无效的另附原因；\n不是本系统发出的只附原因", "kind": "return" },
+    { "from": "svc", "to": "db", "text": "新增通行记录\n核验方式为扫码核验" },
+    { "fragment": "alt", "branches": [
+      { "guard": "有效", "messages": [
+        { "from": "svc", "to": "device", "text": "通过", "kind": "return" },
+        { "from": "device", "to": "visitor", "text": "开闸放行" }
+      ] },
+      { "guard": "不在来访时段内", "messages": [
+        { "from": "svc", "to": "device", "text": "不通过：不在来访时段内\n附来访时段", "kind": "return" },
+        { "from": "device", "to": "visitor", "text": "显示原因与来访时段" }
+      ] },
+      { "guard": "访客码无效", "messages": [
+        { "from": "svc", "to": "device", "text": "不通过：访客码无效", "kind": "return" },
+        { "from": "device", "to": "visitor", "text": "显示原因" }
+      ] }
+    ] }
+  ]
+}

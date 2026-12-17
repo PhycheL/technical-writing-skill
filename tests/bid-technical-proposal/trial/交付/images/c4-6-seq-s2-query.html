@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>通行记录查询与导出时序图</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 24px; background: #fff; color: #000; font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif; }
+  /* 页面标题不属于图，截图只截 .figure */
+  h1 { font-size: 18px; font-weight: 400; margin: 0 0 16px; }
+  .figure { position: relative; background: #fff; color: #000; font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
+    font-size: 14px; line-height: 18px; overflow: hidden; }
+  .figure div { position: absolute; }
+  /* 线：实线为黑底细条，虚线为重复渐变 */
+  .figure .ln { background: #000; }
+  .figure .ln.dh { background: repeating-linear-gradient(90deg, #000 0 5px, transparent 5px 9px); }
+  .figure .ln.dv { background: repeating-linear-gradient(180deg, #000 0 5px, transparent 5px 9px); }
+  .figure .sl { height: 1px; background: #000; transform-origin: 0 50%; }
+  .figure .ah { width: 0; height: 0; border-style: solid; border-color: transparent; }
+  /* 节点、标签与其中的文字行 */
+  .figure .node { border: 1px solid #000; background: #fff; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; text-align: center; }
+  .figure .node div, .figure .lbl div, .figure .ttl div { position: static; }
+  .figure .lbl, .figure .ttl { background: #fff; white-space: nowrap; }
+  .figure .tl { white-space: nowrap; }
+  .figure .t15 { font-size: 15px; line-height: 20px; }
+  .figure .t14 { font-size: 14px; line-height: 18px; }
+  .figure .b { font-weight: 700; }
+  .figure .round { border-radius: 10px; }
+  .figure .dot { border-radius: 50%; background: #000; }
+</style>
+</head>
+<body>
+<h1>通行记录查询与导出时序图</h1>
+<div class="figure" data-type="sequence" style="width:599px;height:664px">
+<div style="left:60px;top:12px;width:0;height:0">
+<div class="node" style="left:-48px;top:12px;width:96px;height:74px"><div class="tl t14">«actor»</div><div class="tl t15 b">管理人员</div></div><div class="ln dv ll" style="left:-0.5px;top:86px;width:1px;height:554px"></div>
+<div class="node" style="left:76px;top:12px;width:96px;height:74px"><div class="tl t14">«system»</div><div class="tl t15 b">园区其他</div><div class="tl t15 b">业务系统</div></div><div class="ln dv ll" style="left:123.5px;top:86px;width:1px;height:554px"></div>
+<div class="node" style="left:252px;top:12px;width:122px;height:74px"><div class="tl t15 b">门禁核验服务</div></div><div class="ln dv ll" style="left:312.5px;top:86px;width:1px;height:554px"></div>
+<div class="node cyl" style="left:421px;top:6px;width:106px;height:80px;border-top:none;border-radius:0 0 53px 53px / 0 0 6px 6px;padding-top:6px"><div class="tl t15 b">通行记录库</div></div><div class="cap" style="left:421px;top:0px;width:106px;height:12px;border:1px solid #000;border-radius:50%;background:#fff"></div><div class="ln dv ll" style="left:473.5px;top:86px;width:1px;height:554px"></div>
+<div class="ln" data-edge="m0" style="left:0px;top:170.5px;width:304px;height:1px"></div>
+<div class="ah" style="left:303px;top:166.5px;border-width:0;border-left:10px solid #000;border-top:4.5px solid transparent;border-bottom:4.5px solid transparent"></div>
+<div class="ln" data-edge="m2" style="left:313px;top:225.5px;width:152px;height:1px"></div>
+<div class="ah" style="left:464px;top:221.5px;border-width:0;border-left:10px solid #000;border-top:4.5px solid transparent;border-bottom:4.5px solid transparent"></div>
+<div class="ln dh" data-edge="m4" style="left:0px;top:262.5px;width:313px;height:1px"></div>
+<div class="sl" style="left:0px;top:262.5px;width:11.18px;transform:rotate(-0.4636rad)"></div><div class="sl" style="left:0px;top:262.5px;width:11.18px;transform:rotate(0.4636rad)"></div>
+<div class="ln" data-edge="m6" style="left:0px;top:327.5px;width:304px;height:1px"></div>
+<div class="ah" style="left:303px;top:323.5px;border-width:0;border-left:10px solid #000;border-top:4.5px solid transparent;border-bottom:4.5px solid transparent"></div>
+<div class="ln" data-edge="m8" style="left:313px;top:364.5px;width:30.5px;height:1px"></div><div class="ln" data-edge="m8" style="left:342.5px;top:364.5px;width:1px;height:19px"></div><div class="ln" data-edge="m8" style="left:322px;top:382.5px;width:21.5px;height:1px"></div>
+<div class="ah" style="left:313px;top:378.5px;border-width:0;border-right:10px solid #000;border-top:4.5px solid transparent;border-bottom:4.5px solid transparent"></div>
+<div class="ln dh" data-edge="m10" style="left:0px;top:419.5px;width:313px;height:1px"></div>
+<div class="sl" style="left:0px;top:419.5px;width:11.18px;transform:rotate(-0.4636rad)"></div><div class="sl" style="left:0px;top:419.5px;width:11.18px;transform:rotate(0.4636rad)"></div>
+<div class="ln" data-edge="f12" style="left:-14.5px;top:276.5px;width:452px;height:1px"></div>
+<div class="ln" data-edge="f12" style="left:-14.5px;top:435.5px;width:452px;height:1px"></div>
+<div class="ln" data-edge="f12" style="left:-14.5px;top:277px;width:1px;height:159px"></div>
+<div class="ln" data-edge="f12" style="left:436.5px;top:277px;width:1px;height:159px"></div>
+<div class="ln" data-edge="f12t" style="left:-14px;top:296.5px;width:39px;height:1px"></div>
+<div class="ln" data-edge="f12t" style="left:30.5px;top:277px;width:1px;height:14px"></div>
+<div class="sl" style="left:25px;top:296.5px;width:8.49px;transform:rotate(-0.7854rad)"></div>
+<div class="ttl" style="left:-6px;top:278px;width:25px;height:18px"><div class="tl t14">opt</div></div>
+<div class="ln" data-edge="m20" style="left:124px;top:513.5px;width:180px;height:1px"></div>
+<div class="ah" style="left:303px;top:509.5px;border-width:0;border-left:10px solid #000;border-top:4.5px solid transparent;border-bottom:4.5px solid transparent"></div>
+<div class="ln" data-edge="m22" style="left:313px;top:568.5px;width:152px;height:1px"></div>
+<div class="ah" style="left:464px;top:564.5px;border-width:0;border-left:10px solid #000;border-top:4.5px solid transparent;border-bottom:4.5px solid transparent"></div>
+<div class="ln dh" data-edge="m24" style="left:124px;top:605.5px;width:189px;height:1px"></div>
+<div class="sl" style="left:124px;top:605.5px;width:11.18px;transform:rotate(-0.4636rad)"></div><div class="sl" style="left:124px;top:605.5px;width:11.18px;transform:rotate(0.4636rad)"></div>
+<div class="ln" data-edge="f26" style="left:-28.5px;top:101.5px;width:517px;height:1px"></div>
+<div class="ln" data-edge="f26" style="left:-28.5px;top:621.5px;width:517px;height:1px"></div>
+<div class="ln" data-edge="f26" style="left:-28.5px;top:102px;width:1px;height:520px"></div>
+<div class="ln" data-edge="f26" style="left:487.5px;top:102px;width:1px;height:520px"></div>
+<div class="ln" data-edge="f26t" style="left:-28px;top:121.5px;width:33px;height:1px"></div>
+<div class="ln" data-edge="f26t" style="left:10.5px;top:102px;width:1px;height:14px"></div>
+<div class="sl" style="left:5px;top:121.5px;width:8.49px;transform:rotate(-0.7854rad)"></div>
+<div class="ttl" style="left:-20px;top:103px;width:19px;height:18px"><div class="tl t14">alt</div></div>
+<div class="ln dh" data-edge="f26s" style="left:-28px;top:443.5px;width:516px;height:1px"></div>
+<div class="lbl" style="left:84px;top:132px;width:145px;height:36px;text-align:center"><div class="tl t14">1. 选定时间段、出入口</div><div class="tl t14">点“查询”</div></div>
+<div class="lbl" style="left:327px;top:187px;width:133px;height:36px;text-align:center"><div class="tl t14">2. 按时间段、出入口</div><div class="tl t14">读取通行记录</div></div>
+<div class="lbl" style="left:119px;top:242px;width:75px;height:18px;text-align:center"><div class="tl t14">3. 查询结果</div></div>
+<div class="lbl" style="left:117px;top:307px;width:79px;height:18px;text-align:center"><div class="tl t14">4. 点“导出”</div></div>
+<div class="lbl" style="left:319px;top:344px;width:104px;height:18px;text-align:left"><div class="tl t14">5. 留存导出日志</div></div>
+<div class="lbl" style="left:83px;top:399px;width:148px;height:18px;text-align:center"><div class="tl t14">6. 导出查到的通行记录</div></div>
+<div class="lbl" style="left:39px;top:279px;width:53px;height:18px;text-align:left"><div class="tl t14">[要导出]</div></div>
+<div class="lbl" style="left:138px;top:475px;width:161px;height:36px;text-align:center"><div class="tl t14">7. 调用通行记录查询接口</div><div class="tl t14">按访客姓名与时间段</div></div>
+<div class="lbl" style="left:334px;top:530px;width:119px;height:36px;text-align:center"><div class="tl t14">8. 读取这位访客的</div><div class="tl t14">通行记录</div></div>
+<div class="lbl" style="left:145px;top:585px;width:148px;height:18px;text-align:center"><div class="tl t14">9. 这位访客的通行记录</div></div>
+<div class="lbl" style="left:19px;top:104px;width:198px;height:18px;text-align:left"><div class="tl t14">[管理人员在电脑浏览器上查询]</div></div>
+<div class="lbl" style="left:-20px;top:447px;width:154px;height:18px;text-align:left"><div class="tl t14">[园区其他业务系统查询]</div></div>
+</div>
+</div>
+</body>
+</html>

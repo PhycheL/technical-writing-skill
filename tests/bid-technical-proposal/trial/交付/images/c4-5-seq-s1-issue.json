@@ -1,0 +1,21 @@
+{
+  "type": "sequence",
+  "title": "访客码发放时序图",
+  "autonumber": true,
+  "participants": [
+    { "id": "visitor", "name": "访客", "kind": "actor" },
+    { "id": "svc", "name": "访客预约服务" },
+    { "id": "sms", "name": "园区短信平台", "stereotype": "system" },
+    { "id": "db", "name": "预约记录库", "kind": "database" }
+  ],
+  "messages": [
+    { "from": "svc", "to": "svc", "text": "预约生效\n生成访客码" },
+    { "from": "svc", "to": "db", "text": "随预约保存访客码" },
+    { "from": "svc", "to": "sms", "text": "发送访客码短信\n附访客码页面链接" },
+    { "from": "sms", "to": "visitor", "text": "访客码短信" },
+    { "from": "visitor", "to": "svc", "text": "在手机浏览器上\n打开短信里的链接" },
+    { "from": "svc", "to": "db", "text": "读取访客码\n与来访时段" },
+    { "from": "db", "to": "svc", "text": "访客码与来访时段", "kind": "return" },
+    { "from": "svc", "to": "visitor", "text": "访客码页面：\n通行二维码与来访时段", "kind": "return" }
+  ]
+}

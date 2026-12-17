@@ -232,6 +232,11 @@ function buildMonthCalendar(startMonth, totalMonths, monthWeeks) {
   return { months, yearSpans, slotToMonthWeek, monthBoundarySlots };
 }
 
+/** 进度节点在图里的写法：菱形旁的标签、图例、说明栏三处都用它，有 display_id 用 display_id，没有用 id */
+function nodeName(node) {
+  return node.display_id || node.id;
+}
+
 function shortMonthLabel(node) {
   if (node.short_month) return node.short_month;
   const m = String(node.month || '').match(/(\d+)\s*月/);
@@ -239,7 +244,9 @@ function shortMonthLabel(node) {
 }
 
 function computePillWidth(text) {
-  const w = Math.ceil(visualUnits(text) * 8.6 + 6.5);
+  // 标签是 9.5 号粗体，空格按 visualUnits 的 0.3 个字估偏窄，“节点 3(2月)”这类带空格的标签框内边距会不够：空格在这里按半个字估
+  const spaces = String(text).split(' ').length - 1;
+  const w = Math.ceil((visualUnits(text) + spaces * 0.2) * 8.6 + 6.5);
   return Math.max(53, w);
 }
 
@@ -316,7 +323,7 @@ function buildGanttSvg(data, opts = {}) {
   // 右侧节点标签外延区：末段有节点时预留足够外延宽度（12 月基准 78px），防止最后一项节点胶囊越界或截断进度条
   let maxTrailingPillW = 0;
   for (const nd of nodes) {
-    const lblText = `${nd.id}(${shortMonthLabel(nd)})`;
+    const lblText = `${nodeName(nd)}(${shortMonthLabel(nd)})`;
     const pw = computePillWidth(lblText);
     if (nd.slot >= totalSlots - Math.max(2, Math.ceil(totalSlots * 0.18))) {
       maxTrailingPillW = Math.max(maxTrailingPillW, pw);
@@ -668,7 +675,7 @@ function buildGanttSvg(data, opts = {}) {
     ].join(' ');
     push(`<polygon points="${dPts}" fill="${ink.node}" stroke="#ffffff" stroke-width="1.2"/>`);
 
-    const lblText = `${nd.id}(${shortMonthLabel(nd)})`;
+    const lblText = `${nodeName(nd)}(${shortMonthLabel(nd)})`;
     const pillW = computePillWidth(lblText);
     const pillH = Math.min(15, r.h - 6);
     const pillY = r.y + (r.h - pillH) / 2;
@@ -805,7 +812,7 @@ function buildGanttSvg(data, opts = {}) {
       `${lg4X + 0.5},${legMidY}`,
     ].join(' ');
     const nodeRangeText =
-      nodes.length > 1 ? `${nodes[0].id}～${nodes[nodes.length - 1].id}` : nodes[0].id;
+      nodes.length > 1 ? `${nodeName(nodes[0])}～${nodeName(nodes[nodes.length - 1])}` : nodeName(nodes[0]);
     push(`<polygon points="${lg4Pts}" fill="${ink.node}" stroke="${ink.node}" stroke-width="0.5"/>`);
     push(
       `<text x="${lg4X + 19}" y="${legTextY}" text-anchor="start" font-size="11.5" font-weight="400" fill="#222222">${esc(
@@ -838,7 +845,7 @@ function buildGanttSvg(data, opts = {}) {
     const colHeadOffsets = [0, 0];
     nodes.forEach((nd, idx) => {
       const col = nodeCols === 1 ? 0 : idx < nodeRowsPerCol ? 0 : 1;
-      const headStr = `${nd.display_id || nd.id}（${nd.month}）：`;
+      const headStr = `${nodeName(nd)}（${nd.month}）：`;
       const estW = Math.ceil(visualUnits(headStr) * 11.8 + 18);
       colHeadOffsets[col] = Math.max(colHeadOffsets[col], estW);
     });
@@ -859,7 +866,7 @@ function buildGanttSvg(data, opts = {}) {
       ].join(' ');
       push(`<polygon points="${dPts}" fill="${ink.node}" stroke="none"/>`);
 
-      const headStr = `${nd.display_id || nd.id}（${nd.month}）：`;
+      const headStr = `${nodeName(nd)}（${nd.month}）：`;
       push(
         `<text data-node-head="${idx}" x="${fmt(baseX + 13)}" y="${fmt(
           ty

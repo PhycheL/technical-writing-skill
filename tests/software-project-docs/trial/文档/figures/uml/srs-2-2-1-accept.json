@@ -1,0 +1,28 @@
+{
+  "type": "activity",
+  "title": "报修受理流程",
+  "lanes": [
+    { "name": "维修员" },
+    { "name": "本系统", "cols": 2 }
+  ],
+  "nodes": [
+    { "id": "start", "kind": "initial", "row": 1, "col": 1 },
+    { "id": "list", "text": "列出待受理的报修单\n紧急的在前，先报在前", "row": 2, "col": 2 },
+    { "id": "pick", "text": "查看报修单\n选定一张受理", "row": 3, "col": 1 },
+    { "id": "check", "text": "检查是否仍待受理", "row": 4, "col": 2 },
+    { "id": "ok", "kind": "decision", "row": 5, "col": 2 },
+    { "id": "taken", "text": "说明已被撤销\n或已被受理", "row": 5, "col": 3 },
+    { "id": "save", "text": "记下受理人和受理时间\n状态改为维修中", "row": 6, "col": 2 },
+    { "id": "end", "kind": "final", "row": 7, "col": 2 }
+  ],
+  "edges": [
+    { "from": "start", "to": "list" },
+    { "from": "list", "to": "pick" },
+    { "from": "pick", "to": "check" },
+    { "from": "check", "to": "ok" },
+    { "from": "ok", "to": "save", "label": "[仍待受理]" },
+    { "from": "ok", "to": "taken", "label": "[已被撤销或已被受理]" },
+    { "from": "taken", "to": "list", "from_side": "top", "to_side": "right" },
+    { "from": "save", "to": "end" }
+  ]
+}

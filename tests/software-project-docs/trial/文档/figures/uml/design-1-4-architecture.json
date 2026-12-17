@@ -1,0 +1,32 @@
+{
+  "type": "component",
+  "title": "总体架构",
+  "nodes": [
+    { "id": "reporter", "kind": "actor", "text": "报修人", "row": 1, "col": 1 },
+    { "id": "browser", "text": "浏览器端\n运行在浏览器中", "row": 1, "col": 2 },
+    { "id": "repairer", "kind": "actor", "text": "维修员", "row": 1, "col": 3 },
+    { "id": "api", "text": "接口服务\n服务端的统一入口", "row": 2, "col": 2 },
+    { "id": "stats", "stereotype": "service", "text": "统计服务", "row": 3, "col": 1 },
+    { "id": "order", "stereotype": "service", "text": "报修单服务", "row": 3, "col": 2 },
+    { "id": "device", "stereotype": "service", "text": "设备信息服务", "row": 3, "col": 3 },
+    { "id": "asset", "kind": "external", "text": "资产管理系统", "row": 3, "col": 4 },
+    { "id": "db", "kind": "database", "text": "关系数据库", "row": 4, "col": 2 }
+  ],
+  "groups": [
+    { "id": "biz", "title": "业务服务", "members": ["stats", "order", "device"] }
+  ],
+  "edges": [
+    { "from": "reporter", "to": "browser" },
+    { "from": "repairer", "to": "browser" },
+    { "from": "browser", "to": "api", "label": "功能请求" },
+    { "from": "api", "to": "order" },
+    { "from": "api", "to": "stats" },
+    { "from": "api", "to": "device" },
+    { "from": "api", "to": "db", "label": "读取账号信息" },
+    { "from": "order", "to": "device", "label": "读取设备信息" },
+    { "from": "order", "to": "db", "label": "读写", "arrow": "both" },
+    { "from": "stats", "to": "db", "label": "只读" },
+    { "from": "device", "to": "db", "label": "读写", "arrow": "both" },
+    { "from": "device", "to": "asset", "label": "读取设备清单" }
+  ]
+}

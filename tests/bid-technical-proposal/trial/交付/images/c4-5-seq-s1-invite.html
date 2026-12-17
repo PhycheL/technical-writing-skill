@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>被访人发起邀约时序图</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 24px; background: #fff; color: #000; font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif; }
+  /* 页面标题不属于图，截图只截 .figure */
+  h1 { font-size: 18px; font-weight: 400; margin: 0 0 16px; }
+  .figure { position: relative; background: #fff; color: #000; font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
+    font-size: 14px; line-height: 18px; overflow: hidden; }
+  .figure div { position: absolute; }
+  /* 线：实线为黑底细条，虚线为重复渐变 */
+  .figure .ln { background: #000; }
+  .figure .ln.dh { background: repeating-linear-gradient(90deg, #000 0 5px, transparent 5px 9px); }
+  .figure .ln.dv { background: repeating-linear-gradient(180deg, #000 0 5px, transparent 5px 9px); }
+  .figure .sl { height: 1px; background: #000; transform-origin: 0 50%; }
+  .figure .ah { width: 0; height: 0; border-style: solid; border-color: transparent; }
+  /* 节点、标签与其中的文字行 */
+  .figure .node { border: 1px solid #000; background: #fff; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; text-align: center; }
+  .figure .node div, .figure .lbl div, .figure .ttl div { position: static; }
+  .figure .lbl, .figure .ttl { background: #fff; white-space: nowrap; }
+  .figure .tl { white-space: nowrap; }
+  .figure .t15 { font-size: 15px; line-height: 20px; }
+  .figure .t14 { font-size: 14px; line-height: 18px; }
+  .figure .b { font-weight: 700; }
+  .figure .round { border-radius: 10px; }
+  .figure .dot { border-radius: 50%; background: #000; }
+</style>
+</head>
+<body>
+<h1>被访人发起邀约时序图</h1>
+<div class="figure" data-type="sequence" style="width:702px;height:749px">
+<div style="left:60px;top:12px;width:0;height:0">
+<div class="node" style="left:-48px;top:12px;width:96px;height:74px"><div class="tl t14">«actor»</div><div class="tl t15 b">被访人</div></div><div class="ln dv ll" style="left:-0.5px;top:86px;width:1px;height:639px"></div>
+<div class="node" style="left:76px;top:12px;width:96px;height:74px"><div class="tl t14">«system»</div><div class="tl t15 b">园区其他</div><div class="tl t15 b">业务系统</div></div><div class="ln dv ll" style="left:123.5px;top:86px;width:1px;height:639px"></div>
+<div class="node" style="left:224px;top:12px;width:122px;height:74px"><div class="tl t15 b">访客预约服务</div></div><div class="ln dv ll" style="left:284.5px;top:86px;width:1px;height:639px"></div>
+<div class="node" style="left:374px;top:12px;width:122px;height:74px"><div class="tl t14">«system»</div><div class="tl t15 b">园区统一身份</div><div class="tl t15 b">认证平台</div></div><div class="ln dv ll" style="left:434.5px;top:86px;width:1px;height:639px"></div>
+<div class="node cyl" style="left:524px;top:6px;width:106px;height:80px;border-top:none;border-radius:0 0 53px 53px / 0 0 6px 6px;padding-top:6px"><div class="tl t15 b">预约记录库</div></div><div class="cap" style="left:524px;top:0px;width:106px;height:12px;border:1px solid #000;border-radius:50%;background:#fff"></div><div class="ln dv ll" style="left:576.5px;top:86px;width:1px;height:639px"></div>
+<div class="ln" data-edge="m0" style="left:0px;top:152.5px;width:276px;height:1px"></div>
+<div class="ah" style="left:275px;top:148.5px;border-width:0;border-left:10px solid #000;border-top:4.5px solid transparent;border-bottom:4.5px solid transparent"></div>
+<div class="ln" data-edge="m2" style="left:124px;top:216.5px;width:152px;height:1px"></div>
+<div class="ah" style="left:275px;top:212.5px;border-width:0;border-left:10px solid #000;border-top:4.5px solid transparent;border-bottom:4.5px solid transparent"></div>
+<div class="ln" data-edge="m4" style="left:285px;top:253.5px;width:141px;height:1px"></div>
+<div class="ah" style="left:425px;top:249.5px;border-width:0;border-left:10px solid #000;border-top:4.5px solid transparent;border-bottom:4.5px solid transparent"></div>
+<div class="ln dh" data-edge="m6" style="left:285px;top:290.5px;width:150px;height:1px"></div>
+<div class="sl" style="left:285px;top:290.5px;width:11.18px;transform:rotate(-0.4636rad)"></div><div class="sl" style="left:285px;top:290.5px;width:11.18px;transform:rotate(0.4636rad)"></div>
+<div class="ln" data-edge="f8" style="left:-14.5px;top:101.5px;width:464px;height:1px"></div>
+<div class="ln" data-edge="f8" style="left:-14.5px;top:306.5px;width:464px;height:1px"></div>
+<div class="ln" data-edge="f8" style="left:-14.5px;top:102px;width:1px;height:205px"></div>
+<div class="ln" data-edge="f8" style="left:448.5px;top:102px;width:1px;height:205px"></div>
+<div class="ln" data-edge="f8t" style="left:-14px;top:121.5px;width:33px;height:1px"></div>
+<div class="ln" data-edge="f8t" style="left:24.5px;top:102px;width:1px;height:14px"></div>
+<div class="sl" style="left:19px;top:121.5px;width:8.49px;transform:rotate(-0.7854rad)"></div>
+<div class="ttl" style="left:-6px;top:103px;width:19px;height:18px"><div class="tl t14">alt</div></div>
+<div class="ln dh" data-edge="f8s" style="left:-14px;top:164.5px;width:463px;height:1px"></div>
+<div class="ln" data-edge="m17" style="left:285px;top:357.5px;width:30.5px;height:1px"></div><div class="ln" data-edge="m17" style="left:314.5px;top:357.5px;width:1px;height:19px"></div><div class="ln" data-edge="m17" style="left:294px;top:375.5px;width:21.5px;height:1px"></div>
+<div class="ah" style="left:285px;top:371.5px;border-width:0;border-right:10px solid #000;border-top:4.5px solid transparent;border-bottom:4.5px solid transparent"></div>
+<div class="ln" data-edge="m19" style="left:285px;top:458.5px;width:283px;height:1px"></div>
+<div class="ah" style="left:567px;top:454.5px;border-width:0;border-left:10px solid #000;border-top:4.5px solid transparent;border-bottom:4.5px solid transparent"></div>
+<div class="ln" data-edge="m21" style="left:285px;top:495.5px;width:30.5px;height:1px"></div><div class="ln" data-edge="m21" style="left:314.5px;top:495.5px;width:1px;height:19px"></div><div class="ln" data-edge="m21" style="left:294px;top:513.5px;width:21.5px;height:1px"></div>
+<div class="ah" style="left:285px;top:509.5px;border-width:0;border-right:10px solid #000;border-top:4.5px solid transparent;border-bottom:4.5px solid transparent"></div>
+<div class="ln" data-edge="f23" style="left:270.5px;top:389.5px;width:321px;height:1px"></div>
+<div class="ln" data-edge="f23" style="left:270.5px;top:529.5px;width:321px;height:1px"></div>
+<div class="ln" data-edge="f23" style="left:270.5px;top:390px;width:1px;height:140px"></div>
+<div class="ln" data-edge="f23" style="left:590.5px;top:390px;width:1px;height:140px"></div>
+<div class="ln" data-edge="f23t" style="left:271px;top:409.5px;width:39px;height:1px"></div>
+<div class="ln" data-edge="f23t" style="left:315.5px;top:390px;width:1px;height:14px"></div>
+<div class="sl" style="left:310px;top:409.5px;width:8.49px;transform:rotate(-0.7854rad)"></div>
+<div class="ttl" style="left:279px;top:391px;width:25px;height:18px"><div class="tl t14">opt</div></div>
+<div class="ln dh" data-edge="m31" style="left:0px;top:608.5px;width:285px;height:1px"></div>
+<div class="sl" style="left:0px;top:608.5px;width:11.18px;transform:rotate(-0.4636rad)"></div><div class="sl" style="left:0px;top:608.5px;width:11.18px;transform:rotate(0.4636rad)"></div>
+<div class="ln dh" data-edge="m33" style="left:124px;top:690.5px;width:161px;height:1px"></div>
+<div class="sl" style="left:124px;top:690.5px;width:11.18px;transform:rotate(-0.4636rad)"></div><div class="sl" style="left:124px;top:690.5px;width:11.18px;transform:rotate(0.4636rad)"></div>
+<div class="ln" data-edge="f35" style="left:-14.5px;top:539.5px;width:314px;height:1px"></div>
+<div class="ln" data-edge="f35" style="left:-14.5px;top:706.5px;width:314px;height:1px"></div>
+<div class="ln" data-edge="f35" style="left:-14.5px;top:540px;width:1px;height:167px"></div>
+<div class="ln" data-edge="f35" style="left:298.5px;top:540px;width:1px;height:167px"></div>
+<div class="ln" data-edge="f35t" style="left:-14px;top:559.5px;width:33px;height:1px"></div>
+<div class="ln" data-edge="f35t" style="left:24.5px;top:540px;width:1px;height:14px"></div>
+<div class="sl" style="left:19px;top:559.5px;width:8.49px;transform:rotate(-0.7854rad)"></div>
+<div class="ttl" style="left:-6px;top:541px;width:19px;height:18px"><div class="tl t14">alt</div></div>
+<div class="ln dh" data-edge="f35s" style="left:-14px;top:620.5px;width:313px;height:1px"></div>
+<div class="lbl" style="left:90px;top:132px;width:105px;height:18px;text-align:center"><div class="tl t14">1. 点“提交邀约”</div></div>
+<div class="lbl" style="left:138px;top:196px;width:133px;height:18px;text-align:center"><div class="tl t14">2. 调用访客预约接口</div></div>
+<div class="lbl" style="left:308px;top:233px;width:104px;height:18px;text-align:center"><div class="tl t14">3. 查询员工身份</div></div>
+<div class="lbl" style="left:323px;top:270px;width:75px;height:18px;text-align:center"><div class="tl t14">4. 员工身份</div></div>
+<div class="lbl" style="left:33px;top:104px;width:183px;height:18px;text-align:left"><div class="tl t14">[被访人在电脑浏览器上发起]</div></div>
+<div class="lbl" style="left:-6px;top:168px;width:212px;height:18px;text-align:left"><div class="tl t14">[园区其他业务系统代被访人发起]</div></div>
+<div class="lbl" style="left:291px;top:319px;width:130px;height:36px;text-align:left"><div class="tl t14">5. 核对被访人、</div><div class="tl t14">预约信息与来访时段</div></div>
+<div class="lbl" style="left:388px;top:420px;width:87px;height:36px;text-align:center"><div class="tl t14">6. 保存预约</div><div class="tl t14">状态为已生效</div></div>
+<div class="lbl" style="left:291px;top:475px;width:89px;height:18px;text-align:left"><div class="tl t14">7. 发放访客码</div></div>
+<div class="lbl" style="left:324px;top:392px;width:68px;height:18px;text-align:left"><div class="tl t14">[核对通过]</div></div>
+<div class="lbl" style="left:92px;top:570px;width:101px;height:36px;text-align:center"><div class="tl t14">8. 邀约已生效</div><div class="tl t14">或不受理的原因</div></div>
+<div class="lbl" style="left:154px;top:652px;width:101px;height:36px;text-align:center"><div class="tl t14">9. 预约编号</div><div class="tl t14">或不受理的原因</div></div>
+<div class="lbl" style="left:33px;top:542px;width:183px;height:18px;text-align:left"><div class="tl t14">[被访人在电脑浏览器上发起]</div></div>
+<div class="lbl" style="left:-6px;top:624px;width:212px;height:18px;text-align:left"><div class="tl t14">[园区其他业务系统代被访人发起]</div></div>
+</div>
+</div>
+</body>
+</html>

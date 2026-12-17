@@ -1,0 +1,83 @@
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  font: 14px/1.6 "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
+  color: #23292f;
+  background: #f2f4f7;
+}
+a { color: #1f5f9e; text-decoration: none; }
+a:hover { text-decoration: underline; }
+h1 { font-size: 20px; margin: 0 0 18px; }
+h2 { font-size: 16px; margin: 28px 0 12px; }
+
+/* 顶栏、导航、工作区 */
+.top {
+  display: flex; justify-content: space-between; align-items: center;
+  height: 54px; padding: 0 24px; background: #20405f; color: #fff;
+}
+.brand { font-size: 18px; font-weight: 600; letter-spacing: 2px; }
+.who a { color: #fff; margin-left: 18px; padding: 2px 10px; border: 1px solid #7f9ab3; border-radius: 3px; }
+.frame { display: flex; min-height: calc(100vh - 54px); }
+.side { width: 180px; flex: none; padding: 16px 0; background: #fff; border-right: 1px solid #dde2e8; }
+.side a { display: block; padding: 10px 24px; color: #2d3640; }
+.side a.on { padding-left: 21px; border-left: 3px solid #1f5f9e; background: #e8f0f8; color: #1f5f9e; font-weight: 600; }
+.work { flex: 1; padding: 24px 32px 40px; min-width: 0; }
+
+/* 提示 */
+.flash { margin-bottom: 16px; padding: 10px 14px; border: 1px solid #b8dcc1; background: #ebf7ee; color: #23643a; }
+.flash.error { border-color: #efc0bb; background: #fdeeec; color: #a1281d; }
+.hint { margin-top: 4px; color: #77808a; font-size: 13px; }
+.empty { padding: 24px; background: #fff; border: 1px dashed #cdd4dc; color: #77808a; text-align: center; }
+
+/* 表格 */
+table { width: 100%; border-collapse: collapse; background: #fff; }
+th, td { padding: 9px 12px; border: 1px solid #dde2e8; text-align: left; vertical-align: top; }
+th { background: #f0f3f7; font-weight: 600; white-space: nowrap; }
+table.info, .narrow table { width: auto; min-width: 520px; }
+table.info th { width: 110px; }
+.tag { display: inline-block; padding: 0 8px; border-radius: 10px; font-size: 12px; line-height: 20px; background: #eef1f4; }
+.tag.wait { background: #fff4e0; color: #8a5a00; }
+.tag.doing { background: #e6f0fb; color: #1f5f9e; }
+.tag.done { background: #e9f6ec; color: #23643a; }
+.tag.urgent { background: #fdeeec; color: #a1281d; }
+
+/* 表单与按钮 */
+.field { margin-bottom: 16px; }
+.field > label { display: block; margin-bottom: 4px; color: #4b5560; }
+.field > label.opt { display: inline-block; margin: 0 24px 0 0; color: inherit; }
+.opt input { margin-right: 4px; }
+input[type=text], select, textarea {
+  width: 420px; padding: 6px 8px; border: 1px solid #c3cbd4; border-radius: 3px; font: inherit; background: #fff;
+}
+textarea { height: 90px; resize: vertical; }
+.btn {
+  display: inline-block; padding: 6px 18px; border: 1px solid #1f5f9e; border-radius: 3px;
+  background: #1f5f9e; color: #fff; font: inherit; cursor: pointer; white-space: nowrap;
+}
+.btn:hover { text-decoration: none; background: #194f85; }
+.btn.light { background: #fff; color: #1f5f9e; }
+.btn.small { padding: 0 12px; line-height: 22px; }
+.btn.wide { width: 100%; }
+button.link { padding: 0; border: 0; background: none; color: #1f5f9e; font: inherit; cursor: pointer; }
+button.link:hover { text-decoration: underline; }
+form.inline { display: inline; }
+.toolbar { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
+.toolbar select { width: 160px; }
+.actions { display: flex; gap: 10px; margin: 16px 0; }
+.tabs { margin-bottom: 14px; border-bottom: 1px solid #dde2e8; }
+.tabs a { display: inline-block; padding: 8px 20px; margin-bottom: -1px; color: #4b5560; }
+.tabs a.on { border: 1px solid #dde2e8; border-bottom-color: #f2f4f7; color: #1f5f9e; font-weight: 600; }
+.back { margin-top: 20px; }
+
+/* 首页 */
+.cards { display: flex; gap: 18px; margin-top: 16px; }
+.card { display: block; width: 260px; padding: 18px 20px; background: #fff; border: 1px solid #dde2e8; border-radius: 4px; color: #2d3640; }
+.card:hover { border-color: #1f5f9e; text-decoration: none; }
+.card b { display: block; margin-bottom: 6px; font-size: 16px; color: #1f5f9e; }
+
+/* 登录页、出错页 */
+.login-page { display: flex; justify-content: center; align-items: flex-start; min-height: 100vh; }
+.login, .lone { width: 380px; margin-top: 140px; padding: 32px 36px; background: #fff; border: 1px solid #dde2e8; border-radius: 4px; }
+.login h1 { text-align: center; color: #20405f; letter-spacing: 2px; }
+.login select { width: 100%; }
+.lone { margin: 140px auto 0; }

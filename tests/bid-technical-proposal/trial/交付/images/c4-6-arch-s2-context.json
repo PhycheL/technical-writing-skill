@@ -1,0 +1,121 @@
+{
+  "type": "component",
+  "title": "门禁核验分系统服务交互关系图",
+  "nodes": [
+    {
+      "id": "admin",
+      "kind": "actor",
+      "text": "管理人员\n电脑浏览器",
+      "row": 1,
+      "col": 1
+    },
+    {
+      "id": "guard",
+      "kind": "actor",
+      "text": "门卫\n电脑浏览器",
+      "row": 2,
+      "col": 1
+    },
+    {
+      "id": "other",
+      "kind": "external",
+      "text": "园区其他业务系统",
+      "row": 3,
+      "col": 1
+    },
+    {
+      "id": "svc",
+      "stereotype": "service",
+      "text": "门禁核验服务",
+      "row": 2,
+      "col": 2
+    },
+    {
+      "id": "booking",
+      "stereotype": "service",
+      "text": "访客预约服务",
+      "row": 4,
+      "col": 2
+    },
+    {
+      "id": "auth",
+      "kind": "external",
+      "text": "园区统一身份认证平台",
+      "row": 1,
+      "col": 3
+    },
+    {
+      "id": "db",
+      "kind": "database",
+      "text": "通行记录库",
+      "row": 2,
+      "col": 3
+    },
+    {
+      "id": "device",
+      "kind": "external",
+      "stereotype": "device",
+      "text": "门禁设备\n各出入口",
+      "row": 3,
+      "col": 3
+    }
+  ],
+  "groups": [
+    {
+      "id": "own",
+      "title": "门禁核验分系统",
+      "members": [
+        "svc",
+        "db"
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "from": "guard",
+      "to": "svc",
+      "label": "查找当天的预约\n登记放行与补录"
+    },
+    {
+      "from": "admin",
+      "to": "svc",
+      "label": "分配角色，查询、导出\n通行记录，维护出入口\n与门禁设备的对应关系"
+    },
+    {
+      "from": "other",
+      "to": "svc",
+      "label": "通行记录查询接口",
+      "to_side": "left",
+      "label_seg": 1
+    },
+    {
+      "from": "device",
+      "to": "svc",
+      "label": "访客码核验\n通行记录补传",
+      "to_side": "bottom"
+    },
+    {
+      "from": "svc",
+      "to": "device",
+      "label": "当天有效\n访客码下发",
+      "from_side": "bottom"
+    },
+    {
+      "from": "svc",
+      "to": "booking",
+      "label": "访客码校验接口\n当天预约查询\n当天有效访客码获取"
+    },
+    {
+      "from": "svc",
+      "to": "auth",
+      "label": "登录认证",
+      "from_side": "top"
+    },
+    {
+      "from": "svc",
+      "to": "db",
+      "label": "读写",
+      "arrow": "both"
+    }
+  ]
+}

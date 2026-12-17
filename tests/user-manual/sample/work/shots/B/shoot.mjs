@@ -20,7 +20,8 @@ let row_rect;
 let button_rect;
 const proto_png = path.join(tmp_dir, 'proto-my.png');
 
-const { browser, page } = await launch();
+// 视口宽 1100：占满工作区的面板截出来宽不超过 2200 像素，放进文档字还看得清（画图 references/screenshot.md“截图怎样截”）
+const { browser, page } = await launch({ width: 1100 });
 try {
   await page.goto(page_url('apply.html'));
   await page.waitForTimeout(300);

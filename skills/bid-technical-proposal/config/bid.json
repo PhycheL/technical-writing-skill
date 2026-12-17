@@ -121,6 +121,8 @@
     "N06": {"level": "warning"},
     "R01": {"level": "error"},
     "R02": {"level": "warning"},
+    "R03": {"level": "error", "params": {"mode": "prefix"},
+            "_依据": "引用章节写“3.6 节系统性能设计”：节号、“第 N 章”后面接着文字的，要以被引章节的标题开头。"},
     "M01": {"level": "error", "params": {"allow": false}},
     "M02": {"level": "error", "params": {"include_headings": true}},
     "M03": {"level": "error",
@@ -164,14 +166,15 @@
     "BD08": {"level": "error", "_依据": "照抄的技术要求与原文逐字相同；原文在哪由项目配置的 params.copies 给出，不给不查。"},
     "BD09": {"level": "error", "_依据": "功能设计的标题与层次框图一致；定义在哪由项目配置的 params.layers 给出，不给不查。"},
     "BD10": {"level": "error"},
-    "BD11": {"level": "error"}
+    "BD11": {"level": "error"},
+    "BD12": {"level": "error", "_依据": "对照表的原文照抄原文、原文逐句都有承接；原文用 BD08 的 params.copies，不给不查。"}
   },
   "scopes": {
     "requirements": {
       "label": "需求理解分析章",
       "match": {"title": "需求理解分析"},
       "words": {"forbid": {"add": [
-        "痛点", "双态", "双模", "内生", "收敛", "契约", "门禁",
+        "痛点", "双态", "双模", "内生", "收敛", "契约", "质量门禁",
         "能力落地", "横切", "打回", "跑通", "守住底线", "筑牢防线"
       ]}},
       "checks": {"V04": {"level": "error"}, "BD07": {"level": "error"}}

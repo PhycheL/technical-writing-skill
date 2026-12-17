@@ -3,7 +3,6 @@
   "node_source": "self",
   "node_label": "项目进度节点",
   "start_month": "2027-01",
-  "end_month": "2027-04",
   "total_months": 4,
   "nodes": [
     {

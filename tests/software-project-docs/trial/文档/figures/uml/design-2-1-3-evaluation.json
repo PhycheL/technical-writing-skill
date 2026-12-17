@@ -1,0 +1,44 @@
+{
+  "type": "sequence",
+  "title": "维修评价交互",
+  "autonumber": true,
+  "participants": [
+    { "id": "reporter", "name": "报修人", "kind": "actor" },
+    { "id": "browser", "name": "浏览器端" },
+    { "id": "order", "name": "报修单服务", "stereotype": "service" },
+    { "id": "db", "name": "关系数据库", "kind": "database" }
+  ],
+  "messages": [
+    { "from": "reporter", "to": "browser", "text": "选定要评价的报修单" },
+    { "from": "browser", "to": "order", "text": "查询能否评价" },
+    { "from": "order", "to": "order", "text": "检查是否已完成\n且没有评价过" },
+    { "from": "order", "to": "browser", "text": "能否评价\n不能时附原因", "kind": "return" },
+    {
+      "fragment": "opt",
+      "guard": "可以评价",
+      "messages": [
+        { "from": "reporter", "to": "browser", "text": "选定评价档次并提交\n可附一句意见" },
+        { "from": "browser", "to": "order", "text": "提交评价" },
+        { "from": "order", "to": "order", "text": "再次检查能否评价" },
+        {
+          "fragment": "alt",
+          "branches": [
+            {
+              "guard": "可以评价",
+              "messages": [
+                { "from": "order", "to": "db", "text": "保存评价" },
+                { "from": "order", "to": "browser", "text": "评价成功", "kind": "return" }
+              ]
+            },
+            {
+              "guard": "不能评价",
+              "messages": [
+                { "from": "order", "to": "browser", "text": "不能评价的原因", "kind": "return" }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

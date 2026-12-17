@@ -1,0 +1,131 @@
+{
+  "type": "activity",
+  "title": "报修登记流程",
+  "lanes": [
+    {
+      "name": "报修人"
+    },
+    {
+      "name": "本系统",
+      "cols": 2
+    }
+  ],
+  "nodes": [
+    {
+      "id": "start",
+      "kind": "initial",
+      "row": 1,
+      "col": 1
+    },
+    {
+      "id": "list",
+      "text": "列出设备清单\n默认填入联系电话",
+      "row": 2,
+      "col": 2
+    },
+    {
+      "id": "pick",
+      "text": "选择故障设备",
+      "row": 3,
+      "col": 1
+    },
+    {
+      "id": "fill",
+      "text": "填写故障现象\n选择紧急程度",
+      "row": 4,
+      "col": 1
+    },
+    {
+      "id": "submit",
+      "text": "确认或修改\n联系电话后提交",
+      "row": 5,
+      "col": 1
+    },
+    {
+      "id": "check",
+      "text": "检查填写的内容",
+      "row": 6,
+      "col": 2
+    },
+    {
+      "id": "ok",
+      "kind": "decision",
+      "row": 7,
+      "col": 2
+    },
+    {
+      "id": "lack",
+      "text": "指出缺少的项",
+      "row": 7,
+      "col": 3
+    },
+    {
+      "id": "save",
+      "text": "生成报修单\n状态为待受理",
+      "row": 8,
+      "col": 2
+    },
+    {
+      "id": "tell",
+      "text": "告知报修单号",
+      "row": 9,
+      "col": 2
+    },
+    {
+      "id": "end",
+      "kind": "final",
+      "row": 10,
+      "col": 2
+    }
+  ],
+  "edges": [
+    {
+      "from": "start",
+      "to": "list"
+    },
+    {
+      "from": "list",
+      "to": "pick"
+    },
+    {
+      "from": "pick",
+      "to": "fill"
+    },
+    {
+      "from": "fill",
+      "to": "submit"
+    },
+    {
+      "from": "submit",
+      "to": "check"
+    },
+    {
+      "from": "check",
+      "to": "ok"
+    },
+    {
+      "from": "ok",
+      "to": "save",
+      "label": "[内容齐全]"
+    },
+    {
+      "from": "ok",
+      "to": "lack",
+      "label": "[有缺项]"
+    },
+    {
+      "from": "lack",
+      "to": "pick",
+      "from_side": "top",
+      "to_side": "right"
+    },
+    {
+      "from": "save",
+      "to": "tell"
+    },
+    {
+      "from": "tell",
+      "to": "end"
+    }
+  ]
+}

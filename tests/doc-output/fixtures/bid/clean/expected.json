@@ -27,7 +27,7 @@
       "file": "{tmp}/会议室预约系统技术方案.md",
       "args": [],
       "issues": [],
-      "stats": {"figures": 6, "tables": 2}
+      "stats": {"figures": 6, "tables": 2, "tables_uncaptioned": 0, "chapters": 3, "sections": 5, "subsections": 5}
     },
     {
       "command": "renumber",

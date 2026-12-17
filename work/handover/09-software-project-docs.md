@@ -8,8 +8,8 @@
 
 ## 主会话、用户要看的
 
-- 成套手册界面上没有的功能，保留同名的节，正文只写“本节功能尚未实现，实现后补充。”（执行者定）。这一节只能有这一句，由 spd/scripts/manual_checks.py 的扩展检查 SP01 查（主会话定，修订清单第 5 条）。改这一句要一起改：spd/references/manual.md 第 6 节；spd/config/manual.json 的 V01 `allow_lines` 和 F12 `exempt_lines`（SP01 读 F12 的这一项，不另抄）；tests/doc-output/fixtures/spd-manual/ 的两份样稿；tests/software-project-docs/run.py 的 `FIXED_LINE` 和样稿 sample/work/parts/用户手册/2-功能使用说明.md。
-- 接 SP01 时改了 tests/doc-output/word/run_word.py 两处（第 6 项测试和“成套手册与另外两份共用前置小节和目录深度”），建软件项目文档的三份配置时照 to_word.py 一样载入扩展：不载入时 manual.json 里的 SP01 是没登记的检查，配置报错。这两处是工作包 ⑧ 提交之后 ⑨ 改的，⑧ 的执行者没有看过。对照旧脚本的叠加配置 tests/doc-output/compare/configs/assemble_mjs.json 没有关掉 SP01：它同时叠在单独手册的配置上，那边没有 SP01，写进去就报错；SP01 在对照用的样稿上不报，对照结果不变。
+- 成套手册界面上没有的功能，保留同名的节，正文只写“本节功能尚未实现，实现后补充。”（执行者定）。这一节只能有这一句，由 spd/scripts/manual_checks.py 的扩展检查 SP01 查（主会话定，修订清单第 5 条）。改这一句要一起改：spd/references/manual.md 第 6 节；spd/config/manual.json 的 V01 `allow_lines` 和 F12 `exempt_lines`（SP01 读 F12 的这一项，不另抄）；tests/doc-output/fixtures/spd-manual/ 的两份样稿；tests/software-project-docs/run.py 的 `FIXED_LINE` 和样稿 sample/work/parts/用户手册/2-功能使用说明.md；试写小样 trial/工作/parts/用户手册/2-2-维修管理.md 和 trial/文档/用户手册.md。试写之后加的 SP02（功能组成表里这一节的界面入口写“—”）也取 F12 的这一项。
+- 接 SP01 时改了 tests/doc-output/word/run_word.py 两处（第 6 项测试和“成套手册与另外两份共用前置小节和目录深度”），建软件项目文档的三份配置时照 to_word.py 一样载入扩展：不载入时 manual.json 里的 SP01 是没登记的检查，配置报错。这两处是工作包 ⑧ 提交之后 ⑨ 改的，⑧ 的执行者没有看过。对照旧脚本的叠加配置 tests/doc-output/compare/configs/assemble_mjs.json 没有关掉 SP01：它同时叠在单独手册的配置上，那边没有 SP01，写进去就报错；SP01 在对照用的样稿上不报，对照结果不变。试写之后加的 SP02 同样没有关，对照用的样稿里没有功能组成表，也不报。
 - 成套手册的 F14（图片独占一行）定为错误，与需求规格说明、设计方案相同（执行者定，`work/handover/02-doc-output.md` ⑨ 一条）。跟着改了 tests/doc-output/fixtures/regressions/scenarios.json 的 A17（说明和成套手册那一步的退出码、两处级别）和 tests/doc-output/compare/differences.md 里 F14 一行。A17 不在任务书列出的样稿目录里，是“跟着改的测试期望值”，请主会话确认。
 - 一级标题写“<软件名称> <文档名称>”，中间空一格（主会话定，修订清单 A，照 ref-spd/SKILL.md:159 和 placement 的 M87）；书名号里的《<软件名称>需求规格说明》照旧不空格。
 - 六级标题禁用，检查报 V01（执行者定，`work/handover/04-to-word.md` ⑨ 第 3 条）：common.json、manual.json 的 `words.forbid_patterns` 各加了一条。
@@ -23,15 +23,15 @@
 - 只写一份、缺了前一份时的办法集中在 spd/references/suite.md 第 5 节：直接依据需求材料写设计方案或手册时，需求材料就是它的上游，可以在 1.2、1.3 提到，撞上缺省禁用词的在项目配置里去掉；不设映射表（主会话定，修订清单第 1 条）。
 - 需求材料的编号不能照搬时，缺省按次序连续编号、原号记进对应表；用户要保留原号、或手册里某节先不留时，在项目配置里关掉 L04（主会话定，修订清单第 15 条）。
 - 手册截图的数量照检查写：没有下级节的编号节才要求配图（主会话定，修订清单第 6 条）。
-- 底稿的骨架八项，手册另加三项（执行者定，spd/references/organizer.md 第 2 节）。
-- 截图脚本和截图清单放 `<工作目录>/shots/<代号>/`（执行者定）；um 原来是 `<工作目录>/work/<代号>/`。
+- 底稿的骨架九项，手册另加三项（执行者定，spd/references/organizer.md 第 2 节；第 8 项“图的约定”是试写之后照主会话的修订清单加的）。
+- 截图脚本和截图清单放 `<工作目录>/shots/<代号>/`（执行者定）；um 原来是 `<工作目录>/work/<代号>/`。组织者自己试截、截样例的放 `<工作目录>/shots/组织者/`（试写之后主会话定）。
 - 文件比任务书建议的多：references/ 下另有 suite.md（三份的关系）、shared.md（共用规定和写作原则的取值）、figures.md、organizer.md、review.md、mermaid.md（执行者定）。
 - AGENTS.md“已定的具体规定”里这三条已写进本技能，可以从 AGENTS.md 删去：软件项目文档里的手册保留章节写固定提示（spd/references/manual.md 第 6 节）；旧 Mermaid 图的出图和查英文脚本放在软件项目文档（spd/scripts/、spd/references/mermaid.md）；概要设计写到哪一层各写各的（spd/references/design.md 第 2 节）。
 
 ## 收尾：试写小样稿
 
 - tests/software-project-docs/sample/ 已有一套会议室预约的小样稿：需求规格说明分三个分稿，设计方案一人写，手册分四个分稿、截图取自一个原型页面，另有四个 Mermaid 页面。tests/software-project-docs/run.py 照技能里的命令从建目录走到转 Word，另有一个人先写样例、再补齐的回归。
-- 样稿没走到的：派写作者和审阅者、用户确认、依据是运行的软件（端口段、起停实例）、修订真实的旧文档、直接依据需求材料写设计方案的整套流程（只试了去掉禁用词的项目配置）。试写时补这几样。
+- 样稿没走到的：派写作者和审阅者、用户确认、依据是运行的软件（端口段、起停实例）、修订真实的旧文档、直接依据需求材料写设计方案的整套流程（只试了去掉禁用词的项目配置）。试写小样 tests/software-project-docs/trial/（设备报修系统三份）补上了派写作者和审阅者、依据是运行的软件；run.py 第五部分照技能的命令重跑它。还没走到的：用户确认（试写时用户要求中间不停）、修订真实的旧文档、直接依据需求材料写设计方案。
 
 ## 以后改出稿工具时（归谁未定）
 

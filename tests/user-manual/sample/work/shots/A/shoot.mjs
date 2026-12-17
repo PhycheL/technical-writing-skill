@@ -10,7 +10,8 @@ import { annotate, capture, clearAnnotations, launch } from '../../../../../../s
 const [proto_dir, image_dir] = process.argv.slice(2).map((p) => path.resolve(p));
 const page_url = (name) => pathToFileURL(path.join(proto_dir, name)).href;
 
-const { browser, page } = await launch();
+// 视口宽 1100：整屏的图宽 2200 像素，放进文档字还看得清（画图 references/screenshot.md“截图怎样截”）
+const { browser, page } = await launch({ width: 1100 });
 try {
   await page.goto(page_url('login.html'));
   await page.waitForTimeout(300);

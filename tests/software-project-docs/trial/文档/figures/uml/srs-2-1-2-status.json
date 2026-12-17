@@ -1,0 +1,22 @@
+{
+  "type": "state",
+  "title": "报修单状态",
+  "nodes": [
+    { "id": "init", "kind": "initial", "row": 1, "col": 1 },
+    { "id": "pending", "text": "待受理", "row": 2, "col": 1 },
+    { "id": "cancelled", "text": "已撤销", "row": 2, "col": 2 },
+    { "id": "repairing", "text": "维修中", "row": 3, "col": 1 },
+    { "id": "done", "text": "已完成", "row": 4, "col": 1 },
+    { "id": "end", "kind": "final", "row": 4, "col": 2 }
+  ],
+  "edges": [
+    { "from": "init", "to": "pending", "label": "提交报修" },
+    { "from": "pending", "to": "cancelled", "label": "报修人撤销" },
+    { "from": "pending", "to": "repairing", "label": "维修员受理" },
+    { "from": "repairing", "to": "repairing", "label": "报修人撤销\n/不予撤销", "from_side": "left", "to_side": "bottom" },
+    { "from": "repairing", "to": "done", "label": "受理人登记\n维修情况" },
+    { "from": "done", "to": "done", "label": "报修人评价\n[尚未评价]", "from_side": "left", "to_side": "bottom" },
+    { "from": "cancelled", "to": "end" },
+    { "from": "done", "to": "end" }
+  ]
+}

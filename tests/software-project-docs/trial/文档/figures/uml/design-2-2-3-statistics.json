@@ -1,0 +1,28 @@
+{
+  "type": "sequence",
+  "title": "维修统计交互",
+  "autonumber": true,
+  "participants": [
+    { "id": "repairer", "name": "维修员", "kind": "actor" },
+    { "id": "browser", "name": "浏览器端" },
+    { "id": "stat", "name": "统计服务", "stereotype": "service" },
+    { "id": "db", "name": "关系数据库", "kind": "database" }
+  ],
+  "messages": [
+    { "from": "repairer", "to": "browser", "text": "选定月份和分类方式" },
+    { "from": "browser", "to": "stat", "text": "按月统计" },
+    { "from": "stat", "to": "db", "text": "读取所选月份报修的\n报修单、维修情况和评价" },
+    { "from": "stat", "to": "stat", "text": "算出报修的数量、\n从报修到完成的平均用时\n和各档评价的数量" },
+    { "from": "stat", "to": "browser", "text": "统计结果", "kind": "return" },
+    {
+      "fragment": "opt",
+      "guard": "需要导出",
+      "messages": [
+        { "from": "repairer", "to": "browser", "text": "导出统计结果" },
+        { "from": "browser", "to": "stat", "text": "导出列出的统计结果" },
+        { "from": "stat", "to": "stat", "text": "生成表格文件" },
+        { "from": "stat", "to": "browser", "text": "表格文件", "kind": "return" }
+      ]
+    }
+  ]
+}

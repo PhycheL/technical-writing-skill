@@ -66,8 +66,30 @@ const USECASE_RELATION_MAP = {
   generalization: { dashed: false, head_start: null, head_end: 'hollow' },
 };
 
-/** 部署图运行节点的构造型 */
-const RUNTIME_STEREOTYPE_LIST = ['device', 'execution environment'];
+/** 部署图运行节点的构造型：设备、执行环境（UML 的关键字 executionEnvironment）。旧写法 execution environment 照样认，画出来一样 */
+const RUNTIME_STEREOTYPE_LIST = ['device', 'executionEnvironment'];
+const RUNTIME_STEREOTYPE_ALIAS = { 'execution environment': 'executionEnvironment' };
+
+/**
+ * 运行节点的构造型，旧写法换成 UML 的关键字。
+ * @param {string} value 定义里写的构造型
+ * @returns {string} 关键字
+ */
+function runtimeStereotype(value) {
+  return Object.hasOwn(RUNTIME_STEREOTYPE_ALIAS, value) ? RUNTIME_STEREOTYPE_ALIAS[value] : value;
+}
+
+/**
+ * 检查运行节点（框或 kind 为 node 的节点）的构造型：必填，device 或 executionEnvironment，也认旧写法。
+ * @param {object} object 运行节点的定义
+ * @param {string} path 路径
+ * @param {object} issue 问题清单
+ * @returns {boolean} 合格时为 true
+ */
+function checkRuntimeStereotype(object, path, issue) {
+  if (Object.hasOwn(RUNTIME_STEREOTYPE_ALIAS, object.stereotype)) return true;
+  return checkEnum(object, 'stereotype', path, RUNTIME_STEREOTYPE_LIST, issue, true);
+}
 
 /** 用例图参与者的构造型：外部系统、外部设备；人不写 */
 const ACTOR_STEREOTYPE_LIST = ['system', 'device'];
@@ -288,7 +310,7 @@ function checkNode(type, node, path, id_set, cell_map, issue) {
   if (text_kind && checkString(node, 'text', path, issue, { required: true })) warnLongLines(node.text, `${path}.text`, issue, line_chars);
   if (kind === 'state' && checkString(node, 'activity', path, issue)) warnLongLines(node.activity || '', `${path}.activity`, issue);
   if (runtime_node) {
-    checkEnum(node, 'stereotype', path, RUNTIME_STEREOTYPE_LIST, issue, true);
+    checkRuntimeStereotype(node, path, issue);
     return;
   }
   if (type === 'usecase' && kind === 'actor') {
@@ -462,7 +484,7 @@ function checkGroupRange(definition, index, group, shape, issue) {
 }
 
 /**
- * 检查部署图的框：运行节点（kind 为 node，实线框，构造型 device 或 execution environment）与外部边界（kind 为 external，虚线框）。
+ * 检查部署图的框：运行节点（kind 为 node，实线框，构造型 device 或 executionEnvironment）与外部边界（kind 为 external，虚线框）。
  * - 部件、制品、数据存储都放在运行节点里；没有部件的运行节点（节点种类 node）可以放在运行节点里，也可以单独放；
  * - 两个运行节点相套时，只能是设备里放执行环境（带框的与没有部件的运行节点都查），所以最多套两层；
  * - 外部边界只圈运行节点，在最外层，不再套外部边界；外部边界里放什么运行节点不受上一条限制；
@@ -484,7 +506,7 @@ function checkDeploymentGroups(definition, id_set, issue) {
     if (checkId(group, path, id_set, issue)) group_map.set(group.id, group);
     const kind_ok = checkEnum(group, 'kind', path, ['node', 'external'], issue);
     checkString(group, 'title', path, issue, { required: true });
-    if (kind_ok && (group.kind || 'node') === 'node') checkEnum(group, 'stereotype', path, RUNTIME_STEREOTYPE_LIST, issue, true);
+    if (kind_ok && (group.kind || 'node') === 'node') checkRuntimeStereotype(group, path, issue);
     else if (kind_ok && group.stereotype !== undefined) issue.error(`${path}.stereotype`, '外部边界不写构造型');
     checkArray(group, 'members', path, issue);
   });
@@ -495,10 +517,12 @@ function checkDeploymentGroups(definition, id_set, issue) {
   // 运行节点：带框的（groups 里 kind 为 node）与没有部件的（nodes 里 kind 为 node）；各自的构造型与写在哪个字段
   const group_index = new Map(group_list.map((group, index) => [group.id, index]));
   const node_index = new Map(definition.nodes.map((node, index) => [node.id, index]));
+  // stereotype 是定义里写的，报错照它写；kind 是换成关键字后的，相套的规矩照它查
   const runtimeOf = (id) => {
-    if (group_map.has(id)) return external(id) ? null : { stereotype: group_map.get(id).stereotype, field: `groups[${group_index.get(id)}].stereotype` };
+    const entry = (stereotype, field) => ({ stereotype, kind: runtimeStereotype(stereotype), field });
+    if (group_map.has(id)) return external(id) ? null : entry(group_map.get(id).stereotype, `groups[${group_index.get(id)}].stereotype`);
     const node = node_map.get(id);
-    return node.kind === 'node' ? { stereotype: node.stereotype, field: `nodes[${node_index.get(id)}].stereotype` } : null;
+    return node.kind === 'node' ? entry(node.stereotype, `nodes[${node_index.get(id)}].stereotype`) : null;
   };
   const shape = groupShape({ groups: group_list }, node_map, group_map, owner_map);
   group_list.forEach((group, index) => {
@@ -508,10 +532,10 @@ function checkDeploymentGroups(definition, id_set, issue) {
     const outer = runtimeOf(group.id);
     for (const member of outer ? group.members : []) {
       const inner = runtimeOf(member);
-      if (!inner || (outer.stereotype === 'device' && inner.stereotype === 'execution environment')) continue;
+      if (!inner || (outer.kind === 'device' && inner.kind === 'executionEnvironment')) continue;
       issue.error(
         `${path}.members`,
-        `“${group.id}”（${outer.field} 为 ${outer.stereotype}）里放了运行节点“${member}”（${inner.field} 为 ${inner.stereotype}）：两个运行节点相套时只能是设备（device）里放执行环境（execution environment）；把“${member}”移出“${group.id}”，或改正其中一个的构造型`,
+        `“${group.id}”（${outer.field} 为 ${outer.stereotype}）里放了运行节点“${member}”（${inner.field} 为 ${inner.stereotype}）：两个运行节点相套时只能是设备（device）里放执行环境（executionEnvironment）；把“${member}”移出“${group.id}”，或改正其中一个的构造型`,
       );
     }
     checkGroupRange({ ...definition, groups: group_list }, index, group, shape, issue);
@@ -631,7 +655,7 @@ function measureNode(type, node) {
     return { ...base, shape: 'ellipse', line_list, width, height };
   }
   if (type === 'usecase' && kind === 'actor') return measureActor(base, node);
-  const stereotype = type === 'deployment' ? (kind === 'node' ? node.stereotype : kind) : kind === 'actor' ? 'actor' : node.stereotype || (kind === 'external' ? 'system' : '');
+  const stereotype = type === 'deployment' ? (kind === 'node' ? runtimeStereotype(node.stereotype) : kind) : kind === 'actor' ? 'actor' : node.stereotype || (kind === 'external' ? 'system' : '');
   const line_list = [
     ...(stereotype ? [{ text: `«${stereotype}»`, size: TEXT_SIZE }] : []),
     ...splitLines(node.text).map((text, index) => (index === 0 ? { text, size: NAME_SIZE, bold: true } : { text, size: TEXT_SIZE })),
@@ -707,7 +731,7 @@ function edgeStyle(type, edge) {
  */
 function deploymentFrame(group, node_id_set) {
   const external = group.kind === 'external';
-  const title_list = [...(external ? [] : [{ text: `«${group.stereotype}»`, size: TEXT_SIZE }]), { text: group.title, size: NAME_SIZE, bold: true }];
+  const title_list = [...(external ? [] : [{ text: `«${runtimeStereotype(group.stereotype)}»`, size: TEXT_SIZE }]), { text: group.title, size: NAME_SIZE, bold: true }];
   return {
     id: group.id,
     kind: 'group',

@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>预约确认 - 园区访客管理系统</title>
+<link rel="stylesheet" href="common.css">
+<style>
+  .list-panel { width: 340px; flex: none; }
+  .detail-panel { flex: 1; }
+  .count {
+    min-width: 22px; height: 22px; padding: 0 7px; border-radius: 11px;
+    background: var(--primary); color: #fff; font-size: 12px; font-weight: 500;
+    display: inline-flex; align-items: center; justify-content: center;
+  }
+  .plist { list-style: none; margin: 0; padding: 8px; }
+  .plist li { padding: 12px 14px; border-radius: 4px; border: 1px solid transparent; }
+  .plist li.on { background: var(--primary-light); border-color: var(--primary-line); }
+  .plist .l1 { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
+  .plist .l1 b { font-size: 15px; }
+  .plist .l2 { color: var(--text-2); }
+  .plist .l3 { color: var(--text-3); font-size: 13px; margin-top: 4px; }
+  .plist li + li { margin-top: 6px; }
+
+  /* 列表的切换：缺省停在“待确认”，“全部”只用 CSS 切换（截图不含） */
+  .seg { display: flex; padding: 12px 8px 0; }
+  .seg label {
+    flex: 1; height: 32px; display: flex; align-items: center; justify-content: center; gap: 6px;
+    border: 1px solid var(--line); background: #fff; color: var(--text-2); cursor: pointer;
+  }
+  .seg label:first-child { border-radius: 4px 0 0 4px; }
+  .seg label:last-child { border-radius: 0 4px 4px 0; margin-left: -1px; }
+  #f-wait:checked ~ .seg label[for="f-wait"],
+  #f-all:checked ~ .seg label[for="f-all"] {
+    position: relative; z-index: 1;
+    background: var(--primary-light); border-color: var(--primary); color: var(--primary); font-weight: 600;
+  }
+  .l-all { display: none; }
+  #f-all:checked ~ .l-wait { display: none; }
+  #f-all:checked ~ .l-all { display: block; }
+  .detail-panel .kv { grid-template-columns: 76px 280px 76px 1fr; }
+  .detail-panel .hint { margin: 22px 0 18px; }
+</style>
+</head>
+<body>
+<!-- 预约确认界面（原型）：2027 年 9 月 13 日 17:00 前后，被访人王丽华查看待确认的预约（访客陈晓的自助预约）。
+     左栏列出以本人为被访人的预约，缺省停在“待确认”，可以切换到“全部”（截图不含“全部”）。
+     “全部”里两条邀约的提交时间设计基线没有给出，那一状态的灰字一行写来源。
+     演示数据取自访客预约分系统设计基线第 7 节。 -->
+<header class="topbar">
+  <div class="topbar-inner">
+    <span class="sysname">园区访客管理系统</span>
+    <span class="account"><i class="avatar"></i>被访人</span>
+  </div>
+</header>
+<main>
+  <div class="page-head"><h1 class="page-title">预约确认</h1></div>
+  <div class="cols">
+    <section class="panel list-panel">
+      <div class="panel-hd">以本人为被访人的预约</div>
+      <input type="radio" name="filter" id="f-wait" checked hidden>
+      <input type="radio" name="filter" id="f-all" hidden>
+      <div class="seg">
+        <label for="f-wait">待确认<span class="count">1</span></label>
+        <label for="f-all">全部</label>
+      </div>
+      <ul class="plist l-wait">
+        <li class="on">
+          <div class="l1"><b>陈晓</b><span class="tag wait">待确认</span></div>
+          <div class="l2">来访事由 设备维护</div>
+          <div class="l2">来访时段 2027-09-14 14:00—16:00</div>
+          <div class="l3">提交时间 2027-09-13 16:40</div>
+        </li>
+      </ul>
+      <ul class="plist l-all">
+        <li>
+          <div class="l1"><b>李文杰</b><span class="tag ok">已生效</span></div>
+          <div class="l2">来访事由 商务洽谈</div>
+          <div class="l2">来访时段 2027-09-14 09:00—11:00</div>
+          <div class="l3">来源 被访人邀约</div>
+        </li>
+        <li>
+          <div class="l1"><b>孙浩</b><span class="tag ok">已生效</span></div>
+          <div class="l2">来访事由 合同签署</div>
+          <div class="l2">来访时段 2027-09-14 10:00—12:00</div>
+          <div class="l3">来源 被访人邀约</div>
+        </li>
+        <li class="on">
+          <div class="l1"><b>陈晓</b><span class="tag wait">待确认</span></div>
+          <div class="l2">来访事由 设备维护</div>
+          <div class="l2">来访时段 2027-09-14 14:00—16:00</div>
+          <div class="l3">来源 访客自助预约</div>
+        </li>
+      </ul>
+    </section>
+    <section class="panel detail-panel">
+      <div class="panel-hd">预约详情</div>
+      <div class="panel-bd">
+        <dl class="kv">
+          <dt>来源</dt><dd>访客自助预约</dd>
+          <dt>状态</dt><dd><span class="tag wait">待确认</span></dd>
+          <dt>访客姓名</dt><dd>陈晓</dd>
+          <dt>手机号</dt><dd>137****0935</dd>
+          <dt>证件号码</dt><dd>**************0426</dd>
+          <dt>被访人</dt><dd>王丽华</dd>
+          <dt>来访事由</dt><dd>设备维护</dd>
+          <dt>来访时段</dt><dd>2027-09-14 14:00—16:00</dd>
+          <dt>提交时间</dt><dd>2027-09-13 16:40</dd>
+        </dl>
+        <div class="hint">确认后预约生效，访客码以短信发给访客；拒绝后以短信告知访客预约未通过。<br>来访时段结束仍未确认的，预约变为已过期。</div>
+        <div class="actions"><button class="btn primary">确认</button><button class="btn">拒绝</button></div>
+      </div>
+    </section>
+  </div>
+</main>
+</body>
+</html>

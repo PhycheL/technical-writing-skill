@@ -1,0 +1,39 @@
+{
+  "type": "sequence",
+  "title": "报修受理交互",
+  "autonumber": true,
+  "participants": [
+    { "id": "repairer", "name": "维修员", "kind": "actor" },
+    { "id": "browser", "name": "浏览器端" },
+    { "id": "order", "name": "报修单服务", "stereotype": "service" },
+    { "id": "db", "name": "关系数据库", "kind": "database" }
+  ],
+  "messages": [
+    { "from": "repairer", "to": "browser", "text": "查看待受理的报修单" },
+    { "from": "browser", "to": "order", "text": "查询待受理的报修单" },
+    { "from": "order", "to": "db", "text": "读取待受理的报修单" },
+    { "from": "order", "to": "order", "text": "排列次序：紧急的在前\n紧急程度相同的先报在前" },
+    { "from": "order", "to": "browser", "text": "排好次序的列表", "kind": "return" },
+    { "from": "repairer", "to": "browser", "text": "选定一张受理" },
+    { "from": "browser", "to": "order", "text": "提交受理" },
+    { "from": "order", "to": "order", "text": "检查是否仍待受理" },
+    {
+      "fragment": "alt",
+      "branches": [
+        {
+          "guard": "仍待受理",
+          "messages": [
+            { "from": "order", "to": "db", "text": "记下受理人和受理时间\n状态改为“维修中”" },
+            { "from": "order", "to": "browser", "text": "受理成功", "kind": "return" }
+          ]
+        },
+        {
+          "guard": "已被撤销或已被受理",
+          "messages": [
+            { "from": "order", "to": "browser", "text": "不予受理的原因\n重新列出的待受理报修单", "kind": "return" }
+          ]
+        }
+      ]
+    }
+  ]
+}

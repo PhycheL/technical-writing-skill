@@ -1,0 +1,27 @@
+{
+  "type": "state",
+  "title": "预约状态图",
+  "nodes": [
+    { "id": "init", "kind": "initial", "row": 1, "col": 2 },
+    { "id": "source", "kind": "choice", "row": 2, "col": 2 },
+    { "id": "pending", "text": "待确认", "activity": "进入时提醒被访人确认", "row": 3, "col": 1 },
+    { "id": "decide", "kind": "choice", "row": 3, "col": 2 },
+    { "id": "effective", "text": "已生效", "activity": "进入时发放访客码", "row": 3, "col": 3 },
+    { "id": "rejected", "text": "已拒绝", "activity": "进入时告知访客未通过", "row": 4, "col": 2 },
+    { "id": "rejected_end", "kind": "final", "row": 5, "col": 2 },
+    { "id": "expired", "text": "已过期", "row": 6, "col": 2 },
+    { "id": "expired_end", "kind": "final", "row": 7, "col": 2 }
+  ],
+  "edges": [
+    { "from": "init", "to": "source", "label": "提交预约" },
+    { "from": "source", "to": "pending", "label": "[访客自助预约]", "from_side": "left", "to_side": "top" },
+    { "from": "source", "to": "effective", "label": "[被访人邀约]", "from_side": "right", "to_side": "top" },
+    { "from": "pending", "to": "decide", "label": "被访人确认\n或拒绝" },
+    { "from": "decide", "to": "effective", "label": "[确认]" },
+    { "from": "decide", "to": "rejected", "label": "[拒绝]" },
+    { "from": "pending", "to": "expired", "label": "来访时段结束", "from_side": "bottom", "to_side": "left" },
+    { "from": "effective", "to": "expired", "label": "来访时段结束", "from_side": "bottom", "to_side": "right" },
+    { "from": "rejected", "to": "rejected_end" },
+    { "from": "expired", "to": "expired_end" }
+  ]
+}

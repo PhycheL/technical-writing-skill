@@ -2,14 +2,16 @@
 """进度数据的检查：项目实施计划的进度表和甘特图共用一份进度数据（JSON），出表、出图、起草之前先过这一关。
 
 查什么（含义见本技能 references/schedule.md 第 4 节）：
-1. 时间轴：start_month、total_months、各月周数、total_slots、slot_labels 对得上。各月周数写了 month_weeks
+1. 时间轴：start_month、total_months、各月周数、total_slots 对得上。各月周数写了 month_weeks
    照写的，写了 weeks_per_month 照写的，都没写时按真实公历周次算（一周归它的星期四所在的月），与画图技能
    的甘特图脚本算法相同；写了的与真实周次不同时提醒（按月排的 weeks_per_month: 1 不提醒）。
 2. 阶段与任务：必填字段（任务的 scope、deliverable 也必填），时槽不越界，阶段正好包住它的任务，
    WBS 不重号，写了的 time_range 与时槽推算的一致（没写的由脚本推算）。
 3. 进度节点：挂的任务存在，节点时槽等于任务的结束时槽，month 和 short_month 与时槽所在的月相符，
-   先后不倒挂；自己设计节点（node_source 为 self）时节点不多于 3 个。
-4. 依赖与关键路径：depends_on 的任务存在，与前置任务重叠、非关键任务紧贴节点时提醒。
+   先后不倒挂；任务上写了 node 的，那个节点要存在、挂的正是这项任务；节点挂在非关键任务上时提醒；
+   自己设计节点（node_source 为 self）时节点不多于 3 个。
+4. 依赖与关键路径：depends_on 的任务存在；与前置任务重叠时提醒，任务写了 allow_overlap 为真（有意搭接）的
+   不提醒；非关键任务紧贴节点时提醒。
 5. 用词：数据里的文字（含印在图上的 node_label）不含禁用词（本技能配置里项目实施计划一章的词表，
    加上节假日的词）、标准号（配置的 references.standard_codes）、里程碑（项目配置关掉 BD04 时放行）；
    --check-subsystems 给出的分系统都在任务里出现。
@@ -210,16 +212,6 @@ def validate_schedule_data(data: dict, rules: dict, subsystems: list[str]) -> tu
     if total_slots != expected_slots:
         errors.append(f'total_slots({total_slots}) 与各月周数之和（{basis}，{expected_slots}）不等')
 
-    slot_labels = data.get('slot_labels')
-    if slot_labels is not None:
-        if not isinstance(slot_labels, list) or len(slot_labels) != total_slots:
-            errors.append(f'slot_labels 的项数须等于 total_slots({total_slots})')
-        elif total_slots == expected_slots:
-            for s_idx, label in enumerate(slot_labels):
-                expected_label = format_slot_range(start_year, start_month, month_weeks, s_idx, s_idx)
-                if label != expected_label:
-                    warnings.append(f'slot_labels[{s_idx}]“{label}”与推算的“{expected_label}”不一致')
-
     phases = data.get('phases') or []
     nodes = data.get('nodes') or []
     if not phases:
@@ -309,7 +301,7 @@ def validate_schedule_data(data: dict, rules: dict, subsystems: list[str]) -> tu
             t = task_map[wbs]
             if str(t.get('end_slot')) != str(slot):
                 errors.append(f'进度节点 {nid} 的 slot={slot} 与它挂的任务 {wbs} 的 end_slot={t.get("end_slot")} 不一致')
-            if not t.get('critical', False) and not nd.get('allow_non_critical_node', False):
+            if not t.get('critical', False):
                 warnings.append(f'进度节点 {nid} 挂的任务 {wbs} 不在关键路径上（critical 为 false），核对关键路径')
             node_slots_by_phase.setdefault(phase_by_task[wbs].get('id'), []).append(slot)
         if 0 <= slot < expected_slots:
@@ -320,6 +312,16 @@ def validate_schedule_data(data: dict, rules: dict, subsystems: list[str]) -> tu
                     errors.append(f'进度节点 {nid} 的 {key}“{nd[key]}”与 slot={slot} 所在的月（{sy} 年 {sm} 月）不符')
                 elif key == 'short_month' and key in nd and not mm:
                     errors.append(f'进度节点 {nid} 的 short_month“{nd[key]}”看不出是几月：写成“3月”，或删去由脚本从 month 推出')
+    node_by_id = {str(nd['id']): nd for nd in nodes if 'id' in nd}
+    for wbs, t in task_map.items():
+        if 'node' not in t:
+            continue
+        nid = str(t['node'])
+        if nid not in node_by_id:
+            errors.append(f'任务 {wbs} 的 node“{nid}”不是哪个进度节点的 id')
+        elif str(node_by_id[nid].get('task_wbs', '')) != wbs:
+            errors.append(f'任务 {wbs} 的 node 写的是进度节点 {nid}，那个节点的 task_wbs 却是“{node_by_id[nid].get("task_wbs", "")}”：'
+                          '两处要对得上，或删去任务上的 node')
     if data.get('node_source') == 'self' and len(nodes) > 3:
         warnings.append(f'进度节点由投标方自己设计（node_source 为 self），设了 {len(nodes)} 个；只留两三个核心节点，'
                         '别给自己加刚性的履约约束')

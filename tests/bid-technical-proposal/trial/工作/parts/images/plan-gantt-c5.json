@@ -1,0 +1,167 @@
+{
+  "project_name": "园区访客管理系统建设项目",
+  "node_source": "rfp",
+  "start_month": "2027-01",
+  "total_months": 6,
+  "nodes": [
+    {
+      "id": "节点1",
+      "display_id": "节点 1",
+      "month": "2027 年 3 月",
+      "short_month": "3月",
+      "slot": 10,
+      "task_wbs": "1.4",
+      "title": "完成设计评审"
+    },
+    {
+      "id": "节点2",
+      "display_id": "节点 2",
+      "month": "2027 年 6 月",
+      "short_month": "6月",
+      "slot": 23,
+      "task_wbs": "3.3",
+      "title": "完成系统验收"
+    }
+  ],
+  "phases": [
+    {
+      "id": "P1",
+      "name": "阶段一：需求确认与设计评审",
+      "scope": "访客预约分系统、门禁核验分系统",
+      "start_slot": 0,
+      "end_slot": 10,
+      "tasks": [
+        {
+          "wbs": "1.1",
+          "name": "项目启动与现场条件确认",
+          "scope": "园区机房、园区统一身份认证平台、园区短信平台和门禁设备",
+          "start_slot": 0,
+          "end_slot": 0,
+          "critical": true,
+          "deliverable": "现场条件确认记录"
+        },
+        {
+          "wbs": "1.2",
+          "name": "需求确认",
+          "scope": "访客预约分系统、门禁核验分系统",
+          "start_slot": 1,
+          "end_slot": 2,
+          "critical": true,
+          "depends_on": ["1.1"],
+          "deliverable": "需求规格说明"
+        },
+        {
+          "wbs": "1.3",
+          "name": "总体设计与分系统设计",
+          "scope": "访客预约分系统、门禁核验分系统",
+          "start_slot": 3,
+          "end_slot": 8,
+          "critical": true,
+          "depends_on": ["1.2"],
+          "deliverable": "设计方案初稿（含接口设计和门禁设备对接设计）"
+        },
+        {
+          "wbs": "1.4",
+          "name": "设计评审与门禁设备对接方式确认",
+          "scope": "访客预约分系统、门禁核验分系统",
+          "start_slot": 9,
+          "end_slot": 10,
+          "critical": true,
+          "depends_on": ["1.3"],
+          "node": "节点1",
+          "deliverable": "招标进度节点 1（2027 年 3 月）：完成设计评审，确认门禁设备的对接方式，设计方案定稿"
+        }
+      ]
+    },
+    {
+      "id": "P2",
+      "name": "阶段二：分系统开发、部署与联调",
+      "scope": "访客预约分系统、门禁核验分系统",
+      "start_slot": 11,
+      "end_slot": 18,
+      "deliverable": "两个分系统的程序、部署记录和联调记录",
+      "tasks": [
+        {
+          "wbs": "2.1",
+          "name": "访客预约分系统开发",
+          "scope": "访客预约分系统，含与园区统一身份认证平台、园区短信平台的对接",
+          "start_slot": 11,
+          "end_slot": 14,
+          "critical": false,
+          "depends_on": ["1.4"],
+          "deliverable": "访客预约分系统程序与单元测试记录"
+        },
+        {
+          "wbs": "2.2",
+          "name": "门禁核验分系统开发",
+          "scope": "门禁核验分系统，含园区统一身份认证平台登录、门禁设备对接与离线核验",
+          "start_slot": 11,
+          "end_slot": 15,
+          "critical": true,
+          "depends_on": ["1.4"],
+          "deliverable": "门禁核验分系统程序与单元测试记录"
+        },
+        {
+          "wbs": "2.3",
+          "name": "园区机房部署",
+          "scope": "园区机房的两台服务器",
+          "start_slot": 13,
+          "end_slot": 14,
+          "critical": false,
+          "depends_on": ["1.4"],
+          "deliverable": "部署记录"
+        },
+        {
+          "wbs": "2.4",
+          "name": "系统联调",
+          "scope": "访客预约分系统、门禁核验分系统与园区统一身份认证平台、园区短信平台和门禁设备",
+          "start_slot": 16,
+          "end_slot": 18,
+          "critical": true,
+          "depends_on": ["2.1", "2.2", "2.3"],
+          "deliverable": "联调记录"
+        }
+      ]
+    },
+    {
+      "id": "P3",
+      "name": "阶段三：测试、试运行与系统验收",
+      "scope": "访客预约分系统、门禁核验分系统",
+      "start_slot": 19,
+      "end_slot": 23,
+      "tasks": [
+        {
+          "wbs": "3.1",
+          "name": "系统测试与问题整改",
+          "scope": "访客预约分系统、门禁核验分系统的功能、性能、可靠性和安全性",
+          "start_slot": 19,
+          "end_slot": 20,
+          "critical": true,
+          "depends_on": ["2.4"],
+          "deliverable": "测试报告、用户手册试用稿"
+        },
+        {
+          "wbs": "3.2",
+          "name": "试运行与使用培训",
+          "scope": "访客预约分系统、门禁核验分系统，3 个出入口；培训门卫和管理人员",
+          "start_slot": 21,
+          "end_slot": 22,
+          "critical": true,
+          "depends_on": ["3.1"],
+          "deliverable": "试运行记录、培训记录、用户手册定稿"
+        },
+        {
+          "wbs": "3.3",
+          "name": "系统验收",
+          "scope": "访客预约分系统、门禁核验分系统及全部文档",
+          "start_slot": 23,
+          "end_slot": 23,
+          "critical": true,
+          "depends_on": ["3.2"],
+          "node": "节点2",
+          "deliverable": "招标进度节点 2（2027 年 6 月）：完成系统验收，移交全部文档"
+        }
+      ]
+    }
+  ]
+}

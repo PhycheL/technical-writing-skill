@@ -16,6 +16,9 @@
     "R02": {
       "level": "off"
     },
+    "R03": {
+      "level": "off"
+    },
     "M13": {
       "level": "off"
     },
@@ -29,6 +32,9 @@
       "level": "off"
     },
     "BD11": {
+      "level": "off"
+    },
+    "BD12": {
       "level": "off"
     },
     "V01": {

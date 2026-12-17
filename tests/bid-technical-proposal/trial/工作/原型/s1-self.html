@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>访客自助预约 - 园区访客管理系统</title>
+<link rel="stylesheet" href="common.css">
+<style>
+  /* 手机页面：390×844 一屏放下，不出现滚动 */
+  html, body { height: 100%; overflow: hidden; }
+  .m-bar {
+    height: 48px; background: var(--primary); color: #fff;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 16px; font-weight: 600; letter-spacing: 1px;
+  }
+  .m-head { padding: 14px 16px 10px; }
+  .m-head h1 { margin: 0; font-size: 20px; font-weight: 600; }
+  .m-card { margin: 0 12px; padding: 14px 14px 2px; background: #fff; border-radius: 6px; }
+  .m-field { margin-bottom: 12px; }
+  .m-lbl { margin-bottom: 4px; color: var(--text-2); }
+  .m-ipt {
+    height: 40px; padding: 0 12px; display: flex; align-items: center;
+    border: 1px solid var(--line); border-radius: 4px; background: #fff;
+    font-size: 15px; white-space: nowrap;
+  }
+  .m-row { display: flex; align-items: center; gap: 8px; }
+  .m-row .m-ipt { flex: none; }
+  .m-pre { margin-right: 8px; color: var(--text-3); font-size: 13px; }
+  .m-help { margin-top: 4px; color: var(--text-3); font-size: 12px; }
+  .m-hint {
+    margin: 12px 12px 0; padding: 10px 12px; border-radius: 6px;
+    background: var(--primary-light); border: 1px solid var(--primary-line);
+    color: var(--text-2); font-size: 13px; line-height: 1.6;
+  }
+  .m-btn {
+    display: flex; align-items: center; justify-content: center;
+    width: calc(100% - 24px); margin: 14px 12px 0; height: 46px; border: 0; border-radius: 6px;
+    background: var(--primary); color: #fff; font: inherit; font-size: 16px; letter-spacing: 1px;
+  }
+</style>
+</head>
+<body>
+<!-- 访客自助预约界面（原型）：访客陈晓在手机浏览器上填写预约信息，被访人填姓名和手机号。
+     演示数据取自访客预约分系统设计基线第 7 节；被访人王丽华的手机号设计基线没有给出，是原型拟的。 -->
+<header class="m-bar">园区访客管理系统</header>
+<div class="m-head"><h1>访客自助预约</h1></div>
+<section class="m-card">
+  <div class="m-field">
+    <div class="m-lbl"><i class="req">*</i>访客姓名</div>
+    <div class="m-ipt">陈晓</div>
+  </div>
+  <div class="m-field">
+    <div class="m-lbl"><i class="req">*</i>手机号</div>
+    <div class="m-ipt">137****0935</div>
+  </div>
+  <div class="m-field">
+    <div class="m-lbl"><i class="req">*</i>证件号码</div>
+    <div class="m-ipt">**************0426</div>
+  </div>
+  <div class="m-field">
+    <div class="m-lbl"><i class="req">*</i>被访人</div>
+    <div class="m-row">
+      <div class="m-ipt" style="width:132px"><span class="m-pre">姓名</span>王丽华</div>
+      <div class="m-ipt" style="width:186px"><span class="m-pre">手机号</span>139****2816</div>
+    </div>
+    <div class="m-help">按园区员工的身份核对被访人</div>
+  </div>
+  <div class="m-field">
+    <div class="m-lbl"><i class="req">*</i>来访事由</div>
+    <div class="m-ipt">设备维护</div>
+  </div>
+  <div class="m-field">
+    <div class="m-lbl"><i class="req">*</i>来访时段</div>
+    <div class="m-row">
+      <div class="m-ipt" style="width:124px">2027-09-14</div>
+      <div class="m-ipt" style="width:76px">14:00</div>
+      <span style="color:var(--text-2)">至</span>
+      <div class="m-ipt" style="width:76px">16:00</div>
+    </div>
+  </div>
+</section>
+<div class="m-hint">提交后需经被访人确认，预约才生效；确认后，您将收到带访客码的短信。</div>
+<button class="m-btn">提交预约</button>
+</body>
+</html>

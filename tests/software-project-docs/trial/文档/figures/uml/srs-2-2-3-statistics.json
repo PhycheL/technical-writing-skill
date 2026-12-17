@@ -1,0 +1,26 @@
+{
+  "type": "activity",
+  "title": "维修统计流程",
+  "lanes": [
+    { "name": "维修员" },
+    { "name": "本系统" }
+  ],
+  "nodes": [
+    { "id": "start", "kind": "initial", "row": 1, "col": 1 },
+    { "id": "pick", "text": "选定月份\n选定是否按设备类别\n或所在楼层分别统计", "row": 2, "col": 1 },
+    { "id": "count", "text": "统计报修的数量、\n从报修到完成的平均用时\n和各档评价的数量", "row": 3, "col": 2 },
+    { "id": "show", "text": "列出统计结果", "row": 4, "col": 2 },
+    { "id": "need", "kind": "decision", "row": 5, "col": 1 },
+    { "id": "export", "text": "导出为表格文件", "row": 5, "col": 2 },
+    { "id": "end", "kind": "final", "row": 6, "col": 1 }
+  ],
+  "edges": [
+    { "from": "start", "to": "pick" },
+    { "from": "pick", "to": "count" },
+    { "from": "count", "to": "show" },
+    { "from": "show", "to": "need" },
+    { "from": "need", "to": "export", "label": "[需要导出]" },
+    { "from": "need", "to": "end", "label": "[不导出]" },
+    { "from": "export", "to": "end", "from_side": "bottom", "to_side": "right" }
+  ]
+}

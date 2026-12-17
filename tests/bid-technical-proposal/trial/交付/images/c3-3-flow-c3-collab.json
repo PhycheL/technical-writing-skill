@@ -1,0 +1,183 @@
+{
+  "type": "activity",
+  "title": "服务间业务协同活动图",
+  "lanes": [
+    {
+      "name": "访客预约服务",
+      "cols": 2
+    },
+    {
+      "name": "门禁核验服务",
+      "cols": 3
+    }
+  ],
+  "nodes": [
+    {
+      "id": "start",
+      "kind": "initial",
+      "row": 1,
+      "col": 2
+    },
+    {
+      "id": "issue",
+      "text": "预约生效\n生成并发送访客码",
+      "row": 2,
+      "col": 2
+    },
+    {
+      "id": "push",
+      "text": "定时取得并下发\n当天有效访客码\n同时对齐设备时间",
+      "row": 2,
+      "col": 3
+    },
+    {
+      "id": "how",
+      "kind": "decision",
+      "row": 3,
+      "col": 3
+    },
+    {
+      "id": "link",
+      "kind": "decision",
+      "row": 4,
+      "col": 3
+    },
+    {
+      "id": "check",
+      "text": "校验访客码",
+      "row": 4,
+      "col": 2
+    },
+    {
+      "id": "valid",
+      "kind": "decision",
+      "row": 5,
+      "col": 3
+    },
+    {
+      "id": "pass",
+      "text": "返回通过的结果",
+      "row": 6,
+      "col": 3
+    },
+    {
+      "id": "deny",
+      "text": "返回不通过的原因",
+      "row": 5,
+      "col": 4
+    },
+    {
+      "id": "upload",
+      "text": "恢复后接收补传\n补齐访客和被访人",
+      "row": 4,
+      "col": 5
+    },
+    {
+      "id": "find",
+      "text": "查找当天\n已生效的预约",
+      "row": 7,
+      "col": 1
+    },
+    {
+      "id": "guard",
+      "text": "受理门卫登记放行\n含现场登记放行",
+      "row": 8,
+      "col": 3
+    },
+    {
+      "id": "record",
+      "text": "形成通行记录",
+      "row": 8,
+      "col": 4
+    },
+    {
+      "id": "end",
+      "kind": "final",
+      "row": 9,
+      "col": 4
+    }
+  ],
+  "edges": [
+    {
+      "from": "start",
+      "to": "issue"
+    },
+    {
+      "from": "issue",
+      "to": "push"
+    },
+    {
+      "from": "push",
+      "to": "how"
+    },
+    {
+      "from": "how",
+      "to": "link",
+      "label": "[访客扫码]"
+    },
+    {
+      "from": "how",
+      "to": "find",
+      "label": "[访客到门卫处]",
+      "from_side": "left",
+      "to_side": "top"
+    },
+    {
+      "from": "link",
+      "to": "check",
+      "label": "[连得上本系统]"
+    },
+    {
+      "from": "link",
+      "to": "upload",
+      "label": "[连不上本系统\n设备本地核验]"
+    },
+    {
+      "from": "check",
+      "to": "valid",
+      "from_side": "bottom",
+      "to_side": "left"
+    },
+    {
+      "from": "valid",
+      "to": "pass",
+      "label": "[有效]"
+    },
+    {
+      "from": "valid",
+      "to": "deny",
+      "label": "[无效]"
+    },
+    {
+      "from": "pass",
+      "to": "record",
+      "from_side": "bottom",
+      "to_side": "top"
+    },
+    {
+      "from": "deny",
+      "to": "record",
+      "to_side": "top"
+    },
+    {
+      "from": "upload",
+      "to": "record",
+      "from_side": "bottom",
+      "to_side": "right"
+    },
+    {
+      "from": "find",
+      "to": "guard",
+      "from_side": "bottom",
+      "to_side": "left"
+    },
+    {
+      "from": "guard",
+      "to": "record"
+    },
+    {
+      "from": "record",
+      "to": "end"
+    }
+  ]
+}

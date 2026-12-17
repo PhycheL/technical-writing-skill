@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>当天有效访客码下发与补传时序图</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 24px; background: #fff; color: #000; font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif; }
+  /* 页面标题不属于图，截图只截 .figure */
+  h1 { font-size: 18px; font-weight: 400; margin: 0 0 16px; }
+  .figure { position: relative; background: #fff; color: #000; font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
+    font-size: 14px; line-height: 18px; overflow: hidden; }
+  .figure div { position: absolute; }
+  /* 线：实线为黑底细条，虚线为重复渐变 */
+  .figure .ln { background: #000; }
+  .figure .ln.dh { background: repeating-linear-gradient(90deg, #000 0 5px, transparent 5px 9px); }
+  .figure .ln.dv { background: repeating-linear-gradient(180deg, #000 0 5px, transparent 5px 9px); }
+  .figure .sl { height: 1px; background: #000; transform-origin: 0 50%; }
+  .figure .ah { width: 0; height: 0; border-style: solid; border-color: transparent; }
+  /* 节点、标签与其中的文字行 */
+  .figure .node { border: 1px solid #000; background: #fff; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; text-align: center; }
+  .figure .node div, .figure .lbl div, .figure .ttl div { position: static; }
+  .figure .lbl, .figure .ttl { background: #fff; white-space: nowrap; }
+  .figure .tl { white-space: nowrap; }
+  .figure .t15 { font-size: 15px; line-height: 20px; }
+  .figure .t14 { font-size: 14px; line-height: 18px; }
+  .figure .b { font-weight: 700; }
+  .figure .round { border-radius: 10px; }
+  .figure .dot { border-radius: 50%; background: #000; }
+</style>
+</head>
+<body>
+<h1>当天有效访客码下发与补传时序图</h1>
+<div class="figure" data-type="sequence" style="width:632px;height:730px">
+<div style="left:60px;top:12px;width:0;height:0">
+<div class="node" style="left:-48px;top:12px;width:96px;height:54px"><div class="tl t14">«device»</div><div class="tl t15 b">门禁设备</div></div><div class="ln dv ll" style="left:-0.5px;top:66px;width:1px;height:640px"></div>
+<div class="node" style="left:129px;top:12px;width:122px;height:54px"><div class="tl t15 b">门禁核验服务</div></div><div class="ln dv ll" style="left:189.5px;top:66px;width:1px;height:640px"></div>
+<div class="node" style="left:304px;top:12px;width:122px;height:54px"><div class="tl t15 b">访客预约服务</div></div><div class="ln dv ll" style="left:364.5px;top:66px;width:1px;height:640px"></div>
+<div class="node cyl" style="left:454px;top:6px;width:106px;height:60px;border-top:none;border-radius:0 0 53px 53px / 0 0 6px 6px;padding-top:6px"><div class="tl t15 b">通行记录库</div></div><div class="cap" style="left:454px;top:0px;width:106px;height:12px;border:1px solid #000;border-radius:50%;background:#fff"></div><div class="ln dv ll" style="left:506.5px;top:66px;width:1px;height:640px"></div>
+<div class="ln" data-edge="m0" style="left:190px;top:122.5px;width:166px;height:1px"></div>
+<div class="ah" style="left:355px;top:118.5px;border-width:0;border-left:10px solid #000;border-top:4.5px solid transparent;border-bottom:4.5px solid transparent"></div>
+<div class="ln dh" data-edge="m2" style="left:190px;top:177.5px;width:175px;height:1px"></div>
+<div class="sl" style="left:190px;top:177.5px;width:11.18px;transform:rotate(-0.4636rad)"></div><div class="sl" style="left:190px;top:177.5px;width:11.18px;transform:rotate(0.4636rad)"></div>
+<div class="ln" data-edge="m4" style="left:9px;top:260.5px;width:181px;height:1px"></div>
+<div class="ah" style="left:0px;top:256.5px;border-width:0;border-right:10px solid #000;border-top:4.5px solid transparent;border-bottom:4.5px solid transparent"></div>
+<div class="ln dh" data-edge="m6" style="left:0px;top:297.5px;width:190px;height:1px"></div>
+<div class="sl" style="left:190px;top:297.5px;width:11.18px;transform:rotate(2.6779rad)"></div><div class="sl" style="left:190px;top:297.5px;width:11.18px;transform:rotate(-2.6779rad)"></div>
+<div class="ln" data-edge="f8" style="left:-14.5px;top:191.5px;width:224px;height:1px"></div>
+<div class="ln" data-edge="f8" style="left:-14.5px;top:313.5px;width:224px;height:1px"></div>
+<div class="ln" data-edge="f8" style="left:-14.5px;top:192px;width:1px;height:122px"></div>
+<div class="ln" data-edge="f8" style="left:208.5px;top:192px;width:1px;height:122px"></div>
+<div class="ln" data-edge="f8t" style="left:-14px;top:211.5px;width:45px;height:1px"></div>
+<div class="ln" data-edge="f8t" style="left:36.5px;top:192px;width:1px;height:14px"></div>
+<div class="sl" style="left:31px;top:211.5px;width:8.49px;transform:rotate(-0.7854rad)"></div>
+<div class="ttl" style="left:-6px;top:193px;width:31px;height:18px"><div class="tl t14">loop</div></div>
+<div class="ln" data-edge="m16" style="left:0px;top:364.5px;width:181px;height:1px"></div>
+<div class="ah" style="left:180px;top:360.5px;border-width:0;border-left:10px solid #000;border-top:4.5px solid transparent;border-bottom:4.5px solid transparent"></div>
+<div class="ln" data-edge="m18" style="left:190px;top:429.5px;width:30.5px;height:1px"></div><div class="ln" data-edge="m18" style="left:219.5px;top:429.5px;width:1px;height:19px"></div><div class="ln" data-edge="m18" style="left:199px;top:447.5px;width:21.5px;height:1px"></div>
+<div class="ah" style="left:190px;top:443.5px;border-width:0;border-right:10px solid #000;border-top:4.5px solid transparent;border-bottom:4.5px solid transparent"></div>
+<div class="ln" data-edge="m20" style="left:190px;top:530.5px;width:166px;height:1px"></div>
+<div class="ah" style="left:355px;top:526.5px;border-width:0;border-left:10px solid #000;border-top:4.5px solid transparent;border-bottom:4.5px solid transparent"></div>
+<div class="ln dh" data-edge="m22" style="left:190px;top:567.5px;width:175px;height:1px"></div>
+<div class="sl" style="left:190px;top:567.5px;width:11.18px;transform:rotate(-0.4636rad)"></div><div class="sl" style="left:190px;top:567.5px;width:11.18px;transform:rotate(0.4636rad)"></div>
+<div class="ln" data-edge="m24" style="left:190px;top:622.5px;width:308px;height:1px"></div>
+<div class="ah" style="left:497px;top:618.5px;border-width:0;border-left:10px solid #000;border-top:4.5px solid transparent;border-bottom:4.5px solid transparent"></div>
+<div class="ln" data-edge="f26" style="left:175.5px;top:461.5px;width:346px;height:1px"></div>
+<div class="ln" data-edge="f26" style="left:175.5px;top:638.5px;width:346px;height:1px"></div>
+<div class="ln" data-edge="f26" style="left:175.5px;top:462px;width:1px;height:177px"></div>
+<div class="ln" data-edge="f26" style="left:520.5px;top:462px;width:1px;height:177px"></div>
+<div class="ln" data-edge="f26t" style="left:176px;top:481.5px;width:39px;height:1px"></div>
+<div class="ln" data-edge="f26t" style="left:220.5px;top:462px;width:1px;height:14px"></div>
+<div class="sl" style="left:215px;top:481.5px;width:8.49px;transform:rotate(-0.7854rad)"></div>
+<div class="ttl" style="left:184px;top:463px;width:25px;height:18px"><div class="tl t14">opt</div></div>
+<div class="ln" data-edge="f34" style="left:161.5px;top:378.5px;width:374px;height:1px"></div>
+<div class="ln" data-edge="f34" style="left:161.5px;top:650.5px;width:374px;height:1px"></div>
+<div class="ln" data-edge="f34" style="left:161.5px;top:379px;width:1px;height:272px"></div>
+<div class="ln" data-edge="f34" style="left:534.5px;top:379px;width:1px;height:272px"></div>
+<div class="ln" data-edge="f34t" style="left:162px;top:398.5px;width:45px;height:1px"></div>
+<div class="ln" data-edge="f34t" style="left:212.5px;top:379px;width:1px;height:14px"></div>
+<div class="sl" style="left:207px;top:398.5px;width:8.49px;transform:rotate(-0.7854rad)"></div>
+<div class="ttl" style="left:170px;top:380px;width:31px;height:18px"><div class="tl t14">loop</div></div>
+<div class="ln dh" data-edge="m42" style="left:0px;top:683.5px;width:190px;height:1px"></div>
+<div class="sl" style="left:0px;top:683.5px;width:11.18px;transform:rotate(-0.4636rad)"></div><div class="sl" style="left:0px;top:683.5px;width:11.18px;transform:rotate(0.4636rad)"></div>
+<div class="lbl" style="left:227px;top:84px;width:101px;height:36px;text-align:center"><div class="tl t14">1. 调用当天有效</div><div class="tl t14">访客码获取</div></div>
+<div class="lbl" style="left:211px;top:139px;width:133px;height:36px;text-align:center"><div class="tl t14">2. 访客码与来访时段</div><div class="tl t14">的清单</div></div>
+<div class="lbl" style="left:21px;top:222px;width:148px;height:36px;text-align:center"><div class="tl t14">3. 下发当天有效访客码</div><div class="tl t14">与来访时段，对齐时间</div></div>
+<div class="lbl" style="left:58px;top:277px;width:75px;height:18px;text-align:center"><div class="tl t14">4. 接收结果</div></div>
+<div class="lbl" style="left:45px;top:194px;width:154px;height:18px;text-align:left"><div class="tl t14">[每台登记过的门禁设备]</div></div>
+<div class="lbl" style="left:14px;top:326px;width:162px;height:36px;text-align:center"><div class="tl t14">5. 网络恢复或系统恢复后</div><div class="tl t14">补传离线核验的记录</div></div>
+<div class="lbl" style="left:196px;top:409px;width:148px;height:18px;text-align:left"><div class="tl t14">6. 核对这条是否已收过</div></div>
+<div class="lbl" style="left:204px;top:492px;width:147px;height:36px;text-align:center"><div class="tl t14">7. 调用访客码校验接口</div><div class="tl t14">访客码、核验时刻</div></div>
+<div class="lbl" style="left:226px;top:547px;width:104px;height:18px;text-align:center"><div class="tl t14">8. 访客与被访人</div></div>
+<div class="lbl" style="left:284px;top:584px;width:130px;height:36px;text-align:center"><div class="tl t14">9. 新增通行记录</div><div class="tl t14">核验方式为离线核验</div></div>
+<div class="lbl" style="left:229px;top:464px;width:68px;height:18px;text-align:left"><div class="tl t14">[没有收过]</div></div>
+<div class="lbl" style="left:221px;top:381px;width:125px;height:18px;text-align:left"><div class="tl t14">[每一条补传的记录]</div></div>
+<div class="lbl" style="left:33px;top:663px;width:124px;height:18px;text-align:center"><div class="tl t14">10. 逐条的接收结果</div></div>
+</div>
+</div>
+</body>
+</html>

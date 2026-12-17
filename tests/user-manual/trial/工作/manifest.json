@@ -1,0 +1,8 @@
+{
+  "title": "图书角借还登记用户手册",
+  "sections": [
+    {"file": "parts/A.md"},
+    {"file": "parts/B.md"},
+    {"file": "parts/C.md"}
+  ]
+}

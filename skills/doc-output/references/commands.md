@@ -30,7 +30,7 @@ python3 <出稿工具>/scripts/check.py <文档.md> --config <文档技能>/conf
 - `--image-base 目录`：图片路径以哪个目录为准，缺省是文档所在目录。图片放在成稿目录时（4.2），单章自检给成稿目录。
 - `--only`、`--skip`：只做、不做哪些检查，不改配置里的级别。
 - `--strict`：预警也算不通过。
-- `--vocab`、`--stats`、`--outline`：文本输出里另打印英文词、统计、标题大纲（JSON 里总是有）。
+- `--vocab`、`--stats`、`--outline`：文本输出里另打印英文词、统计、标题大纲（JSON 里总是有）。统计一行写字数、图数，带表注的表和不带表注的表分开报，再写章、节、小节各几个，如“统计：1830 字；图 6 张；带表注的表 2 张、不带表注的表 1 张；章 3 个、节 9 个、小节 14 个”；数法见 checks.md 第 7 节 I02。
 - 退出码：0 通过；1 有错误（加 `--strict` 时有预警也算）；2 命令行、配置或输入有错。
 
 ## 3 renumber.py：统一图表编号
@@ -159,7 +159,7 @@ python3 <出稿工具>/scripts/assemble.py (--manifest <清单.json> | <分稿1.
     {"check": "F02", "level": "error", "file": "全书.md", "line": 12, "message": "…", "excerpt": "…"}
   ],
   "unchecked_refs": [{"file": "02.md", "line": 9, "text": "图 3-2"}],
-  "stats": {"chars": 1830, "figures": 6, "tables": 2, "pages": 5.6},
+  "stats": {"chars": 1830, "figures": 6, "tables": 2, "tables_uncaptioned": 1, "chapters": 3, "sections": 9, "subsections": 14, "pages": 5.6},
   "english_words": [{"word": "MECE", "count": 1}],
   "outline": [{"line": 7, "level": 2, "number": "1", "title": "概述"}],
   "refs": [{"file": "全书.md", "line": 20, "text": "表 1", "kind": "表", "source": "text", "class": "uncertain", "reason": "…"}]
@@ -167,6 +167,7 @@ python3 <出稿工具>/scripts/assemble.py (--manifest <清单.json> | <分稿1.
 ```
 
 - `line` 为 null 的问题不落在某一行。
+- `stats`：`tables` 是带表注的表，`tables_uncaptioned` 是不带表注的表；`chapters`、`sections`、`subsections` 是章、节、小节的个数；配了 `page_estimate` 才有 `pages`。
 - 三个命令都有 `refs`，列出跳过区以外每个图表候选的判定，check.py 还列出章节引用。`kind` 为“图”“表”或 `section`（章节引用），`source` 为 `text`（正文）或 `alt`（替代文字），`class` 为 `ref`、`not_ref`、`external`、`uncertain`。查误报、漏报时看它。
 - `unchecked_refs`：check.py 和带 `--part` 的 renumber.py 有，列出不在本文件范围里、没有核对或没有改的引用。
 - renumber.py 另有 `changes`（每处改了号的图注表注和引用：种类、旧号、新号、行号）、`toc_rebuilt`、`toc_inserted`、`changed`、`written`。

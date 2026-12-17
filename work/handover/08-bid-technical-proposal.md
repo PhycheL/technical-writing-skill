@@ -15,7 +15,7 @@
 - 目录（前置标题）跟着标题 1 分页，没改（执行者定，主会话认可）：要不要改，等用户在 Word 里看过再定。
 - 图文件名带分稿代号、分稿放 `parts/` 用合稿清单、不搬旧检查按功能小节打印字数图数的做法（执行者定，主会话认可）：`btp/references/figures.md` 第 2 节，`btp/references/framework.md` 第 5 节，`btp/references/briefs.md` 第 1 节第 4 条。
 - 独立成篇的几份文档各用自己的项目配置（主会话定）：共用的写进 `项目配置.json`，每份文档另有一份 `"extends": "项目配置.json"` 的配置，只写它的 BD08、BD09 参数，这份文档的命令都给它（`btp/references/checks.md` 第 3 节第 8 条、`framework.md` 第 3 节第 2 条）。写几个分系统时共用的口径仍写一份全书基线里用得上的几节，只写一个时写进它的设计基线（`framework.md` 第 3 节第 1 条、`baselines.md` 开头）。
-- 3.2.2 节末的服务表缺省必写，用户的框架明确不要的照用户的（主会话定）：`btp/references/overall.md` 第 2 节第 2 条，`writing.md` 第 1 节“行文 11.2”一行。
+- 3.2.2 的服务表缺省必写，用户的框架明确不要的照用户的（主会话定）：`btp/references/overall.md` 第 2 节第 2 条，`writing.md` 第 1 节“行文 11.2”一行。工作包 ⑭ 照试写记录 25 把它从节末挪到节首（第一个子节之前）。
 - 功能小节按内容配图（主会话定）：选了原型的配原型加一张设计图，没选的配两张讲不同侧面的设计图，职责极简的只读查询可以只配一张，它所在的层要放行 F12（`btp/references/subsystem.md` 4.2 第 6 条、`checks.md` 第 3 节第 9 条）。放行写在项目配置的 `checks.F12.params.exempt_titles`，按层的标题放行（执行者定）：F12 数的是层，放行按整个标题认，标题去掉章节号后与它一字不差的层不再查，所以写层名，不写功能名。
 - 用户给的、不出自招标文件的进度节点叫“项目进度节点”（主会话定）；数据里写 `"node_source": "rfp"` 加 `"node_label": "项目进度节点"`（执行者定）：`rfp` 表示节点是给定的，脚本不按“自己设计的节点不超过三个”提醒（`btp/references/schedule.md` 第 1 节）。
 - 阶段没写 `scope`、`deliverable` 时表里这一格怎样填（执行者定，修订清单第 7 条要执行者定）：范围依次合并各任务的范围，按“、”拆开去重；交付成果取挂在它任务上的进度节点，没有节点的依次列出各任务的交付成果，用“；”隔开（`btp/references/schedule.md` 第 4 节）。合出来不通顺的，在数据里写明。
@@ -34,6 +34,6 @@
 
 ## 收尾：试写小样稿
 
-- `tests/bid-technical-proposal/sample/` 是缩小的一本全书：七章、一个分系统、三张界面原型，界面是 HTML 原型，走的是原型一路。`run.py` 第四部分另把它拆成按层分的两份分稿、改写成独立成篇的三章各走了一次；几个分系统的全书、用户给了进度节点（`"node_source": "rfp"` 加 `"node_label": "项目进度节点"`）这两条路，测试没有走到。试写时最好走一次两个分系统的全书。
-- `tests/bid-technical-proposal/run.py` 第一部分从技能正文的代码块和行内代码里取命令，把占位名换成样稿里的文件（`SUBS`）再核对脚本和参数；第二部分照 SKILL.md 的步骤在样稿上逐条跑。技能里加了新的占位名或新命令，`SUBS`、`classify` 和第二、四部分跟着改。
-- 改了样稿的分稿、图或技能里的命令后，用 `python3 -B tests/bid-technical-proposal/run.py --update` 改写 `sample/expected/` 的成稿，再不带 `--update` 跑一遍。缺运行环境（Node 和本机 Chrome、playwright-core、转 Word 的虚拟环境）时退出码为 2，要什么见 run.py 开头的说明。
+- `tests/bid-technical-proposal/sample/` 是缩小的一本全书：七章、一个分系统、三张界面原型，界面是 HTML 原型，走的是原型一路。`run.py` 第五部分另把它拆成按层分的两份分稿、改写成独立成篇的三章各走了一次。两个分系统的全书、招标文件给了进度节点这两条路，由工作包 ⑭ 整理进来的试写小样 `tests/bid-technical-proposal/trial/` 走到（`run.py` 第三部分）；用户给的、不出自招标文件的进度节点（`"node_source": "rfp"` 加 `"node_label": "项目进度节点"`）仍没有走到。
+- `tests/bid-technical-proposal/run.py` 第一部分从技能正文的代码块和行内代码里取命令，把占位名换成样稿里的文件（`SUBS`）再核对脚本和参数；第二部分照 SKILL.md 的步骤在样稿上逐条跑，第三部分在试写小样上跑（`TRIAL_SUBS`）。技能里加了新的占位名或新命令，`SUBS`、`TRIAL_SUBS`、`classify` 和第二、三、五部分跟着改。
+- 改了样稿或小样的分稿、图，或技能里的命令后，用 `python3 -B tests/bid-technical-proposal/run.py --update` 改写 `sample/expected/` 的成稿和 `trial/交付/` 的成稿、`images/`、Word，再不带 `--update` 跑一遍。只跑或跳过试写小样用 `--trial only`、`--trial skip`。缺运行环境（Node 和本机 Chrome、playwright-core、转 Word 的虚拟环境）时退出码为 2，要什么见 run.py 开头的说明。

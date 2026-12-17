@@ -1,0 +1,29 @@
+{
+  "type": "activity",
+  "title": "访客自助预约活动图",
+  "lanes": [
+    { "name": "访客" },
+    { "name": "访客预约服务", "cols": 2 }
+  ],
+  "nodes": [
+    { "id": "start", "kind": "initial", "row": 1, "col": 1 },
+    { "id": "fill", "text": "在手机浏览器上\n填写预约信息\n点“提交预约”", "row": 2, "col": 1 },
+    { "id": "check", "text": "核对预约信息与来访时段\n经员工身份查询核对被访人", "row": 3, "col": 2 },
+    { "id": "ok", "kind": "decision", "row": 4, "col": 2 },
+    { "id": "save", "text": "保存预约\n状态为待确认", "row": 5, "col": 2 },
+    { "id": "remind", "text": "经园区短信平台\n提醒被访人确认", "row": 6, "col": 2 },
+    { "id": "done", "kind": "final", "row": 7, "col": 2 },
+    { "id": "reject", "text": "不受理\n告知访客原因", "row": 4, "col": 3 },
+    { "id": "rejected_end", "kind": "final", "row": 5, "col": 3 }
+  ],
+  "edges": [
+    { "from": "start", "to": "fill" },
+    { "from": "fill", "to": "check" },
+    { "from": "check", "to": "ok" },
+    { "from": "ok", "to": "save", "label": "[核对通过]" },
+    { "from": "ok", "to": "reject", "label": "[核对不通过]" },
+    { "from": "save", "to": "remind" },
+    { "from": "remind", "to": "done" },
+    { "from": "reject", "to": "rejected_end" }
+  ]
+}

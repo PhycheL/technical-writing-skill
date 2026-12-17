@@ -10,7 +10,7 @@
   ],
   "groups": [
     { "id": "pc", "stereotype": "device", "title": "员工的计算机", "members": ["browser"] },
-    { "id": "browser", "stereotype": "execution environment", "title": "浏览器", "members": ["web"] },
+    { "id": "browser", "stereotype": "executionEnvironment", "title": "浏览器", "members": ["web"] },
     { "id": "app_host", "stereotype": "device", "title": "应用服务器", "members": ["gateway", "services"] },
     { "id": "db_host", "stereotype": "device", "title": "数据库服务器", "members": ["db"] },
     { "id": "msg_sys", "kind": "external", "title": "消息平台", "members": ["msg_host"] }

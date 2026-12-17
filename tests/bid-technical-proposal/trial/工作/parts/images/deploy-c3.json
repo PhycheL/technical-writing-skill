@@ -1,0 +1,199 @@
+{
+  "type": "deployment",
+  "title": "园区访客管理系统部署图",
+  "nodes": [
+    {
+      "id": "phone",
+      "kind": "node",
+      "stereotype": "device",
+      "text": "访客手机\n手机浏览器",
+      "row": 1,
+      "col": 1
+    },
+    {
+      "id": "guard",
+      "kind": "node",
+      "stereotype": "device",
+      "text": "边界防护设施",
+      "row": 2,
+      "col": 1
+    },
+    {
+      "id": "pc",
+      "kind": "node",
+      "stereotype": "device",
+      "text": "员工与门卫电脑\n电脑浏览器",
+      "row": 3,
+      "col": 1
+    },
+    {
+      "id": "door",
+      "kind": "node",
+      "stereotype": "device",
+      "text": "门禁设备\n3 个出入口",
+      "row": 4,
+      "col": 1
+    },
+    {
+      "id": "book",
+      "text": "访客预约服务",
+      "row": 2,
+      "col": 2
+    },
+    {
+      "id": "db",
+      "kind": "database",
+      "text": "数据库\n一主一备",
+      "row": 3,
+      "col": 3
+    },
+    {
+      "id": "pass",
+      "text": "门禁核验服务",
+      "row": 4,
+      "col": 2
+    },
+    {
+      "id": "auth",
+      "kind": "node",
+      "stereotype": "device",
+      "text": "园区统一身份认证平台",
+      "row": 2,
+      "col": 4
+    },
+    {
+      "id": "sms",
+      "kind": "node",
+      "stereotype": "device",
+      "text": "园区短信平台",
+      "row": 1,
+      "col": 4
+    },
+    {
+      "id": "other",
+      "kind": "node",
+      "stereotype": "device",
+      "text": "园区其他业务系统",
+      "row": 4,
+      "col": 4
+    }
+  ],
+  "groups": [
+    {
+      "id": "net",
+      "kind": "external",
+      "title": "互联网",
+      "members": [
+        "phone"
+      ]
+    },
+    {
+      "id": "edge",
+      "kind": "external",
+      "title": "园区互联网出口",
+      "members": [
+        "guard"
+      ]
+    },
+    {
+      "id": "host",
+      "stereotype": "device",
+      "title": "服务器（两台，互为备份）",
+      "members": [
+        "book",
+        "db",
+        "pass"
+      ]
+    },
+    {
+      "id": "park",
+      "kind": "external",
+      "title": "园区已有平台与系统",
+      "members": [
+        "auth",
+        "sms",
+        "other"
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "from": "phone",
+      "to": "guard",
+      "label": "互联网访问",
+      "arrow": "end"
+    },
+    {
+      "from": "guard",
+      "to": "book",
+      "label": "访客页面",
+      "arrow": "end"
+    },
+    {
+      "from": "pc",
+      "to": "book",
+      "label": "员工页面",
+      "arrow": "end"
+    },
+    {
+      "from": "pc",
+      "to": "pass",
+      "label": "门卫与管理\n人员页面",
+      "arrow": "end"
+    },
+    {
+      "from": "door",
+      "to": "pass",
+      "label": "核验、下发\n与补传",
+      "arrow": "both"
+    },
+    {
+      "from": "pass",
+      "to": "book",
+      "label": "访客码校验、当天\n预约与当天有效\n访客码",
+      "arrow": "end"
+    },
+    {
+      "from": "book",
+      "to": "db",
+      "label": "读写",
+      "arrow": "end"
+    },
+    {
+      "from": "pass",
+      "to": "db",
+      "label": "读写",
+      "arrow": "end"
+    },
+    {
+      "from": "book",
+      "to": "auth",
+      "label": "登录认证与\n员工身份查询",
+      "arrow": "end"
+    },
+    {
+      "from": "pass",
+      "to": "auth",
+      "label": "登录认证",
+      "arrow": "end"
+    },
+    {
+      "from": "book",
+      "to": "sms",
+      "label": "发送短信",
+      "arrow": "end"
+    },
+    {
+      "from": "other",
+      "to": "book",
+      "label": "访客预约接口",
+      "arrow": "end"
+    },
+    {
+      "from": "other",
+      "to": "pass",
+      "label": "通行记录\n查询接口",
+      "arrow": "end"
+    }
+  ]
+}

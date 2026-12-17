@@ -23,7 +23,7 @@
    （认法与 check.py 的 M13 相同）；行内 \\(…\\)、加粗里的公式、多行块公式在装了和没装 latex2mathml 时；照原文排时
    行内代码、表格里的 \\| 不改写；三份软件项目文档配置排同一份稿一样（前置标题、目录域、目录后分页的落点）；
    目录条目的文字、第 4、5 级样式、照 Markdown 目录时按深度过滤；输出是输入时退出码 2，检查不通过时原来的 .docx
-   不动；一份出错不中断整批；版心不大于 0；页码列在没有编号的节时照原文排、引用写法和前缀照配置；改坏的 .docx
+   不动；写出的 .docx 和 --export 写出的文件权限照 umask（不是临时文件的 600）；一份出错不中断整批；版心不大于 0；页码列在没有编号的节时照原文排、引用写法和前缀照配置；改坏的 .docx
    （域、目录、页脚、颜色、公式、图的尺寸、按配置能算出期望值的格式）检查都报得出。
 六 文档里的命令：references/word.md 和 SKILL.md“Markdown 转 Word”一节代码块里的命令，换上测试的路径都跑一遍
    （带 <文档技能>/config/<文档>.json 的，五份文档配置各跑一遍）；装环境的两行要联网，不跑，只核对装的包与下面
@@ -60,6 +60,7 @@ import os
 import re
 import shlex
 import shutil
+import stat
 import subprocess
 import sys
 import tempfile
@@ -117,10 +118,12 @@ class Results:
         return ok
 
 
-def run(args, cwd=None, env=None, timeout=None):
+def run(args, cwd=None, env=None, timeout=None, umask=None):
+    """umask 给了时，子进程在这个 umask 下跑（查写出的文件的权限）。"""
     try:
         proc = subprocess.run([str(a) for a in args], cwd=str(cwd) if cwd else None, env=env or ENV,
-                              stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, timeout=timeout)
+                              stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, timeout=timeout,
+                              preexec_fn=None if umask is None else (lambda: os.umask(umask)))
     except subprocess.TimeoutExpired:
         return None, f'{timeout} 秒还没结束，停掉了'
     return proc.returncode, proc.stdout
@@ -929,6 +932,28 @@ def section_output(f, work, figs):
     code, out = check_only(md1, md2, '--config', BID_CONFIG)
     f.check(code == 1 and '不是能打开的 .docx' in out and '检查通过：好.docx' in out and 'Traceback' not in out,
             '单独检查时一份打不开：报出原因，接着查下一份', tail(out))
+
+    # 写出的文件的权限与在那个目录新建的普通文件相同（照进程的 umask），不是临时文件的 600：
+    # 新写、覆盖旧文件、-o 另指输出都这样；--export 写出的脚本和配置也这样，不随技能目录里源文件的权限
+    d = work / 'o-mode'
+    md = fixture(d, 'toc-inline.md')
+    docx = md.with_suffix('.docx')
+    mode_of = lambda p: stat.S_IMODE(p.stat().st_mode) if p.is_file() else None  # noqa: E731
+    for mask, what in ((0o022, '新写'), (0o027, '覆盖上一次写的'), (0o002, '再覆盖一次')):
+        code, out = run([VENV, '-B', TO_WORD, md, '--config', BID_CONFIG], umask=mask)
+        f.check(code == 0 and mode_of(docx) == 0o666 & ~mask,
+                f'umask {mask:03o} 下{what} .docx：权限是 {0o666 & ~mask:03o}',
+                f'退出码 {code}，权限 {oct(mode_of(docx) or 0)}：{tail(out)}')
+    code, out = run([VENV, '-B', TO_WORD, md, '--config', BID_CONFIG, '-o', d / '另存.docx'], umask=0o077)
+    f.check(code == 0 and mode_of(d / '另存.docx') == 0o600, 'umask 077 下 -o 另指输出：权限是 600', tail(out))
+    exported = d / 'exported'
+    for mask in (0o022, 0o027):
+        code, out = run([VENV, '-B', TO_WORD, '--export', exported, '--config', BID_CONFIG], umask=mask)
+        modes = {str(p.relative_to(exported)): mode_of(p) for p in exported.rglob('*') if p.is_file()}
+        wrong = {name: oct(mode) for name, mode in modes.items() if mode != 0o666 & ~mask}
+        f.check(code == 0 and 'to_word.py' in modes and 'word-config.json' in modes and not wrong,
+                f'umask {mask:03o} 下 --export（再导出时覆盖已有的文件）：写出的 {len(modes)} 个文件权限都是 {0o666 & ~mask:03o}',
+                f'退出码 {code}，不对的：{wrong}：{tail(out)}')
 
     # 版心的宽、高不大于 0：按配置错报出纸张和边距，退出码 2，不会一直转下去
     d = work / 'o-page'

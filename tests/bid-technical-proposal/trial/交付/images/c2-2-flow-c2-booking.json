@@ -1,0 +1,43 @@
+{
+  "type": "activity",
+  "title": "访客在线预约活动图",
+  "lanes": [
+    { "name": "访客" },
+    { "name": "园区访客管理系统", "cols": 2 },
+    { "name": "被访人", "cols": 2 }
+  ],
+  "nodes": [
+    { "id": "start_self", "kind": "initial", "row": 1, "col": 1 },
+    { "id": "self", "text": "在手机浏览器上\n提交自助预约", "row": 2, "col": 1 },
+    { "id": "check", "text": "核对被访人\n和预约信息", "row": 2, "col": 2 },
+    { "id": "start_invite", "kind": "initial", "row": 1, "col": 5 },
+    { "id": "invite", "text": "在电脑浏览器上发起邀约\n或由园区其他业务系统\n经访客预约接口代发", "row": 2, "col": 5 },
+    { "id": "checked", "kind": "decision", "row": 3, "col": 2 },
+    { "id": "end_refused", "kind": "final", "row": 3, "col": 1 },
+    { "id": "pending", "text": "预约待确认\n短信提醒被访人", "row": 4, "col": 3 },
+    { "id": "confirm", "text": "在电脑浏览器上\n确认或拒绝", "row": 4, "col": 4 },
+    { "id": "answer", "kind": "decision", "row": 5, "col": 4 },
+    { "id": "issue", "text": "预约生效\n生成访客码\n经园区短信平台发送", "row": 6, "col": 2 },
+    { "id": "reject", "text": "短信告知访客\n预约未通过", "row": 7, "col": 3 },
+    { "id": "end_rejected", "kind": "final", "row": 8, "col": 3 },
+    { "id": "open", "text": "打开短信里的链接\n显示通行二维码", "row": 7, "col": 1 },
+    { "id": "end", "kind": "final", "row": 8, "col": 1 }
+  ],
+  "edges": [
+    { "from": "start_self", "to": "self" },
+    { "from": "self", "to": "check" },
+    { "from": "start_invite", "to": "invite" },
+    { "from": "invite", "to": "check", "from_side": "left", "to_side": "right" },
+    { "from": "check", "to": "checked" },
+    { "from": "checked", "to": "end_refused", "label": "[核对不上]" },
+    { "from": "checked", "to": "pending", "label": "[核对通过的自助预约]", "from_side": "right", "to_side": "top" },
+    { "from": "checked", "to": "issue", "label": "[核对通过的邀约]", "from_side": "bottom", "to_side": "top" },
+    { "from": "pending", "to": "confirm" },
+    { "from": "confirm", "to": "answer" },
+    { "from": "answer", "to": "issue", "label": "[确认]", "from_side": "left", "to_side": "right" },
+    { "from": "answer", "to": "reject", "label": "[拒绝]", "from_side": "bottom", "to_side": "right" },
+    { "from": "reject", "to": "end_rejected" },
+    { "from": "issue", "to": "open", "from_side": "left", "to_side": "top" },
+    { "from": "open", "to": "end" }
+  ]
+}

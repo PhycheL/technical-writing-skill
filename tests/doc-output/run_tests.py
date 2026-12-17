@@ -658,11 +658,19 @@ def run_step(f, base, scenario, n, step):
     snapshot = {name: (base / name).read_bytes() if (base / name).is_file() else None for name in step.get('files', {})}
     before = digest_tree(base)
     config = ROOT / step.get('config', scenario['config'])
-    proc, data = run(step['run'] + '.py', list(step['args']) + ['--config', str(config), '--json'], base)
+    # text 为真的一步看文本输出：不加 --json，stdout 里的每一行都要原样出现在输出里
+    text_mode = step.get('text', False)
+    proc, data = run(step['run'] + '.py', list(step['args']) + ['--config', str(config)] + ([] if text_mode else ['--json']),
+                     base)
     f.check(proc.returncode == step['exit'], where, f'退出码应是 {step["exit"]}，实际 {proc.returncode}：{proc.stderr.strip()[:200]}')
     for text in step.get('stderr', []):
         f.check(text in proc.stderr, where, f'报错里应有“{text}”，实际：{proc.stderr.strip()[:200]}')
-    if step['exit'] != 2 and f.check(data is not None, where, f'没有 JSON 输出：{proc.stderr.strip()[:200]}'):
+    for text in step.get('stdout', []):
+        f.check(text in proc.stdout.split('\n'), where, f'输出里应有一行“{text}”，实际：{proc.stdout.strip()[:300]}')
+    if step['exit'] != 2 and not text_mode and f.check(data is not None, where, f'没有 JSON 输出：{proc.stderr.strip()[:200]}'):
+        if 'stats' in step:
+            got = {k: data.get('stats', {}).get(k) for k in step['stats']}
+            f.check(got == step['stats'], where, f'stats 应是 {step["stats"]}，实际 {got}')
         if 'written' in step:
             f.check(data.get('written') == step['written'], where, f'written 应是 {step["written"]}，实际 {data.get("written")}')
         if 'issues' in step:

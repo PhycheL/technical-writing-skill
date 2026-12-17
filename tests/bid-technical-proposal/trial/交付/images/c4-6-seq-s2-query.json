@@ -1,0 +1,30 @@
+{
+  "type": "sequence",
+  "title": "通行记录查询与导出时序图",
+  "autonumber": true,
+  "participants": [
+    { "id": "admin", "name": "管理人员", "kind": "actor" },
+    { "id": "other", "name": "园区其他\n业务系统", "stereotype": "system" },
+    { "id": "svc", "name": "门禁核验服务" },
+    { "id": "db", "name": "通行记录库", "kind": "database" }
+  ],
+  "messages": [
+    { "fragment": "alt", "branches": [
+      { "guard": "管理人员在电脑浏览器上查询", "messages": [
+        { "from": "admin", "to": "svc", "text": "选定时间段、出入口\n点“查询”" },
+        { "from": "svc", "to": "db", "text": "按时间段、出入口\n读取通行记录" },
+        { "from": "svc", "to": "admin", "text": "查询结果", "kind": "return" },
+        { "fragment": "opt", "guard": "要导出", "messages": [
+          { "from": "admin", "to": "svc", "text": "点“导出”" },
+          { "from": "svc", "to": "svc", "text": "留存导出日志" },
+          { "from": "svc", "to": "admin", "text": "导出查到的通行记录", "kind": "return" }
+        ] }
+      ] },
+      { "guard": "园区其他业务系统查询", "messages": [
+        { "from": "other", "to": "svc", "text": "调用通行记录查询接口\n按访客姓名与时间段" },
+        { "from": "svc", "to": "db", "text": "读取这位访客的\n通行记录" },
+        { "from": "svc", "to": "other", "text": "这位访客的通行记录", "kind": "return" }
+      ] }
+    ] }
+  ]
+}

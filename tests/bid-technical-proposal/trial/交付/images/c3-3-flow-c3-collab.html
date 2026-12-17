@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>服务间业务协同活动图</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 24px; background: #fff; color: #000; font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif; }
+  /* 页面标题不属于图，截图只截 .figure */
+  h1 { font-size: 18px; font-weight: 400; margin: 0 0 16px; }
+  .figure { position: relative; background: #fff; color: #000; font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
+    font-size: 14px; line-height: 18px; overflow: hidden; }
+  .figure div { position: absolute; }
+  /* 线：实线为黑底细条，虚线为重复渐变 */
+  .figure .ln { background: #000; }
+  .figure .ln.dh { background: repeating-linear-gradient(90deg, #000 0 5px, transparent 5px 9px); }
+  .figure .ln.dv { background: repeating-linear-gradient(180deg, #000 0 5px, transparent 5px 9px); }
+  .figure .sl { height: 1px; background: #000; transform-origin: 0 50%; }
+  .figure .ah { width: 0; height: 0; border-style: solid; border-color: transparent; }
+  /* 节点、标签与其中的文字行 */
+  .figure .node { border: 1px solid #000; background: #fff; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; text-align: center; }
+  .figure .node div, .figure .lbl div, .figure .ttl div { position: static; }
+  .figure .lbl, .figure .ttl { background: #fff; white-space: nowrap; }
+  .figure .tl { white-space: nowrap; }
+  .figure .t15 { font-size: 15px; line-height: 20px; }
+  .figure .t14 { font-size: 14px; line-height: 18px; }
+  .figure .b { font-weight: 700; }
+  .figure .round { border-radius: 10px; }
+  .figure .dot { border-radius: 50%; background: #000; }
+</style>
+</head>
+<body>
+<h1>服务间业务协同活动图</h1>
+<div class="figure" data-type="activity" style="width:1025px;height:727px">
+<div class="ln" data-edge="g-__pool" style="left:9.5px;top:9.5px;width:1006px;height:1px"></div>
+<div class="ln" data-edge="g-__pool" style="left:9.5px;top:716.5px;width:1006px;height:1px"></div>
+<div class="ln" data-edge="g-__pool" style="left:9.5px;top:10px;width:1px;height:707px"></div>
+<div class="ln" data-edge="g-__pool" style="left:1014.5px;top:10px;width:1px;height:707px"></div>
+<div class="ln" data-edge="lane-head" style="left:10px;top:35.5px;width:1005px;height:1px"></div>
+<div class="ln" data-edge="lane-455" style="left:454.5px;top:10px;width:1px;height:707px"></div>
+<div class="ttl" style="left:188px;top:14px;width:89px;height:18px;text-align:center"><div class="tl t14 b">访客预约服务</div></div>
+<div class="ttl" style="left:691px;top:14px;width:89px;height:18px;text-align:center"><div class="tl t14 b">门禁核验服务</div></div>
+<div class="node dot" data-id="start" style="left:248px;top:50px;width:20px;height:20px"></div>
+<div class="node round" data-id="issue" style="left:182px;top:110px;width:152px;height:56px"><div class="tl t15 b">预约生效</div><div class="tl t15 b">生成并发送访客码</div></div>
+<div class="node round" data-id="push" style="left:473px;top:100px;width:152px;height:76px"><div class="tl t15 b">定时取得并下发</div><div class="tl t15 b">当天有效访客码</div><div class="tl t15 b">同时对齐设备时间</div></div>
+<div class="node" data-id="how" style="left:531px;top:208px;width:36px;height:36px;border:none;background:transparent"><div style="width:25.46px;height:25.46px;border:1px solid #000;background:#fff;transform:rotate(45deg)"></div></div>
+<div class="node" data-id="link" style="left:531px;top:286px;width:36px;height:36px;border:none;background:transparent"><div style="width:25.46px;height:25.46px;border:1px solid #000;background:#fff;transform:rotate(45deg)"></div></div>
+<div class="node round" data-id="check" style="left:182px;top:286px;width:152px;height:36px"><div class="tl t15 b">校验访客码</div></div>
+<div class="node" data-id="valid" style="left:531px;top:364px;width:36px;height:36px;border:none;background:transparent"><div style="width:25.46px;height:25.46px;border:1px solid #000;background:#fff;transform:rotate(45deg)"></div></div>
+<div class="node round" data-id="pass" style="left:473px;top:441px;width:152px;height:36px"><div class="tl t15 b">返回通过的结果</div></div>
+<div class="node round" data-id="deny" style="left:661px;top:364px;width:152px;height:36px"><div class="tl t15 b">返回不通过的原因</div></div>
+<div class="node round" data-id="upload" style="left:849px;top:276px;width:152px;height:56px"><div class="tl t15 b">恢复后接收补传</div><div class="tl t15 b">补齐访客和被访人</div></div>
+<div class="node round" data-id="find" style="left:24px;top:507px;width:122px;height:56px"><div class="tl t15 b">查找当天</div><div class="tl t15 b">已生效的预约</div></div>
+<div class="node round" data-id="guard" style="left:473px;top:593px;width:152px;height:56px"><div class="tl t15 b">受理门卫登记放行</div><div class="tl t15 b">含现场登记放行</div></div>
+<div class="node round" data-id="record" style="left:661px;top:603px;width:152px;height:36px"><div class="tl t15 b">形成通行记录</div></div>
+<div class="node" data-id="end" style="left:725px;top:679px;width:24px;height:24px;border-radius:50%"><div class="dot" style="width:12px;height:12px"></div></div>
+<div class="ln" data-edge="e0" style="left:257.5px;top:70px;width:1px;height:31px"></div>
+<div class="ah" style="left:253.5px;top:100px;border-width:0;border-top:10px solid #000;border-left:4.5px solid transparent;border-right:4.5px solid transparent"></div>
+<div class="ln" data-edge="e1" style="left:334px;top:137.5px;width:130px;height:1px"></div>
+<div class="ah" style="left:463px;top:133.5px;border-width:0;border-left:10px solid #000;border-top:4.5px solid transparent;border-bottom:4.5px solid transparent"></div>
+<div class="ln" data-edge="e2" style="left:548.5px;top:176px;width:1px;height:23px"></div>
+<div class="ah" style="left:544.5px;top:198px;border-width:0;border-top:10px solid #000;border-left:4.5px solid transparent;border-right:4.5px solid transparent"></div>
+<div class="ln" data-edge="e3" style="left:548.5px;top:244px;width:1px;height:33px"></div>
+<div class="ah" style="left:544.5px;top:276px;border-width:0;border-top:10px solid #000;border-left:4.5px solid transparent;border-right:4.5px solid transparent"></div>
+<div class="lbl" style="left:554px;top:250px;width:70px;height:18px;text-align:center"><div class="tl t14">[访客扫码]</div></div>
+<div class="ln" data-edge="e4" style="left:84.5px;top:225.5px;width:446.5px;height:1px"></div><div class="ln" data-edge="e4" style="left:84.5px;top:225.5px;width:1px;height:272.5px"></div>
+<div class="ah" style="left:80.5px;top:497px;border-width:0;border-top:10px solid #000;border-left:4.5px solid transparent;border-right:4.5px solid transparent"></div>
+<div class="lbl" style="left:348px;top:204px;width:99px;height:18px;text-align:center"><div class="tl t14">[访客到门卫处]</div></div>
+<div class="ln" data-edge="e5" style="left:343px;top:303.5px;width:188px;height:1px"></div>
+<div class="ah" style="left:334px;top:299.5px;border-width:0;border-right:10px solid #000;border-top:4.5px solid transparent;border-bottom:4.5px solid transparent"></div>
+<div class="lbl" style="left:348px;top:282px;width:99px;height:18px;text-align:center"><div class="tl t14">[连得上本系统]</div></div>
+<div class="ln" data-edge="e6" style="left:567px;top:303.5px;width:273px;height:1px"></div>
+<div class="ah" style="left:839px;top:299.5px;border-width:0;border-left:10px solid #000;border-top:4.5px solid transparent;border-bottom:4.5px solid transparent"></div>
+<div class="lbl" style="left:639px;top:264px;width:94px;height:36px;text-align:center"><div class="tl t14">[连不上本系统</div><div class="tl t14">设备本地核验]</div></div>
+<div class="ln" data-edge="e7" style="left:257.5px;top:322px;width:1px;height:60.5px"></div><div class="ln" data-edge="e7" style="left:257.5px;top:381.5px;width:264.5px;height:1px"></div>
+<div class="ah" style="left:521px;top:377.5px;border-width:0;border-left:10px solid #000;border-top:4.5px solid transparent;border-bottom:4.5px solid transparent"></div>
+<div class="ln" data-edge="e8" style="left:548.5px;top:400px;width:1px;height:32px"></div>
+<div class="ah" style="left:544.5px;top:431px;border-width:0;border-top:10px solid #000;border-left:4.5px solid transparent;border-right:4.5px solid transparent"></div>
+<div class="lbl" style="left:554px;top:406px;width:41px;height:18px;text-align:center"><div class="tl t14">[有效]</div></div>
+<div class="ln" data-edge="e9" style="left:567px;top:381.5px;width:85px;height:1px"></div>
+<div class="ah" style="left:651px;top:377.5px;border-width:0;border-left:10px solid #000;border-top:4.5px solid transparent;border-bottom:4.5px solid transparent"></div>
+<div class="lbl" style="left:573px;top:360px;width:41px;height:18px;text-align:center"><div class="tl t14">[无效]</div></div>
+<div class="ln" data-edge="e10" style="left:548.5px;top:477px;width:1px;height:101.5px"></div><div class="ln" data-edge="e10" style="left:548.5px;top:577.5px;width:179px;height:1px"></div><div class="ln" data-edge="e10" style="left:726.5px;top:577.5px;width:1px;height:16.5px"></div>
+<div class="ah" style="left:722.5px;top:593px;border-width:0;border-top:10px solid #000;border-left:4.5px solid transparent;border-right:4.5px solid transparent"></div>
+<div class="ln" data-edge="e11" style="left:746.5px;top:400px;width:1px;height:194px"></div>
+<div class="ah" style="left:742.5px;top:593px;border-width:0;border-top:10px solid #000;border-left:4.5px solid transparent;border-right:4.5px solid transparent"></div>
+<div class="ln" data-edge="e12" style="left:924.5px;top:332px;width:1px;height:289.5px"></div><div class="ln" data-edge="e12" style="left:822px;top:620.5px;width:103.5px;height:1px"></div>
+<div class="ah" style="left:813px;top:616.5px;border-width:0;border-right:10px solid #000;border-top:4.5px solid transparent;border-bottom:4.5px solid transparent"></div>
+<div class="ln" data-edge="e13" style="left:84.5px;top:563px;width:1px;height:58.5px"></div><div class="ln" data-edge="e13" style="left:84.5px;top:620.5px;width:379.5px;height:1px"></div>
+<div class="ah" style="left:463px;top:616.5px;border-width:0;border-left:10px solid #000;border-top:4.5px solid transparent;border-bottom:4.5px solid transparent"></div>
+<div class="ln" data-edge="e14" style="left:625px;top:620.5px;width:27px;height:1px"></div>
+<div class="ah" style="left:651px;top:616.5px;border-width:0;border-left:10px solid #000;border-top:4.5px solid transparent;border-bottom:4.5px solid transparent"></div>
+<div class="ln" data-edge="e15" style="left:736.5px;top:639px;width:1px;height:31px"></div>
+<div class="ah" style="left:732.5px;top:669px;border-width:0;border-top:10px solid #000;border-left:4.5px solid transparent;border-right:4.5px solid transparent"></div>
+</div>
+</body>
+</html>

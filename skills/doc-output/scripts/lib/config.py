@@ -535,6 +535,8 @@ def _validate_check_entry(path, cid, entry, registry, in_scope=False):
                  'T03': ('above', 'section', 'before')}[cid])
     if cid == 'F02' and 'compare' in p:
         _choice(f'{path}.params.compare', p['compare'], ('full', 'title'))
+    if cid == 'R03' and 'mode' in p:
+        _choice(f'{path}.params.mode', p['mode'], ('quoted', 'prefix'))
     if cid == 'F12':
         if 'unit' in p:
             _choice(f'{path}.params.unit', p['unit'], ('own', 'subtree'))

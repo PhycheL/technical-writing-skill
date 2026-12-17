@@ -1,0 +1,58 @@
+{
+  "type": "sequence",
+  "title": "权限检查",
+  "autonumber": true,
+  "participants": [
+    { "id": "user", "name": "使用者", "kind": "actor" },
+    { "id": "browser", "name": "浏览器端" },
+    { "id": "api", "name": "接口服务" },
+    { "id": "biz", "name": "业务服务", "stereotype": "service" }
+  ],
+  "messages": [
+    { "from": "user", "to": "browser", "text": "使用一项功能" },
+    { "from": "browser", "to": "api", "text": "功能请求" },
+    { "from": "api", "to": "api", "text": "检查会话和角色" },
+    {
+      "fragment": "alt",
+      "branches": [
+        {
+          "guard": "会话有效、角色有权使用",
+          "messages": [
+            { "from": "api", "to": "biz", "text": "转交请求，\n附上账号和角色" },
+            { "from": "biz", "to": "biz", "text": "按账号限定范围" },
+            {
+              "fragment": "alt",
+              "branches": [
+                {
+                  "guard": "在范围内",
+                  "messages": [
+                    { "from": "biz", "to": "api", "text": "应答", "kind": "return" }
+                  ]
+                },
+                {
+                  "guard": "超出范围",
+                  "messages": [
+                    { "from": "biz", "to": "api", "text": "没有权限", "kind": "return" }
+                  ]
+                }
+              ]
+            },
+            { "from": "api", "to": "browser", "text": "返回应答", "kind": "return" }
+          ]
+        },
+        {
+          "guard": "会话无效",
+          "messages": [
+            { "from": "api", "to": "browser", "text": "要求重新登录", "kind": "return" }
+          ]
+        },
+        {
+          "guard": "角色无权使用",
+          "messages": [
+            { "from": "api", "to": "browser", "text": "没有权限", "kind": "return" }
+          ]
+        }
+      ]
+    }
+  ]
+}

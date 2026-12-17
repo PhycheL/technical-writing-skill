@@ -1,0 +1,8 @@
+{
+  "sections": [
+    {"file": "parts/设计方案/0-卷首.md"},
+    {"file": "parts/设计方案/1-概述与总体设计.md"},
+    {"file": "parts/设计方案/2-功能设计.md"},
+    {"file": "parts/设计方案/3-非功能设计.md"}
+  ]
+}

@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>访客码状态图</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 24px; background: #fff; color: #000; font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif; }
+  /* 页面标题不属于图，截图只截 .figure */
+  h1 { font-size: 18px; font-weight: 400; margin: 0 0 16px; }
+  .figure { position: relative; background: #fff; color: #000; font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
+    font-size: 14px; line-height: 18px; overflow: hidden; }
+  .figure div { position: absolute; }
+  /* 线：实线为黑底细条，虚线为重复渐变 */
+  .figure .ln { background: #000; }
+  .figure .ln.dh { background: repeating-linear-gradient(90deg, #000 0 5px, transparent 5px 9px); }
+  .figure .ln.dv { background: repeating-linear-gradient(180deg, #000 0 5px, transparent 5px 9px); }
+  .figure .sl { height: 1px; background: #000; transform-origin: 0 50%; }
+  .figure .ah { width: 0; height: 0; border-style: solid; border-color: transparent; }
+  /* 节点、标签与其中的文字行 */
+  .figure .node { border: 1px solid #000; background: #fff; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; text-align: center; }
+  .figure .node div, .figure .lbl div, .figure .ttl div { position: static; }
+  .figure .lbl, .figure .ttl { background: #fff; white-space: nowrap; }
+  .figure .tl { white-space: nowrap; }
+  .figure .t15 { font-size: 15px; line-height: 20px; }
+  .figure .t14 { font-size: 14px; line-height: 18px; }
+  .figure .b { font-weight: 700; }
+  .figure .round { border-radius: 10px; }
+  .figure .dot { border-radius: 50%; background: #000; }
+</style>
+</head>
+<body>
+<h1>访客码状态图</h1>
+<div class="figure" data-type="state" style="width:392px;height:492px">
+<div class="node dot" data-id="init" style="left:181px;top:10px;width:20px;height:20px"></div>
+<div class="node" data-id="route" style="left:173px;top:78px;width:36px;height:36px;border:none;background:transparent"><div style="width:25.46px;height:25.46px;border:1px solid #000;background:#fff;transform:rotate(45deg)"></div></div>
+<div class="node round" data-id="wait" style="left:141px;top:220px;width:100px;height:36px"><div class="tl t15 b">未到时段</div></div>
+<div class="node round" data-id="valid" style="left:141px;top:334px;width:100px;height:36px"><div class="tl t15 b">有效</div></div>
+<div class="node round" data-id="expired" style="left:141px;top:420px;width:100px;height:36px"><div class="tl t15 b">已失效</div></div>
+<div class="ln" data-edge="e0" style="left:190.5px;top:30px;width:1px;height:39px"></div>
+<div class="ah" style="left:186.5px;top:68px;border-width:0;border-top:10px solid #000;border-left:4.5px solid transparent;border-right:4.5px solid transparent"></div>
+<div class="lbl" style="left:196px;top:45px;width:139px;height:18px;text-align:center"><div class="tl t14">预约生效/生成访客码</div></div>
+<div class="ln" data-edge="e1" style="left:190.5px;top:114px;width:1px;height:97px"></div>
+<div class="ah" style="left:186.5px;top:210px;border-width:0;border-top:10px solid #000;border-left:4.5px solid transparent;border-right:4.5px solid transparent"></div>
+<div class="lbl" style="left:74px;top:146px;width:113px;height:18px;text-align:center"><div class="tl t14">[来访时段未开始]</div></div>
+<div class="ln" data-edge="e2" style="left:209px;top:95.5px;width:44.5px;height:1px"></div><div class="ln" data-edge="e2" style="left:252.5px;top:95.5px;width:1px;height:257px"></div><div class="ln" data-edge="e2" style="left:250px;top:351.5px;width:3.5px;height:1px"></div>
+<div class="ah" style="left:241px;top:347.5px;border-width:0;border-right:10px solid #000;border-top:4.5px solid transparent;border-bottom:4.5px solid transparent"></div>
+<div class="lbl" style="left:258px;top:215px;width:113px;height:18px;text-align:center"><div class="tl t14">[来访时段已开始]</div></div>
+<div class="ln" data-edge="e3" style="left:190.5px;top:256px;width:1px;height:69px"></div>
+<div class="ah" style="left:186.5px;top:324px;border-width:0;border-top:10px solid #000;border-left:4.5px solid transparent;border-right:4.5px solid transparent"></div>
+<div class="lbl" style="left:98px;top:286px;width:89px;height:18px;text-align:center"><div class="tl t14">来访时段开始</div></div>
+<div class="ln" data-edge="e4" style="left:200.5px;top:370px;width:1px;height:41px"></div>
+<div class="ah" style="left:196.5px;top:410px;border-width:0;border-top:10px solid #000;border-left:4.5px solid transparent;border-right:4.5px solid transparent"></div>
+<div class="lbl" style="left:206px;top:386px;width:89px;height:18px;text-align:center"><div class="tl t14">来访时段结束</div></div>
+<div class="ln" data-edge="e5" style="left:21.5px;top:228.5px;width:119.5px;height:1px"></div><div class="ln" data-edge="e5" style="left:21.5px;top:166.5px;width:1px;height:63px"></div><div class="ln" data-edge="e5" style="left:21.5px;top:166.5px;width:138px;height:1px"></div><div class="ln" data-edge="e5" style="left:158.5px;top:166.5px;width:1px;height:44.5px"></div>
+<div class="ah" style="left:154.5px;top:210px;border-width:0;border-top:10px solid #000;border-left:4.5px solid transparent;border-right:4.5px solid transparent"></div>
+<div class="lbl" style="left:27px;top:180px;width:103px;height:36px;text-align:center"><div class="tl t14">校验/无效：</div><div class="tl t14">不在来访时段内</div></div>
+<div class="ln" data-edge="e6" style="left:39.5px;top:360.5px;width:101.5px;height:1px"></div><div class="ln" data-edge="e6" style="left:39.5px;top:360.5px;width:1px;height:35px"></div><div class="ln" data-edge="e6" style="left:39.5px;top:394.5px;width:120px;height:1px"></div><div class="ln" data-edge="e6" style="left:158.5px;top:379px;width:1px;height:16.5px"></div>
+<div class="ah" style="left:154.5px;top:370px;border-width:0;border-bottom:10px solid #000;border-left:4.5px solid transparent;border-right:4.5px solid transparent"></div>
+<div class="lbl" style="left:45px;top:369px;width:67px;height:18px;text-align:center"><div class="tl t14">校验/有效</div></div>
+<div class="ln" data-edge="e7" style="left:241px;top:446.5px;width:17.5px;height:1px"></div><div class="ln" data-edge="e7" style="left:257.5px;top:446.5px;width:1px;height:24px"></div><div class="ln" data-edge="e7" style="left:222.5px;top:469.5px;width:36px;height:1px"></div><div class="ln" data-edge="e7" style="left:222.5px;top:465px;width:1px;height:5.5px"></div>
+<div class="ah" style="left:218.5px;top:456px;border-width:0;border-bottom:10px solid #000;border-left:4.5px solid transparent;border-right:4.5px solid transparent"></div>
+<div class="lbl" style="left:263px;top:441px;width:103px;height:36px;text-align:center"><div class="tl t14">校验/无效：</div><div class="tl t14">不在来访时段内</div></div>
+</div>
+</body>
+</html>

@@ -10,7 +10,7 @@
       "file": "用户手册.md",
       "args": [],
       "issues": [],
-      "stats": {"figures": 3, "tables": 0}
+      "stats": {"figures": 3, "tables": 0, "tables_uncaptioned": 0, "chapters": 2, "sections": 3, "subsections": 0}
     },
     {
       "command": "renumber",

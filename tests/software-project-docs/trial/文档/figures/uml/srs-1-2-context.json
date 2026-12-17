@@ -1,0 +1,17 @@
+{
+  "type": "usecase",
+  "title": "系统上下文",
+  "boundary": "设备报修系统",
+  "nodes": [
+    { "id": "reporter", "kind": "actor", "text": "报修人", "row": 1, "col": 1 },
+    { "id": "repairer", "kind": "actor", "text": "维修员", "row": 2, "col": 1 },
+    { "id": "asset", "kind": "actor", "stereotype": "system", "text": "资产管理系统", "row": 1, "col": 3 },
+    { "id": "uc_reporting", "text": "报修服务", "row": 1, "col": 2 },
+    { "id": "uc_maintenance", "text": "维修管理", "row": 2, "col": 2 }
+  ],
+  "edges": [
+    { "from": "reporter", "to": "uc_reporting", "from_side": "right" },
+    { "from": "repairer", "to": "uc_maintenance", "from_side": "right" },
+    { "from": "asset", "to": "uc_reporting", "from_side": "left" }
+  ]
+}

@@ -1,0 +1,52 @@
+{
+  "type": "activity",
+  "title": "出入口自助通行活动图",
+  "lanes": [
+    { "name": "访客" },
+    { "name": "门禁设备" },
+    { "name": "园区访客管理系统" },
+    { "name": "门卫", "cols": 2 }
+  ],
+  "nodes": [
+    { "id": "start", "kind": "initial", "row": 1, "col": 1 },
+    { "id": "has_code", "kind": "decision", "row": 2, "col": 1 },
+    { "id": "show", "text": "向门禁设备出示\n通行二维码", "row": 3, "col": 1 },
+    { "id": "online", "kind": "decision", "row": 3, "col": 2 },
+    { "id": "verify", "text": "核验访客码\n形成通行记录", "row": 3, "col": 3 },
+    { "id": "local", "text": "按本地保存的当天\n有效访客码核验\n恢复后补传记录", "row": 4, "col": 2 },
+    { "id": "passed", "kind": "decision", "row": 5, "col": 2 },
+    { "id": "open", "text": "开闸放行", "row": 6, "col": 2 },
+    { "id": "end_passed", "kind": "final", "row": 7, "col": 2 },
+    { "id": "prompt", "text": "提示不通过的原因", "row": 8, "col": 2 },
+    { "id": "guard_up", "kind": "decision", "row": 8, "col": 4 },
+    { "id": "manual", "text": "联系被访人\n同意后人工登记放行\n恢复后补录", "row": 8, "col": 5 },
+    { "id": "end_manual", "kind": "final", "row": 9, "col": 5 },
+    { "id": "find", "text": "按访客姓名或手机号\n查找当天的预约\n查到的核对证件", "row": 9, "col": 4 },
+    { "id": "found", "kind": "decision", "row": 10, "col": 4 },
+    { "id": "register", "text": "登记放行", "row": 11, "col": 4 },
+    { "id": "onsite", "text": "联系被访人\n同意后现场登记放行", "row": 11, "col": 5 },
+    { "id": "end_guard", "kind": "final", "row": 12, "col": 4 }
+  ],
+  "edges": [
+    { "from": "start", "to": "has_code" },
+    { "from": "has_code", "to": "show", "label": "[能出示\n访客码]" },
+    { "from": "has_code", "to": "guard_up", "label": "[无法出示访客码]", "from_side": "right", "to_side": "top" },
+    { "from": "show", "to": "online" },
+    { "from": "online", "to": "verify", "label": "[连得上本系统]" },
+    { "from": "online", "to": "local", "label": "[连不上\n本系统]" },
+    { "from": "local", "to": "passed" },
+    { "from": "verify", "to": "passed", "to_side": "right" },
+    { "from": "passed", "to": "open", "label": "[通过]" },
+    { "from": "passed", "to": "prompt", "label": "[不通过]", "from_side": "left", "to_side": "left" },
+    { "from": "open", "to": "end_passed" },
+    { "from": "prompt", "to": "guard_up" },
+    { "from": "guard_up", "to": "manual", "label": "[连不上本系统]" },
+    { "from": "manual", "to": "end_manual" },
+    { "from": "guard_up", "to": "find", "label": "[连得上本系统]" },
+    { "from": "find", "to": "found" },
+    { "from": "found", "to": "register", "label": "[证件一致且在\n来访时段内]" },
+    { "from": "found", "to": "onsite", "label": "[没有预约、证件\n不一致或不在\n来访时段内]" },
+    { "from": "register", "to": "end_guard" },
+    { "from": "onsite", "to": "end_guard" }
+  ]
+}

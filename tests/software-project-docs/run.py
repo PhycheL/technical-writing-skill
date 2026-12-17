@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """软件项目文档技能（skills/software-project-docs/）的测试。
 
-用法：python3 -B tests/software-project-docs/run.py [--keep]
-用 /usr/bin/python3（3.9）和 python3.12 各跑一次。
+用法：python3 -B tests/software-project-docs/run.py [--keep] [--only-trial | --skip-trial]
+用 /usr/bin/python3（3.9）和 python3.12 各跑一次。缺省全跑，本机约一分钟，其中第五部分“试写小样”出 29 张图、
+转 Visio 和 Word，约十秒；--only-trial 只跑第五部分（和第六部分），--skip-trial 不跑它。
 
 一 技能正文（SKILL.md、references/*.md、assets/README-template.md）：
    1. 命令（代码块里的，和行内代码里写成整条的）：记号换成实际目录后脚本都在；Python 脚本用到的参数都在它的 --help 里，
@@ -14,7 +15,7 @@
 二 样稿走一遍（sample/）：样稿复制到临时目录，从一里取出的命令换上临时目录依次跑，退出码和输出与各步的完成标准相符：
    甲 2 试图；figures.md 第 3 节批量出图、单张出图、组成图；乙 2 试截和样稿的截图脚本；
    需求规格说明（分写）：分稿自检、样例的检查、合稿、检查、查编号；设计方案（一人写）：样例的检查、统一编号、生成映射表、
-   再统一编号、检查；用户手册（分写）：分稿自检、合稿、检查；丙 2 查现状；mermaid.md 的备文件、出图、查字和转 Visio；
+   再统一编号、检查；用户手册（分写）：乙 4 样例的检查、分稿自检、合稿、检查；丙 2 查现状；mermaid.md 的备文件、出图、查字和转 Visio；
    甲 9 转 Visio、转 Word、导出；乙 12 手册转 Word、导出，另用 code-block/ 里一份带代码块的小手册走乙 12 的命令
    （样稿的手册里没有要照录的输入或输出）：没有预警，代码块排成一个“代码”样式的段落，行间是换行符；
    README 模板里的改图、转 Visio、旧图出图、用导出的工具转 Word。
@@ -25,8 +26,18 @@
    （F12 按整个标题放行）；手册写另两份的表号、需求编号；需求写“已实现”；
    引出句、图后说明、替代文字、下划线加粗的写法；分稿里写六级标题；suite.md 写的两种项目配置；
    旧 Mermaid 页面的标题带图号、自带样式、图里有英文、缺 assets 的引用。
+   试写之后改了配置的三项各有正反例：F08（图宽 2200 不报、2400 报，折算高 900 报；需求规格说明和手册各查）；
+   R03（章节引用后面引号里的标题对得上不报、对不上报；需求规格说明和手册各查）；
+   SP02（手册功能组成表里，只写固定提示的节界面入口写“—”不报、写“界面上没有入口”报，界面上有的功能写“—”报；
+   章节一格加“见”写成章节引用时照样认出这一节，正反各一例）。
 四 一个人写：甲 3 只有骨架和样例时只自检，补齐后甲 5 统一编号不重号；照旧的做法甲 3 就统一编号会重号。
-五 check_project_words.py 没有命中；skills/、tests/ 下没有 __pycache__。
+五 试写小样（trial/）：复制到临时目录，照 SKILL.md、figures.md 的命令重跑：甲 2 建目录；全部重出 29 张图并自检
+   （图里有“Linux”，加 --allow），重出的 PNG 与小样里的同名图宽高相同；三份文档逐个分稿自检、合稿，需求规格说明
+   查编号，设计方案生成映射表、再统一编号，三份检查成稿：都是“错误 0，预警 0”，合出的成稿与 trial/文档/ 里的 .md
+   逐字节相同；截图不重截，只查手册的 16 张截图都在、都被引用；转 Visio 29 张全部通过，三份转 Word“检查通过”、
+   没有预警，导出两份转 Word 工具；小样 README 里改图、转 Word 的命令照抄能跑。
+   另起一套 app/ 的实例（随便一个空闲端口），登录页、样式表、两种角色的主要页面返回 200，没登录时转到登录页，查完停掉。
+六 check_project_words.py 没有命中；skills/、tests/ 下没有 __pycache__、node_modules。
 
 运行要求（缺了就打印安装办法、退出码 2，不悄悄跳过）：
 - Node 和本机 Chrome；playwright-core 装在系统临时目录下的 figure-playwright，或用 FIGURE_PLAYWRIGHT_DIR 指明：
@@ -40,16 +51,21 @@
 退出码：全部通过 0，有不通过的 1，缺运行环境 2。
 """
 import argparse
+import http.client
 import json
 import os
 import re
 import shlex
 import shutil
+import socket
+import struct
 import subprocess
 import sys
 import tempfile
+import time
 import xml.etree.ElementTree as ET
 import zipfile
+import zlib
 from pathlib import Path
 
 sys.dont_write_bytecode = True
@@ -579,6 +595,10 @@ def walk(r, docs, root):
 
     # 用户手册：分写
     manual_parts = work / 'parts' / '用户手册'
+    manual_sample = docs.find('SKILL.md', 'check.py <文档目录>/用户手册.md --part --skip F12')
+    expect(r, '乙 4 样例在分稿里的检查', run_doc(manual_sample, subs,
+                                          replace=(('<文档目录>/用户手册.md', str(manual_parts / '2-功能使用说明.md')),)),
+           contains=clean)
     part_check = docs.find('SKILL.md', 'check.py <分稿>', 'config/manual.json')
     for name in MANUAL_PARTS:
         expect(r, f'乙 6 分稿自检 {name}', run_doc(part_check, dict(subs, **{'<分稿>': manual_parts / name})), contains=clean)
@@ -922,7 +942,9 @@ def more_negatives(r, docs, root, book, work):
     expect(r, '直接依据需求材料：项目配置去掉这个词', run_doc(design_check, design_subs, extra=('--skip', 'F12'),
                                                          replace=(('<工作目录>/project.json', str(remove)),)),
            contains=('错误 0，预警 0',))
-    gap_part = srs_part.replace('#### 2.1.2 会议签到', '#### 2.1.3 会议签到')
+    # 保留原号：标题和引用它的地方都写原号 2.1.3
+    r.check('2.1.2 节“会议签到”' in srs_part, '样稿的需求分稿里引用了 2.1.2 节“会议签到”')
+    gap_part = srs_part.replace('#### 2.1.2 会议签到', '#### 2.1.3 会议签到').replace('2.1.2 节“会议签到”', '2.1.3 节“会议签到”')
     gap = write('需求-保留原号.md', gap_part)
     gap_subs = dict(subs, **{'<分稿>': gap})
     expect(r, '保留原号：缺号报 L04', run_doc(srs_check, gap_subs), code=1, contains=('[L04 错误]',))
@@ -992,6 +1014,264 @@ def one_writer(r, docs, root, book):
     expect(r, '旧做法：补齐后甲 5 统一编号报重号', run_doc(renumber, old_subs), code=1, contains=('N01',))
 
 
+# ---------- 三 反例（续）：试写之后改了配置的三项 ----------
+
+def write_png(path, width, height):
+    """写一张给定宽高的灰度 PNG，只为让 F08 读尺寸。"""
+    def chunk(kind, data):
+        return struct.pack('>I', len(data)) + kind + data + struct.pack('>I', zlib.crc32(kind + data) & 0xffffffff)
+    raw = (b'\x00' + b'\xff' * width) * height
+    path.write_bytes(b'\x89PNG\r\n\x1a\n' + chunk(b'IHDR', struct.pack('>IIBBBBB', width, height, 8, 0, 0, 0, 0))
+                     + chunk(b'IDAT', zlib.compress(raw, 9)) + chunk(b'IEND', b''))
+
+
+def png_size(path):
+    with open(path, 'rb') as f:
+        head = f.read(24)
+    return struct.unpack('>II', head[16:24])
+
+
+def config_examples(r, docs, root, book, work):
+    """F08（图的像素尺寸）、R03（章节引用后面引号里的标题）、SP02（手册功能组成表的界面入口）各一正一反。"""
+    neg = root / 'neg3'
+    neg.mkdir()
+    subs = dict(SKILL_MARKERS, **{'<文档目录>': book, '<工作目录>': work})
+    srs_check = docs.find('SKILL.md', 'check.py <分稿>', 'config/srs.json')
+    manual_check = docs.find('SKILL.md', 'check.py <分稿>', 'config/manual.json')
+    srs_part = work / 'parts' / '需求规格说明' / '2-功能需求.md'
+    manual_part = work / 'parts' / '用户手册' / '2-功能使用说明.md'
+
+    # F08：common.json、manual.json 打开，预警。图片换成给定尺寸的 PNG，分稿自检看预警
+    pictures = neg / 'pictures'
+    for sub in ('images', 'diagrams'):
+        shutil.copytree(book / sub, pictures / sub)
+    pic_subs = dict(subs, **{'<文档目录>': pictures})
+    for label, check, part, image, size, warn in (
+            ('需求规格说明的图宽 2200、折算高 479', srs_check, srs_part, 'srs-2-1-1-booking.png', (2200, 1700), None),
+            ('需求规格说明的图宽 2400', srs_check, srs_part, 'srs-2-1-1-booking.png', (2400, 1000), '宽 2400 像素，超过 2200'),
+            ('需求规格说明的图折算高 900', srs_check, srs_part, 'srs-2-1-1-booking.png', (1000, 1800), '按版面折算高 900 像素，超过 850'),
+            ('手册的截图宽 2200', manual_check, manual_part, '2-1-1-new-booking.png', (2200, 800), None),
+            ('手册的截图宽 2400', manual_check, manual_part, '2-1-1-new-booking.png', (2400, 800), '宽 2400 像素，超过 2200')):
+        write_png(pictures / 'images' / image, *size)
+        if warn:
+            expect(r, f'F08：{label}', run_doc(check, dict(pic_subs, **{'<分稿>': part})),
+                   contains=(f'[F08 预警] 图片 images/{image} {warn}', '错误 0，预警 1'))
+        else:
+            expect(r, f'F08：{label}', run_doc(check, dict(pic_subs, **{'<分稿>': part})), contains=('错误 0，预警 0',))
+
+    # R03：章节引用后面引号里的标题要与被引的那一节一字不差；号在本文件里的才查
+    def write(name, text):
+        (neg / name).write_text(text, encoding='utf-8')
+        return neg / name
+
+    srs_text = srs_part.read_text(encoding='utf-8')
+    rule = '预约要满足的规则见表 2-101。'
+    r.check(rule in srs_text, '样稿的需求分稿里有引出规则表的句子')
+    for label, title, code in (('标题对得上', '预约登记', 0), ('标题对不上', '预约申请', 1)):
+        path = write(f'需求-引用{label}.md', srs_text.replace(rule, f'预约要满足的规则见表 2-101，冲突的处理见 2.1.1 节“{title}”。'))
+        expect(r, f'R03：需求规格说明里章节引用的{label}', run_doc(srs_check, dict(subs, **{'<分稿>': path})), code=code,
+               contains=('[R03 错误]',) if code else ('错误 0，预警 0',))
+    manual_text = manual_part.read_text(encoding='utf-8')
+    note = '- 参会人数不能超过会议室的容纳人数。'
+    r.check(note in manual_text, '样稿的手册分稿里有容纳人数那一条')
+    for label, title, code in (('标题对得上', '预约登记', 0), ('标题对不上', '新建预约', 1)):
+        path = write(f'手册-引用{label}.md', manual_text.replace(note, f'- 参会人数不能超过会议室的容纳人数，见 2.1.1 节“{title}”。'))
+        expect(r, f'R03：手册里章节引用的{label}', run_doc(manual_check, dict(subs, **{'<分稿>': path})), code=code,
+               contains=('[R03 错误]',) if code else ('错误 0，预警 0',))
+
+    # SP02：功能组成表里只写固定提示的节，界面入口写“—”；写了“—”的节，只写固定提示。表和节都要在，查成稿
+    whole_check = docs.find('SKILL.md', 'check.py <文档目录>/用户手册.md --vocab --stats')
+    whole = (book / '用户手册.md').read_text(encoding='utf-8')
+    missing_row, present_row = '| 会议签到 | 2.1.2 | — |', '| 预约登记 | 2.1.1 | 导航栏“预约会议室” |'
+    r.check(missing_row in whole and present_row in whole, '样稿手册的功能组成表里，界面上没有的功能入口写“—”')
+    for label, old, new, message in (
+            ('界面上没有的功能写“界面上没有入口”', missing_row, '| 会议签到 | 2.1.2 | 界面上没有入口 |',
+             '“2.1.2 会议签到”只写了固定的提示，“界面入口”一格写“—”'),
+            ('界面上有的功能写“—”', present_row, '| 预约登记 | 2.1.1 | — |',
+             '“2.1.1 预约登记”没有写固定的提示，“界面入口”一格写出界面上的入口'),
+            ('章节一格加“见”写成引用，界面上没有的功能写“界面上没有入口”', missing_row,
+             '| 会议签到 | 见 2.1.2 节“会议签到” | 界面上没有入口 |', '“2.1.2 会议签到”只写了固定的提示，“界面入口”一格写“—”')):
+        path = book / '用户手册-界面入口.md'
+        path.write_text(whole.replace(old, new), encoding='utf-8')
+        try:
+            expect(r, f'SP02：{label}', run_doc(whole_check, subs, replace=(('<文档目录>/用户手册.md', str(path)),)),
+                   code=1, contains=(f'[SP02 错误] {message}',))
+        finally:
+            path.unlink()
+    expect(r, 'SP02：界面上没有的功能写“—”', run_doc(whole_check, subs), absent=('SP02',), contains=('错误 0，预警 0',))
+    path = book / '用户手册-界面入口.md'
+    path.write_text(whole.replace(missing_row, '| 会议签到 | 见 2.1.2 节“会议签到” | — |'), encoding='utf-8')
+    try:
+        expect(r, 'SP02：章节一格加“见”写成引用，界面上没有的功能写“—”',
+               run_doc(whole_check, subs, replace=(('<文档目录>/用户手册.md', str(path)),)),
+               absent=('SP02',), contains=('错误 0，预警 0',))
+    finally:
+        path.unlink()
+
+
+# ---------- 六 试写小样 ----------
+
+TRIAL = HERE / 'trial'
+TRIAL_DOCS = (('需求规格说明', 'srs'), ('设计方案', 'design'), ('用户手册', 'manual'))
+
+
+def trial_walk(r, docs, root):
+    """试写小样：照 SKILL.md、figures.md 的命令，从分稿和图的定义重跑到 Word。截图不重截。"""
+    base = root / 'trial'
+    shutil.copytree(TRIAL, base)
+    book, work = base / '文档', base / '工作'
+    subs = dict(SKILL_MARKERS, **{'<文档目录>': book, '<工作目录>': work, '<工具目录>': WORD_TOOL_DIR})
+    clean = ('错误 0，预警 0',)
+    for gone in (book / 'diagrams', book / 'vsdx', book / 'tools', work / 'uml'):
+        r.check(not gone.exists(), f'试写小样不带能重新生成的 {gone.relative_to(base)}/')
+    stored = {p.name: png_size(p) for p in (book / 'images').glob('*.png')}
+
+    # 甲 2 建目录；figures.md 第 3 节全部重出：图里有“Linux”，自检加 --allow（figures.md 第 3 节、shared.md 第 4 节）
+    expect(r, '试写：甲 2 建目录', run_doc(docs.find('SKILL.md', 'mkdir -p <文档目录>/figures/uml'), subs))
+    expect(r, '试写：批量生成 UML 图', run_doc(docs.find('figures.md', 'gen-figure.mjs <文档目录>/figures/uml <工作目录>/uml'), subs),
+           contains=('已生成 28 张图',))
+    expect(r, '试写：批量自检 UML 图', run_doc(docs.find('figures.md', 'render-figures.mjs <工作目录>/uml', exclude=('<图名>',)), subs,
+                                         extra=('--allow', 'Linux')), contains=('自检：28 张图都没有问题',))
+    for page in sorted((work / 'uml').glob('*.html')):
+        shutil.copy2(page, book / 'diagrams')
+        shutil.copy2(page.with_suffix('.png'), book / 'images')
+    expect(r, '试写：组成图', run_doc(docs.find('figures.md', 'gen-composition.mjs'), dict(subs, **{'<图名>': 'srs-1-8-composition'})))
+    drawn = sorted(p.name for p in (book / 'images').glob('*.png') if p.name.startswith(('srs-', 'design-')))
+    r.check(len(drawn) == 29 and len(list((book / 'diagrams').glob('*.html'))) == 29, '试写：重出 29 张图的页面和 PNG')
+    changed = [n for n in drawn if png_size(book / 'images' / n) != stored.get(n)]
+    r.check(not changed, '试写：重出的 PNG 与小样里的同名图宽高相同', f'不同的：{changed}')
+
+    # 三份都是分写：分稿自检（甲 4、乙 6），合稿（甲 5、乙 7），设计方案生成映射表后再统一编号，检查成稿
+    srs_part = docs.find('SKILL.md', 'check.py <分稿>', 'config/srs.json')
+    manual_part = docs.find('SKILL.md', 'check.py <分稿>', 'config/manual.json')
+    for doc, cfg in TRIAL_DOCS:
+        command = manual_part if cfg == 'manual' else srs_part
+        replace = (('config/srs.json', 'config/design.json'),) if cfg == 'design' else ()
+        for part in sorted((work / 'parts' / doc).glob('*.md')):
+            expect(r, f'试写：分稿自检 {doc}/{part.name}', run_doc(command, dict(subs, **{'<分稿>': part}), replace=replace),
+                   contains=clean)
+    assemble = docs.find('SKILL.md', 'assemble.py --manifest <工作目录>/manifest-需求规格说明.json')
+    expect(r, '试写：合稿（需求规格说明）', run_doc(assemble, subs), contains=clean)
+    expect(r, '试写：检查（需求规格说明）', run_doc(docs.find('SKILL.md', 'check.py <文档目录>/需求规格说明.md --vocab --stats'), subs),
+           contains=clean + ('统计：', '图 13 张', '章 3 个、节 10 个、小节 6 个'))
+    expect(r, '试写：查需求编号', run_doc(docs.find('SKILL.md', 'mapping_table.py <文档目录>/需求规格说明.md', exclude=('--design',)), subs),
+           contains=('需求条目 27 条', '没有问题'))
+    design_files = (('manifest-需求规格说明.json', 'manifest-设计方案.json'), ('<文档目录>/需求规格说明.md', '<文档目录>/设计方案.md'),
+                    ('config/srs.json', 'config/design.json'))
+    expect(r, '试写：合稿（设计方案）', run_doc(assemble, subs, replace=design_files), contains=clean)
+    expect(r, '试写：生成映射表', run_doc(docs.find('SKILL.md', 'mapping_table.py <文档目录>/需求规格说明.md --design <文档目录>/设计方案.md',
+                                                exclude=('--check',)), subs),
+           contains=('已追加第 4 章“需求与设计映射表”，12 行', '没有问题'))
+    expect(r, '试写：再统一编号（设计方案）', run_doc(docs.find('SKILL.md', 'renumber.py <文档目录>/设计方案.md'), subs), contains=clean)
+    expect(r, '试写：检查（设计方案）', run_doc(docs.find('SKILL.md', 'check.py <文档目录>/设计方案.md --vocab --stats'), subs),
+           contains=clean + ('图 16 张',))
+    expect(r, '试写：合稿（用户手册）', run_doc(docs.find('SKILL.md', 'assemble.py --manifest <工作目录>/manifest-用户手册.json'), subs),
+           contains=clean)
+    expect(r, '试写：检查（用户手册）', run_doc(docs.find('SKILL.md', 'check.py <文档目录>/用户手册.md --vocab --stats'), subs),
+           contains=clean + ('图 16 张', '不带表注的表 5 张'))
+    expect(r, '试写：查映射表', run_doc(docs.find('SKILL.md', 'mapping_table.py', '--check'), subs), contains=('映射表是最新的',))
+    for doc, _cfg in TRIAL_DOCS:
+        same = (book / f'{doc}.md').read_bytes() == (TRIAL / '文档' / f'{doc}.md').read_bytes()
+        r.check(same, f'试写：合出的{doc}与 trial/文档/ 里的相同')
+
+    # 截图不重截：手册引用的截图都在，images/ 里的截图都被引用（乙 10）
+    manual_text = (book / '用户手册.md').read_text(encoding='utf-8')
+    cited = set(re.findall(r'^!\[[^\]]*\]\(images/([^)]+)\)$', manual_text, re.M))
+    shots = {p.name for p in (book / 'images').glob('*.png') if not p.name.startswith(('srs-', 'design-'))}
+    r.check(len(cited) == 16 and cited == shots, '试写：手册的 16 张截图都在、都被引用',
+            f'没有的：{sorted(cited - shots)}；没被引用的：{sorted(shots - cited)}')
+    scripts = sorted((work / 'shots').rglob('*.mjs'))
+    absolute = [s.name for s in scripts if re.search(r'/(?:Users|Volumes|home|private|tmp)/', s.read_text(encoding='utf-8'))]
+    r.check(len(scripts) == 6 and not absolute, '试写：截图脚本按自己的位置找仓库和文档目录，不写死绝对路径', f'写死的：{absolute}')
+
+    # 甲 9、乙 12：转 Visio、转 Word、导出工具
+    expect(r, '试写：转 Visio', run_doc(docs.find('SKILL.md', 'to_visio.py'), subs),
+           contains=('共 29 个页面：通过 29 个，不通过 0 个',))
+    for doc, needle, counts in (('需求规格说明', 'to_word.py <文档目录>/需求规格说明.md', 'Visio 13，PNG 0'),
+                                ('设计方案', 'to_word.py <文档目录>/设计方案.md', 'Visio 16，PNG 0'),
+                                ('用户手册', 'to_word.py <文档目录>/用户手册.md', 'Visio 0，PNG 16')):
+        expect(r, f'试写：转 Word（{doc}）', run_doc(docs.find('SKILL.md', needle), subs), contains=('检查通过', counts),
+               absent=('预警',))
+    expect(r, '试写：导出转 Word 的工具', run_doc(docs.find('SKILL.md', 'to_word.py --export <文档目录>/tools/word '), subs))
+    expect(r, '试写：导出手册转 Word 的工具', run_doc(docs.find('SKILL.md', 'to_word.py --export <文档目录>/tools/word-manual'), subs))
+
+    # 小样 README 里的命令：在文档目录里执行，工具目录写的是仓库里的相对路径，复制出来以后换成仓库里的绝对路径
+    readme = book / 'README.md'
+    local = {'../../../../skills/': f'{SKILLS}/', '<本地目录>': str(WORD_TOOL_DIR)}
+    ran = 0
+    for _start, info, body in code_blocks(readme.read_text(encoding='utf-8')):
+        for _n, line in body:
+            if info or not line.startswith(('node ', 'cp ', '<本地目录>/venv/bin/python ')):
+                continue
+            text = line.strip().replace('<图名>', 'srs-1-8-composition' if 'gen-composition.mjs' in line else 'srs-1-6-roles')
+            for old, new in local.items():
+                text = text.replace(old, new)
+            expect(r, f'试写：README 的命令 {line.strip()[:60]}', run(argv_of(text), cwd=book),
+                   contains=('检查通过',) if 'to_word.py' in text else ())
+            ran += 1
+    r.check(ran == 8, '试写：README 里改图、转 Word 的命令都跑了', f'跑了 {ran} 条')
+
+
+def free_port():
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
+        s.bind(('127.0.0.1', 0))
+        return s.getsockname()[1]
+
+
+def http_request(port, method, path, body=None, cookie=None):
+    """发一个请求，返回（状态码，Location，Set-Cookie）。"""
+    conn = http.client.HTTPConnection('127.0.0.1', port, timeout=10)
+    headers = {'Cookie': cookie} if cookie else {}
+    if body is not None:
+        headers['Content-Type'] = 'application/x-www-form-urlencoded'
+    try:
+        conn.request(method, path, body=body, headers=headers)
+        response = conn.getresponse()
+        response.read()
+        return response.status, response.getheader('Location'), response.getheader('Set-Cookie')
+    finally:
+        conn.close()
+
+
+def trial_app(r):
+    """小样的界面 app/ 起一套实例：登录页和两种角色的主要页面返回 200，查完停掉。"""
+    if not r.check((TRIAL / 'app' / 'server.js').is_file(), '试写：app/server.js 在'):
+        return
+    port = free_port()
+    proc = subprocess.Popen(['node', str(TRIAL / 'app' / 'server.js')], env=dict(os.environ, PORT=str(port)),
+                            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    try:
+        status = None
+        for _ in range(100):
+            if proc.poll() is not None:
+                break
+            try:
+                status = http_request(port, 'GET', '/login')[0]
+                break
+            except OSError:
+                time.sleep(0.1)
+        if not r.check(status == 200, f'试写：app 起在端口 {port}，登录页返回 200', f'实际 {status}，进程 {proc.poll()}'):
+            return
+        r.check(http_request(port, 'GET', '/style.css')[0] == 200, '试写：app 的样式表返回 200')
+        r.check(http_request(port, 'GET', '/mine')[:2] == (303, '/login'), '试写：没登录时打开页面转到登录页')
+        for user, pages in (('u1', ('/', '/new', '/mine', '/mine?status=%E5%B7%B2%E5%AE%8C%E6%88%90', '/report?id=1')),
+                            ('m1', ('/', '/pending', '/tasks', '/report?id=1'))):
+            code, location, cookie = http_request(port, 'POST', '/login', body=f'user={user}')
+            if not r.check(code == 303 and location == '/' and cookie, f'试写：账号 {user} 登录后转到首页'):
+                continue
+            cookie = cookie.split(';')[0]
+            for page in pages:
+                r.check(http_request(port, 'GET', page, cookie=cookie)[0] == 200, f'试写：账号 {user} 打开 {page} 返回 200')
+    finally:
+        proc.terminate()
+        try:
+            proc.wait(timeout=10)
+        except subprocess.TimeoutExpired:
+            proc.kill()
+            proc.wait()
+    r.check(proc.returncode is not None, '试写：app 的实例已经停掉')
+
+
 # ---------- 运行环境 ----------
 
 def require_runtime():
@@ -1014,6 +1294,9 @@ def require_runtime():
 def main():
     parser = argparse.ArgumentParser(description='软件项目文档技能的测试')
     parser.add_argument('--keep', action='store_true', help='保留临时目录')
+    scope = parser.add_mutually_exclusive_group()
+    scope.add_argument('--only-trial', action='store_true', help='只跑第五部分“试写小样”（和第六部分）')
+    scope.add_argument('--skip-trial', action='store_true', help='不跑第五部分“试写小样”')
     args = parser.parse_args()
     try:
         require_runtime()
@@ -1023,21 +1306,26 @@ def main():
 
     r = Result()
     docs = Docs()
-    print('一 技能正文')
-    check_commands(r, docs)
-    check_principle_refs(r)
-    check_file_refs(r)
-    check_examples(r)
-
     root = Path(tempfile.mkdtemp(prefix='spd-test-'))
     try:
-        print('二 样稿走一遍')
-        book, work, old = walk(r, docs, root)
-        print('三 反例')
-        negatives(r, docs, root, book, work, old)
-        more_negatives(r, docs, root, book, work)
-        print('四 一个人先写样例')
-        one_writer(r, docs, root, book)
+        if not args.only_trial:
+            print('一 技能正文')
+            check_commands(r, docs)
+            check_principle_refs(r)
+            check_file_refs(r)
+            check_examples(r)
+            print('二 样稿走一遍')
+            book, work, old = walk(r, docs, root)
+            print('三 反例')
+            negatives(r, docs, root, book, work, old)
+            more_negatives(r, docs, root, book, work)
+            config_examples(r, docs, root, book, work)
+            print('四 一个人先写样例')
+            one_writer(r, docs, root, book)
+        if not args.skip_trial:
+            print('五 试写小样')
+            trial_walk(r, docs, root)
+            trial_app(r)
     except AssertionError as error:
         r.check(False, '技能正文里找得到要跑的命令', str(error))
     finally:
@@ -1046,11 +1334,12 @@ def main():
         else:
             shutil.rmtree(root, ignore_errors=True)
 
-    print('五 其他')
+    print('六 其他')
     code, out = run([sys.executable, '-B', ROOT / 'tests' / 'common' / 'check_project_words.py', SKILL])
     r.check(code == 0, 'check_project_words.py 没有命中', tail(out))
-    caches = [p for base in (ROOT / 'skills', ROOT / 'tests') for p in base.rglob('__pycache__')]
-    r.check(not caches, 'skills/、tests/ 下没有 __pycache__', ', '.join(rel(p) for p in caches))
+    leftovers = [p for base in (ROOT / 'skills', ROOT / 'tests') for name in ('__pycache__', 'node_modules')
+                 for p in base.rglob(name)]
+    r.check(not leftovers, 'skills/、tests/ 下没有 __pycache__、node_modules', ', '.join(rel(p) for p in leftovers))
 
     for failure in r.failed:
         print(f'  不通过：{failure}')

@@ -1,0 +1,53 @@
+{
+  "asOf": "2026-12-17",
+  "rules": { "days": 30, "limit": 3 },
+  "users": [
+    { "id": "a1", "name": "郑佳怡", "role": "管理员" },
+    { "id": "u1", "name": "刘晓婷", "role": "成员" },
+    { "id": "u2", "name": "王浩然", "role": "成员" },
+    { "id": "u3", "name": "孙雨桐", "role": "成员" },
+    { "id": "u4", "name": "陈思琪", "role": "成员" },
+    { "id": "u5", "name": "杨一帆", "role": "成员" },
+    { "id": "u6", "name": "周敏", "role": "成员" },
+    { "id": "u7", "name": "吴子豪", "role": "成员" },
+    { "id": "u8", "name": "黄嘉明", "role": "成员" }
+  ],
+  "books": [
+    { "id": 1, "title": "数据分析的第一堂课", "author": "林嘉树", "category": "业务", "place": "1 号架 1 层" },
+    { "id": 2, "title": "写给新人的需求笔记", "author": "许清和", "category": "业务", "place": "1 号架 1 层" },
+    { "id": 3, "title": "表格整理与报表制作", "author": "冯一鸣", "category": "业务", "place": "1 号架 1 层" },
+    { "id": 4, "title": "网页设计的基本功", "author": "苏小满", "category": "业务", "place": "1 号架 2 层" },
+    { "id": 5, "title": "用图表把话说清楚", "author": "唐向东", "category": "业务", "place": "1 号架 2 层" },
+    { "id": 6, "title": "小团队的周会怎么开", "author": "程若川", "category": "管理", "place": "1 号架 2 层" },
+    { "id": 7, "title": "从新手到组长", "author": "白露遥", "category": "管理", "place": "1 号架 3 层" },
+    { "id": 8, "title": "时间管理的五十个细节", "author": "韩知秋", "category": "管理", "place": "1 号架 3 层" },
+    { "id": 9, "title": "项目复盘手记", "author": "罗家明", "category": "管理", "place": "1 号架 3 层" },
+    { "id": 10, "title": "山城旧事", "author": "叶南星", "category": "文学", "place": "2 号架 1 层" },
+    { "id": 11, "title": "海边的灯塔看守人", "author": "江以宁", "category": "文学", "place": "2 号架 1 层" },
+    { "id": 12, "title": "北方的冬天", "author": "齐远舟", "category": "文学", "place": "2 号架 1 层" },
+    { "id": 13, "title": "走过四季的小镇", "author": "夏知微", "category": "文学", "place": "2 号架 2 层" },
+    { "id": 14, "title": "月台上的告别", "author": "宋晚晴", "category": "文学", "place": "2 号架 2 层" },
+    { "id": 15, "title": "一周不重样的早餐", "author": "陶小禾", "category": "生活", "place": "2 号架 3 层" },
+    { "id": 16, "title": "阳台上的小菜园", "author": "方青禾", "category": "生活", "place": "2 号架 3 层" },
+    { "id": 17, "title": "跑步入门十二周", "author": "秦启明", "category": "生活", "place": "2 号架 3 层" },
+    { "id": 18, "title": "慢慢读懂中国画", "author": "顾云帆", "category": "生活", "place": "2 号架 3 层" },
+    { "id": 19, "title": "家庭急救常识", "author": "范晓春", "category": "生活", "place": "2 号架 3 层" },
+    { "id": 20, "title": "城市骑行指南", "author": "欧阳迪", "category": "生活", "place": "2 号架 3 层" }
+  ],
+  "loans": [
+    { "id": 1, "book": 1, "user": "u1", "out": "2026-10-12", "due": "2026-11-11", "back": "2026-11-05", "renewed": false },
+    { "id": 2, "book": 13, "user": "u3", "out": "2026-10-15", "due": "2026-11-14", "back": "2026-11-20", "renewed": false },
+    { "id": 3, "book": 6, "user": "u2", "out": "2026-10-20", "due": "2026-11-19", "back": "2026-11-18", "renewed": false },
+    { "id": 4, "book": 15, "user": "u4", "out": "2026-11-02", "due": "2026-12-02", "back": "2026-11-25", "renewed": false },
+    { "id": 5, "book": 10, "user": "u5", "out": "2026-11-03", "due": "2026-12-03", "back": "2026-12-01", "renewed": false },
+    { "id": 6, "book": 7, "user": "u4", "out": "2026-11-05", "due": "2027-01-04", "back": null, "renewed": true },
+    { "id": 7, "book": 11, "user": "u3", "out": "2026-11-09", "due": "2026-12-09", "back": null, "renewed": false },
+    { "id": 8, "book": 9, "user": "u6", "out": "2026-11-10", "due": "2026-12-10", "back": "2026-12-09", "renewed": false },
+    { "id": 9, "book": 8, "user": "u7", "out": "2026-11-24", "due": "2026-12-24", "back": null, "renewed": false },
+    { "id": 10, "book": 1, "user": "u2", "out": "2026-11-28", "due": "2026-12-28", "back": null, "renewed": false },
+    { "id": 11, "book": 17, "user": "u1", "out": "2026-12-01", "due": "2026-12-31", "back": null, "renewed": false },
+    { "id": 12, "book": 16, "user": "u1", "out": "2026-12-08", "due": "2027-01-07", "back": null, "renewed": false },
+    { "id": 13, "book": 18, "user": "a1", "out": "2026-12-10", "due": "2027-01-09", "back": null, "renewed": false },
+    { "id": 14, "book": 12, "user": "u8", "out": "2026-12-14", "due": "2027-01-13", "back": null, "renewed": false }
+  ]
+}

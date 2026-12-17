@@ -1,0 +1,39 @@
+{
+  "type": "activity",
+  "title": "维修登记流程",
+  "lanes": [
+    { "name": "维修员", "cols": 2 },
+    { "name": "本系统", "cols": 2 }
+  ],
+  "nodes": [
+    { "id": "start", "kind": "initial", "row": 1, "col": 1 },
+    { "id": "list", "text": "列出本人受理的\n报修单", "row": 2, "col": 3 },
+    { "id": "pick", "text": "选定一张维修中的\n报修单", "row": 3, "col": 1 },
+    { "id": "fill", "text": "填写故障原因\n选择处理结果", "row": 4, "col": 1 },
+    { "id": "result", "kind": "decision", "row": 5, "col": 1 },
+    { "id": "unable", "text": "在处理措施中写明\n原因和后续安排", "row": 5, "col": 2 },
+    { "id": "measure", "text": "填写处理措施", "row": 6, "col": 1 },
+    { "id": "submit", "text": "提交登记", "row": 7, "col": 1 },
+    { "id": "check", "text": "检查填写的内容", "row": 8, "col": 3 },
+    { "id": "ok", "kind": "decision", "row": 9, "col": 3 },
+    { "id": "lack", "text": "指出缺少的项", "row": 9, "col": 4 },
+    { "id": "save", "text": "登记维修情况\n状态改为已完成", "row": 10, "col": 3 },
+    { "id": "end", "kind": "final", "row": 11, "col": 3 }
+  ],
+  "edges": [
+    { "from": "start", "to": "list" },
+    { "from": "list", "to": "pick" },
+    { "from": "pick", "to": "fill" },
+    { "from": "fill", "to": "result" },
+    { "from": "result", "to": "measure", "label": "[已修复]" },
+    { "from": "result", "to": "unable", "label": "[无法修复]" },
+    { "from": "measure", "to": "submit" },
+    { "from": "unable", "to": "submit", "from_side": "bottom", "to_side": "right" },
+    { "from": "submit", "to": "check" },
+    { "from": "check", "to": "ok" },
+    { "from": "ok", "to": "save", "label": "[内容齐全]" },
+    { "from": "ok", "to": "lack", "label": "[有缺项]" },
+    { "from": "lack", "to": "fill", "from_side": "top", "to_side": "right" },
+    { "from": "save", "to": "end" }
+  ]
+}

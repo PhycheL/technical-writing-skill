@@ -1,0 +1,48 @@
+{
+  "type": "sequence",
+  "title": "报修查询与撤销交互",
+  "autonumber": true,
+  "participants": [
+    { "id": "reporter", "name": "报修人", "kind": "actor" },
+    { "id": "browser", "name": "浏览器端" },
+    { "id": "order", "name": "报修单服务", "stereotype": "service" },
+    { "id": "db", "name": "关系数据库", "kind": "database" }
+  ],
+  "messages": [
+    { "from": "reporter", "to": "browser", "text": "查看本人的报修单\n可选定状态" },
+    { "from": "browser", "to": "order", "text": "按状态查询\n本人的报修单" },
+    { "from": "order", "to": "db", "text": "读取本人的报修单" },
+    { "from": "order", "to": "browser", "text": "报修单列表", "kind": "return" },
+    { "from": "reporter", "to": "browser", "text": "打开一张报修单" },
+    { "from": "browser", "to": "order", "text": "查询报修单详情" },
+    { "from": "order", "to": "db", "text": "读取报修单\n和维修情况" },
+    { "from": "order", "to": "browser", "text": "报修单内容\n和处理记录", "kind": "return" },
+    {
+      "fragment": "opt",
+      "guard": "报修人撤销",
+      "messages": [
+        { "from": "reporter", "to": "browser", "text": "撤销报修单" },
+        { "from": "browser", "to": "order", "text": "提交撤销" },
+        { "from": "order", "to": "order", "text": "检查是否仍待受理" },
+        {
+          "fragment": "alt",
+          "branches": [
+            {
+              "guard": "仍待受理",
+              "messages": [
+                { "from": "order", "to": "db", "text": "状态改为“已撤销”" },
+                { "from": "order", "to": "browser", "text": "撤销成功", "kind": "return" }
+              ]
+            },
+            {
+              "guard": "已不是“待受理”",
+              "messages": [
+                { "from": "order", "to": "browser", "text": "不予撤销的原因", "kind": "return" }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

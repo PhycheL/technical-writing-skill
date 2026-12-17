@@ -23,12 +23,19 @@
 三 反例：在分稿里改出 rules.md 不许的写法，分稿自检报得出（期望的检查项都在，退出码相符）；照抄的界面名称“线上表单”
    报 V06，照 SKILL.md 第 5 步把完整的名称加进项目配置的 words.allow 后不报，同一份分稿里真的“如上表所示”照报；
    合稿后的检查报得出指向不存在的节的引用；并验证 rules.md 第 2 节第 10 条讲的原因：标题不加引号、“节”与标题首字连读时，
-   引用认不出。
+   引用认不出。配置里新开的两项各有正反例：F08 报宽 2492 像素的截图、不报宽正好 2200 的，报折算高 851 的、不报 850 的；
+   R03 报引号里写错的标题和号后面没接加引号标题的，分稿自检不核对别的分稿写的节、合稿后报。
 四 另一种分工：一章分给两个写作者、一个写作者有两份分稿（A-1、A-2）。带章标题、只写本章第一节、引用同章别人写的节的
    分稿，从一章中间起、接着写下一章的分稿，自检退出码都是 0；合稿、检查与样稿一样过。合稿后引用改成不存在的节报 R01，
    跳号报 L04，而改过的分稿自检仍是 0（这三项分稿自检不查，rules.md 第 6 节）。
-
-运行要求（缺了就打印安装办法、退出码 2，不悄悄跳过）：
+五 试写小样（trial/）：界面是 trial/app/ 里运行着的网页应用。工作目录和成稿目录复制到临时目录，删掉成稿的 .md 和 .docx，
+   照技能里的命令重跑：试读项目配置退出码不是 2；三份分稿自检退出码 0，只有 C 报两段缺口文字段的 F12；合稿退出码 0、
+   没有 N06，合出的成稿与 trial/成稿/ 里的逐字相同；检查退出码 0，只有那两条 F12，--stats 报图 11 张、不带表注的表 2 张；
+   转 Word 检查通过、没有预警，嵌了 11 张 PNG。另留试写里碰到的三种情形：宽 2492 像素的截图分稿自检报 F08；缺口文字段
+   不配图只报 F12；分稿 B 的临时图号次序与出现的次序不同（203 在 201 前面），合稿照出现的次序重编。
+   再另起一套 app 的实例（先找一个空着的端口）：登录页和管理员的五个页面返回 200，恢复数据的接口返回 200；
+   跑 1.8 节的截图脚本，截出 2200×1200 的图（不与留下的图逐字节比），查完停掉实例。只跑这个脚本：别的截图脚本按试写那天
+   的日期核对画面，app 却把演示数据的日期平移到运行的当天。这一部分只要几秒，不另设开关。（缺了就打印安装办法、退出码 2，不悄悄跳过）：
 - Node 和本机 Chrome；playwright-core 装在系统临时目录下的 figure-playwright，或用 FIGURE_PLAYWRIGHT_DIR 指明：
     npm install playwright-core --prefix <系统临时目录>/figure-playwright --cache <系统临时目录>/figure-playwright/npm-cache
 - 转 Word 的虚拟环境：系统临时目录下的 doc-output-word/venv：
@@ -38,16 +45,21 @@
 退出码：全部通过 0，有不通过的 1，缺运行环境 2。
 """
 import argparse
+import http.client
 import json
 import os
 import re
 import shlex
 import shutil
+import socket
+import struct
 import subprocess
 import sys
 import tempfile
+import time
 import xml.etree.ElementTree as ET
 import zipfile
+import zlib
 from pathlib import Path
 
 sys.dont_write_bytecode = True
@@ -412,14 +424,48 @@ def classify(command):
     return None
 
 
-def issues_of(argv):
-    """加 --json 再跑一次，返回 (退出码, [(检查项, 级别, 行号)])。"""
+def command_steps(result, commands):
+    """技能里的命令按步归类：{STEP_NAMES 的键: [(文件, 行号, 命令)]}。"""
+    steps = {}
+    for path, n, command in commands:
+        step = classify(command)
+        if result.check(step is not None, f'{rel(path)}:{n}：命令归得到某一步（技能加了命令时，classify 跟着改）', command):
+            steps.setdefault(step, []).append((path, n, command))
+    for step, name in STEP_NAMES.items():
+        result.check(step in steps, f'技能里有{name}的命令')
+    return steps
+
+
+def json_of(argv):
+    """加 --json 再跑一次，返回 (退出码, 解析出的 JSON；解析不了时 None)。"""
     proc = run(argv + ['--json'])
     try:
-        data = json.loads(proc.stdout)
+        return proc.returncode, json.loads(proc.stdout)
     except ValueError:
         return proc.returncode, None
-    return proc.returncode, sorted((i['check'], i['level'], i['line']) for i in data['issues'])
+
+
+def issues_of(argv):
+    """加 --json 再跑一次，返回 (退出码, [(检查项, 级别, 行号)])。"""
+    code, data = json_of(argv)
+    if data is None:
+        return code, None
+    return code, sorted((i['check'], i['level'], i['line']) for i in data['issues'])
+
+
+def write_png(path, width, height):
+    """写一张白底的 8 位灰度 PNG：F08 只看宽高。"""
+    def chunk(kind, data):
+        return struct.pack('>I', len(data)) + kind + data + struct.pack('>I', zlib.crc32(kind + data) & 0xffffffff)
+    pixels = zlib.compress((b'\x00' + b'\xff' * width) * height)
+    Path(path).write_bytes(b'\x89PNG\r\n\x1a\n' + chunk(b'IHDR', struct.pack('>IIBBBBB', width, height, 8, 0, 0, 0, 0))
+                           + chunk(b'IDAT', pixels) + chunk(b'IEND', b''))
+
+
+def png_size(path):
+    """PNG 的 (宽, 高)，不是 PNG 时 None。"""
+    head = Path(path).read_bytes()[:24]
+    return struct.unpack('>II', head[16:24]) if head[:8] == b'\x89PNG\r\n\x1a\n' else None
 
 
 def line_of(path, text):
@@ -448,7 +494,7 @@ def csv_blocks(text):
     return [[line for _, line in body] for start, body in code_blocks(text) if lines[start - 1].strip() == '```csv']
 
 
-def walk(result, commands, tmp, update):
+def walk(result, steps, tmp, update):
     work = tmp / 'work'
     book = tmp / 'book'
     images = book / 'images'
@@ -464,14 +510,6 @@ def walk(result, commands, tmp, update):
                  f'样稿 {sample_csv}，依据 {basis_csv}')
     subs = {'<工作目录>': work, '<成稿目录>': book, '<书名>': TITLE}
     project = ['--project', str(work / 'project.json')]
-
-    steps = {}
-    for path, n, command in commands:
-        step = classify(command)
-        if result.check(step is not None, f'{rel(path)}:{n}：命令归得到某一步（技能加了命令时，classify 跟着改）', command):
-            steps.setdefault(step, []).append((path, n, command))
-    for step, name in STEP_NAMES.items():
-        result.check(step in steps, f'技能里有{name}的命令')
 
     # 第 4 步：试读项目配置
     for path, n, command in steps.get('probe', []):
@@ -548,7 +586,7 @@ def walk(result, commands, tmp, update):
                                if [s.get(w + 'val') for s in p.findall(f'{w}pPr/{w}pStyle')] == ['CodeBlock']]
             result.check(bool(sample_csv) and code_paragraphs == ['\n'.join(sample_csv[0])],
                          '第 11 步：4.1 节的导入样例排成一个“代码”样式的段落，按换行符拆开与原文逐行相同', str(code_paragraphs))
-    return work, book, part_argv, steps
+    return work, book, part_argv
 
 
 # ---------- 三 反例 ----------
@@ -575,7 +613,61 @@ PART_CASES = [
     ('项目配置追加的禁用词', 'B', '员工需要办公用品时', '员工需要物资时', [('V01', 'error')], True),
     ('成对说法的次序反了', 'C', '本章说明部门主管怎样审批申领单', '本章说明部门主管怎样退回或同意申领单', [('V07', 'error')], True),
     ('不给项目配置时，追加的禁用词不查', 'B', '员工需要办公用品时', '员工需要物资时', [], False),
+    ('R03：章节引用引号里的标题与被引的节不同', 'B', '改法同 2.1 节“新建申领单”', '改法同 2.1 节“新建申领”', [('R03', 'error')], True),
+    ('R03：章节引用的号后面没接加引号的标题', 'B', '改法同 2.1 节“新建申领单”', '改法同 2.1 节', [('R03', 'error')], True),
 ]
+
+PART_PASS_CASES = [
+    # (说明, 分稿, 原文, 改成, 不该报的检查项, 该列进“没有核对的引用”的原文)：改过的分稿自检退出码 0，问题与没改时相同
+    ('R03：引用别的分稿写的章，标题写错了分稿自检也不核对，列进没有核对的引用', 'B', '见第 4 章“系统设置”', '见第 4 章“系统管理”',
+     ['R03'], '第 4 章'),
+]
+
+F08_CASES = [
+    # (说明, (宽, 高), 报不报 F08)：换掉 B 的第一张截图，看分稿自检
+    ('F08：截图宽 2492 像素，报预警，退出码仍是 0', (2492, 600), True),
+    ('F08：截图宽正好 2200 像素，不报', (2200, 600), False),
+    ('F08：截图宽 1240、高 1702，按版心宽折算高 851，高过一页，报预警', (1240, 1702), True),
+    ('F08：截图宽 1240、高 1700，折算高 850，不报', (1240, 1700), False),
+]
+
+
+def test_pass_cases(result, work, part_argv):
+    """改了也不该报的写法：退出码 0，报的问题与没改时相同。"""
+    for name, writer, old, new, absent, unchecked in PART_PASS_CASES:
+        part = work / 'parts' / f'{writer}.md'
+        original = part.read_text(encoding='utf-8')
+        if not result.check(original.count(old) == 1, f'正例“{name}”：原文在 {writer}.md 里只出现一次', old):
+            continue
+        _, before = issues_of(part_argv[writer])
+        part.write_text(original.replace(old, new), encoding='utf-8')
+        try:
+            code, data = json_of(part_argv[writer])
+            issues = sorted((i['check'], i['level'], i['line']) for i in data['issues']) if data else None
+            result.check(code == 0 and issues == before and not any(i[0] in absent for i in issues or []),
+                         f'正例“{name}”：自检退出码 0，问题与没改时相同', f'实际 {code}，{issues}；没改时 {before}')
+            if unchecked:
+                line = next(n for n, text in enumerate(part.read_text(encoding='utf-8').split('\n'), 1) if new in text)
+                listed = [(r['line'], r['text']) for r in (data or {}).get('unchecked_refs', [])]
+                result.check((line, unchecked) in listed, f'正例“{name}”：“{unchecked}”列进了没有核对的引用',
+                             f'实际 {listed}，期望 {(line, unchecked)}')
+        finally:
+            part.write_text(original, encoding='utf-8')
+
+
+def test_f08_cases(result, work, book, part_argv):
+    """配置新开的 F08：宽超过 2200 像素、按版心宽折算后高过一页的截图报预警（rules.md 第 6 节），预警不改退出码。"""
+    image = book / 'images' / '2-1-apply-form.png'
+    original = image.read_bytes()
+    line = line_of(work / 'parts' / 'B.md', '![图 201 ')
+    try:
+        for name, (width, height), reported in F08_CASES:
+            write_png(image, width, height)
+            code, issues = issues_of(part_argv['B'])
+            want = [('F08', 'warning', line)] if reported else []
+            result.check(code == 0 and issues == want, f'反例“{name}”', f'实际 {code}，{issues}；期望 {want}')
+    finally:
+        image.write_bytes(original)
 
 
 def test_part_cases(result, work, part_argv):
@@ -650,6 +742,7 @@ ASSEMBLED_CASES = [
     # (说明, B.md 的原文, 改成, 成稿检查要报的检查项；None 表示只剩 3.2 节的 F12 预警)
     ('章节引用指向不存在的节', '改法同 2.1 节“新建申领单”', '改法同 2.9 节“新建申领单”', 'R01'),
     ('标题不加引号、“节”与首字连读时认不出引用', '改法同 2.1 节“新建申领单”', '改法同 2.9 节日常领用', None),
+    ('R03：引用别的分稿写的章，引号里的标题写错了，合稿后报', '见第 4 章“系统设置”', '见第 4 章“系统管理”', 'R03'),
 ]
 
 
@@ -784,6 +877,193 @@ def test_split(result, work, book, steps, tmp):
             case_out.unlink()
 
 
+# ---------- 五 试写小样 ----------
+
+TRIAL = HERE / 'trial'
+TRIAL_TITLE = '图书角借还登记用户手册'
+TRIAL_WRITERS = ['A', 'B', 'C']
+# 跑这一个截图脚本：它不核对日期。别的脚本按试写那天的日期核对画面，app 却把演示数据的日期平移到运行的当天
+TRIAL_SHOT = TRIAL / '工作' / 'shots' / 'A' / '1-8-home.mjs'
+TRIAL_SHOT_SIZE = (2200, 1200)
+TRIAL_PAGES = ['/', '/books', '/records', '/manage', '/rules']
+CAPTION_NUMBER = re.compile(r'^图 (\d+) ', flags=re.M)
+IMAGE_LINE = re.compile(r'^!\[图 (\d+) [^\]]*\]\((images/[^)\s]+)\)', flags=re.M)
+
+
+def trial_gaps(path):
+    """两段缺口文字段的标题行：3.1 节的小标题“下架图书”、3.2 节。"""
+    lines = Path(path).read_text(encoding='utf-8').split('\n')
+    return [n for n, line in enumerate(lines, 1) if re.match(r'^#{4,5} 下架图书$|^### 3\.2 ', line)]
+
+
+def walk_trial(result, steps, tmp):
+    root = tmp / 'trial'
+    work, book = root / '工作', root / '成稿'
+    shutil.copytree(TRIAL / '工作', work)
+    shutil.copytree(TRIAL / '成稿', book)
+    out = book / f'{TRIAL_TITLE}.md'
+    docx = book / f'{TRIAL_TITLE}.docx'
+    out.unlink()
+    docx.unlink()
+    subs = {'<工作目录>': work, '<成稿目录>': book, '<书名>': TRIAL_TITLE}
+    project = ['--project', str(work / 'project.json')]
+
+    # 第 4 步：试读项目配置。拿提纲当被查的文件，报的问题与提纲无关，只看退出码是不是 2
+    for path, n, command in steps.get('probe', []):
+        proc = run(to_argv(command, subs))
+        result.check(proc.returncode != 2, f'试写（{rel(path)}:{n}）：试读项目配置退出码不是 2', proc.stderr[-400:])
+
+    # 第 5 步：分稿自检。缺口文字段不配图，只报 F12 预警（试写里碰到的情形）
+    expected = {'A': [], 'B': [], 'C': [('F12', 'warning', n) for n in trial_gaps(work / 'parts' / 'C.md')]}
+    result.check(len(expected['C']) == 2, '试写：分稿 C 里有两段缺口文字段（3.1 节的“下架图书”、3.2 节）', str(expected['C']))
+    part_argv = {}
+    for path, n, command in steps.get('part', []):
+        for writer in TRIAL_WRITERS:
+            argv = to_argv(command, {**subs, '<代号>': writer, '<A>': writer, '<分稿>': writer}) + project
+            part_argv.setdefault(writer, argv)
+            code, issues = issues_of(argv)
+            result.check(code == 0 and issues == expected[writer], f'试写（{rel(path)}:{n}）：分稿 {writer} 自检退出码 0，问题相符',
+                         f'实际 {code}，{issues}；期望 {expected[writer]}')
+
+    # 试写里碰到的情形：1440 宽的视口截的列表页宽 2492 像素，分稿自检报 F08
+    if 'B' in part_argv:
+        image = book / 'images' / '2-1-find-books.png'
+        original = image.read_bytes()
+        write_png(image, 2492, 1792)
+        try:
+            code, issues = issues_of(part_argv['B'])
+            want = [('F08', 'warning', line_of(work / 'parts' / 'B.md', '![图 203 '))]
+            result.check(code == 0 and issues == want, '试写：换成宽 2492 像素的截图，分稿 B 自检报 F08 预警、退出码 0',
+                         f'实际 {code}，{issues}；期望 {want}')
+        finally:
+            image.write_bytes(original)
+    home_size = png_size(book / 'images' / '1-8-admin-home.png')
+    result.check(home_size is not None and home_size[0] == 2200, '试写：1.8 节的整屏图宽正好 2200 像素，F08 不报', str(home_size))
+
+    # 试写里碰到的情形：分稿 B 先写的 2.2 用了 201、202，后写的 2.1 用 203，号的次序与出现的次序不同
+    part_numbers = [int(m) for m in CAPTION_NUMBER.findall((work / 'parts' / 'B.md').read_text(encoding='utf-8'))]
+    result.check(part_numbers != sorted(part_numbers), '试写：分稿 B 的临时图号次序与出现的次序不同', str(part_numbers))
+    part_images = [p for writer in TRIAL_WRITERS
+                   for _, p in IMAGE_LINE.findall((work / 'parts' / f'{writer}.md').read_text(encoding='utf-8'))]
+
+    # 第 8 步：合稿、检查
+    for path, n, command in steps.get('assemble', []):
+        proc = run(to_argv(command, subs) + project)
+        output = proc.stdout + proc.stderr
+        result.check(proc.returncode == 0 and 'N06' not in output, f'试写（{rel(path)}:{n}）：合稿退出码 0、没有 N06', output[-800:])
+    if result.check(out.is_file(), '试写：生成了成稿'):
+        text = out.read_text(encoding='utf-8')
+        kept = TRIAL / '成稿' / out.name
+        result.check(text == kept.read_text(encoding='utf-8'), f'试写：合出的成稿与 {rel(kept)} 逐字相同',
+                     '不同时用 --keep 留下成稿比对；改了小样的分稿，照技能的命令重新合稿、转 Word')
+        book_images = IMAGE_LINE.findall(text)
+        result.check([int(m) for m in CAPTION_NUMBER.findall(text)] == list(range(1, len(part_images) + 1)),
+                     '试写：合稿后图号按出现的次序重编成 1～11', str(CAPTION_NUMBER.findall(text)))
+        result.check([p for _, p in book_images] == part_images and [int(k) for k, _ in book_images] == list(range(1, len(part_images) + 1)),
+                     '试写：第 k 张图（按出现的次序）的号是 k，替代文字跟着改', str(book_images))
+        result.check(not re.search(r'图 \d{3}', text), '试写：成稿里没有临时图号，正文里的引用也改了')
+    gaps = trial_gaps(out) if out.is_file() else []
+    for path, n, command in steps.get('full', []):
+        argv = to_argv(command, subs) + project
+        code, data = json_of(argv)
+        issues = sorted((i['check'], i['level'], i['line']) for i in data['issues']) if data else None
+        result.check(code == 0 and issues == [('F12', 'warning', g) for g in gaps],
+                     f'试写（{rel(path)}:{n}）：检查退出码 0，只有两段缺口文字段的 F12 预警', f'实际 {code}，{issues}')
+        stats = (data or {}).get('stats', {})
+        result.check((stats.get('figures'), stats.get('tables'), stats.get('tables_uncaptioned')) == (11, 0, 2),
+                     f'试写（{rel(path)}:{n}）：统计里图 11 张，表都不带表注，共 2 张', str(stats))
+        proc = run(argv + ['--stats'])
+        result.check('不带表注的表 2 张' in proc.stdout, f'试写（{rel(path)}:{n}）：加 --stats 打印的统计里有“不带表注的表 2 张”',
+                     proc.stdout[:300])
+
+    # 第 11 步：转 Word
+    for path, n, command in steps.get('word', []):
+        proc = run(to_argv(command, subs) + project)
+        output = proc.stdout + proc.stderr
+        result.check(proc.returncode == 0 and '检查通过' in output, f'试写（{rel(path)}:{n}）：转 Word 退出码 0、检查通过', output[-800:])
+        result.check(not [line for line in output.split('\n') if '预警' in line], f'试写（{rel(path)}:{n}）：转 Word 没有预警', output[-800:])
+        if result.check(docx.is_file(), '试写：生成了 .docx'):
+            with zipfile.ZipFile(docx) as z:
+                xml = z.read('word/document.xml').decode('utf-8')
+                pngs = [name for name in z.namelist() if name.startswith('word/media/') and name.endswith('.png')]
+            positions = [xml.find(TRIAL_TITLE), xml.find('>目录<'), xml.find('软件版本')]
+            result.check(-1 not in positions and positions == sorted(positions), '试写：目录在书名之后、卷首信息之前', str(positions))
+            result.check(len(pngs) == 11, '试写：嵌了 11 张 PNG', str(pngs))
+
+
+def free_port():
+    """本机地址上一个空着的端口。"""
+    with socket.socket() as sock:
+        sock.bind(('127.0.0.1', 0))
+        return sock.getsockname()[1]
+
+
+def request(port, method, path, body=None, cookie=None):
+    """发一个请求，不跟着跳转，返回 (状态码, Set-Cookie)。"""
+    headers = {'Content-Type': 'application/x-www-form-urlencoded'} if body is not None else {}
+    if cookie:
+        headers['Cookie'] = cookie
+    conn = http.client.HTTPConnection('127.0.0.1', port, timeout=10)
+    try:
+        conn.request(method, path, body=body, headers=headers)
+        response = conn.getresponse()
+        response.read()
+        return response.status, response.getheader('Set-Cookie')
+    finally:
+        conn.close()
+
+
+def test_trial_app(result, tmp):
+    """另起一套 app 的实例：主要页面返回 200，跑一个截图脚本截得出图；查完停掉。"""
+    port = free_port()
+    log = tmp / 'trial-app.log'
+    admin = next(u['id'] for u in json.loads((TRIAL / 'app' / 'data.json').read_text(encoding='utf-8'))['users']
+                 if u['role'] == '管理员')
+    with open(log, 'w', encoding='utf-8') as log_file:
+        server = subprocess.Popen(['node', 'server.js'], cwd=TRIAL / 'app', env=dict(os.environ, PORT=str(port)),
+                                  stdout=log_file, stderr=subprocess.STDOUT)
+    try:
+        status = None
+        deadline = time.time() + 15
+        while time.time() < deadline and server.poll() is None:
+            try:
+                status, _ = request(port, 'GET', '/login')
+                break
+            except OSError:
+                time.sleep(0.2)
+        if not result.check(status == 200, f'试写：app 起在 {port} 端口，登录页返回 200', log.read_text(encoding='utf-8')[-400:]):
+            return
+        status, cookie = request(port, 'POST', '/login', body=f'user={admin}')
+        if not result.check(status == 303 and bool(cookie), '试写：以管理员登录，跳转并给出会话', f'{status} {cookie}'):
+            return
+        session = cookie.split(';')[0]
+        for page in TRIAL_PAGES:
+            status, _ = request(port, 'GET', page, cookie=session)
+            result.check(status == 200, f'试写：管理员打开 {page} 返回 200', str(status))
+        status, _ = request(port, 'POST', '/reset')
+        result.check(status == 200, '试写：恢复数据的接口返回 200', str(status))
+
+        shot_dir = tmp / 'trial-shot'
+        shot_dir.mkdir()
+        proc = run(['node', TRIAL_SHOT], cwd=ROOT,
+                   env=dict(os.environ, BASE_URL=f'http://127.0.0.1:{port}', IMAGE_DIR=str(shot_dir)))
+        output = proc.stdout + proc.stderr
+        if proc.returncode != 0 and re.search(r'找不到 playwright|distribution .chrome.|browserType\.launch', output):
+            raise MissingRuntime(f'截图要的 Playwright 或本机 Chrome 不可用：\n{output.strip()}\n装 playwright-core：\n  {INSTALL_PLAYWRIGHT}')
+        result.check(proc.returncode == 0, f'试写：截图脚本 {rel(TRIAL_SHOT)} 退出码 0', output.strip()[-600:])
+        shots = sorted(p.name for p in shot_dir.glob('*.png'))
+        size = png_size(shot_dir / '1-8-admin-home.png') if shots == ['1-8-admin-home.png'] else None
+        result.check(size == TRIAL_SHOT_SIZE, f'试写：截出 1-8-admin-home.png，{TRIAL_SHOT_SIZE[0]}×{TRIAL_SHOT_SIZE[1]}',
+                     f'{shots} {size}')
+    finally:
+        server.terminate()
+        try:
+            server.wait(timeout=10)
+        except subprocess.TimeoutExpired:
+            server.kill()
+            server.wait()
+
+
 # ---------- 入口 ----------
 
 def main():
@@ -793,7 +1073,7 @@ def main():
     args = parser.parse_args()
 
     if shutil.which('node') is None:
-        print(f'缺 Node：截图脚本要用 Node 运行。装好 Node 后，再装 playwright-core：\n  {INSTALL_PLAYWRIGHT}')
+        print(f'缺 Node：截图脚本和试写小样的界面要用 Node 运行。装好 Node 后，再装 playwright-core：\n  {INSTALL_PLAYWRIGHT}')
         return 2
     if not (TOOL_DIR / 'venv' / 'bin' / 'python').is_file():
         print(f'缺转 Word 的虚拟环境 {TOOL_DIR / "venv"}，装法：\n  {INSTALL_WORD}')
@@ -806,18 +1086,24 @@ def main():
     test_citations(result)
     test_links(result)
     print(f'  从技能里取出 {len(commands)} 条命令')
+    steps = command_steps(result, commands)
 
     tmp = Path(tempfile.mkdtemp(prefix='user-manual-test-'))
     try:
         print('二 样稿走一遍')
-        work, book, part_argv, steps = walk(result, commands, tmp, args.update)
+        work, book, part_argv = walk(result, steps, tmp, args.update)
         print('三 反例')
         if set(part_argv) == set(WRITERS):
             test_part_cases(result, work, part_argv)
+            test_pass_cases(result, work, part_argv)
+            test_f08_cases(result, work, book, part_argv)
             test_allow_case(result, work, part_argv)
         test_assembled_cases(result, work, book, steps, tmp)
         print('四 另一种分工')
         test_split(result, work, book, steps, tmp)
+        print('五 试写小样')
+        walk_trial(result, steps, tmp)
+        test_trial_app(result, tmp)
     except MissingRuntime as error:
         print(error)
         return 2

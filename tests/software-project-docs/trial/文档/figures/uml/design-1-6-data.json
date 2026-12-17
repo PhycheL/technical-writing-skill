@@ -1,0 +1,18 @@
+{
+  "type": "class",
+  "title": "概念数据关系",
+  "nodes": [
+    { "id": "user", "text": "使用者", "attributes": ["账号", "姓名", "角色：报修人｜维修员", "登记的电话", "账号状态：启用｜停用"], "row": 1, "col": 2 },
+    { "id": "device", "text": "设备", "stereotype": "external", "attributes": ["编号", "名称", "类别", "存放位置"], "row": 2, "col": 1 },
+    { "id": "order", "text": "报修单", "attributes": ["报修单号", "报修时间", "故障设备（编号、名称、类别、存放位置）", "故障现象", "紧急程度：一般｜紧急", "联系电话", "状态：待受理｜维修中｜已完成｜已撤销", "受理时间"], "row": 2, "col": 2 },
+    { "id": "record", "text": "维修情况", "attributes": ["故障原因", "处理措施", "处理结果：已修复｜无法修复", "登记时间"], "row": 2, "col": 3 },
+    { "id": "evaluation", "text": "评价", "attributes": ["档次：满意｜基本满意｜不满意", "意见"], "row": 3, "col": 2 }
+  ],
+  "edges": [
+    { "from": "user", "to": "order", "label": "提交", "from_mult": "1", "to_mult": "0..*" },
+    { "from": "user", "to": "order", "label": "受理", "from_mult": "0..1", "to_mult": "0..*" },
+    { "from": "order", "to": "device", "rel": "dependency", "label": "报修时复制自" },
+    { "from": "order", "to": "record", "rel": "composition", "from_mult": "1", "to_mult": "0..1", "label": "包含" },
+    { "from": "order", "to": "evaluation", "rel": "composition", "from_mult": "1", "to_mult": "0..1", "label": "包含" }
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "type": "component",
+  "title": "园区访客管理系统外部交互关系图",
+  "nodes": [
+    { "id": "auth", "kind": "external", "text": "园区统一身份认证平台", "row": 1, "col": 2 },
+    { "id": "other", "kind": "external", "text": "园区其他业务系统", "row": 2, "col": 1 },
+    { "id": "sys", "text": "园区访客管理系统", "row": 2, "col": 2 },
+    { "id": "sms", "kind": "external", "text": "园区短信平台", "row": 2, "col": 3 },
+    { "id": "door", "kind": "external", "stereotype": "device", "text": "门禁设备\n3 个人员出入口", "row": 3, "col": 2 }
+  ],
+  "edges": [
+    { "from": "sys", "to": "auth", "label": "登录认证\n员工身份查询" },
+    { "from": "other", "to": "sys", "label": "访客预约接口\n通行记录查询接口" },
+    { "from": "sys", "to": "sms", "label": "发送短信" },
+    { "from": "door", "to": "sys", "label": "提交访客码核验\n补传通行记录" },
+    { "from": "sys", "to": "door", "label": "下发\n当天有效访客码" }
+  ]
+}

@@ -1,0 +1,31 @@
+{
+  "type": "activity",
+  "title": "维修评价流程",
+  "lanes": [
+    { "name": "报修人" },
+    { "name": "本系统", "cols": 2 }
+  ],
+  "nodes": [
+    { "id": "start", "kind": "initial", "row": 1, "col": 1 },
+    { "id": "pick", "text": "选定要评价的\n报修单", "row": 2, "col": 1 },
+    { "id": "check", "text": "检查能否评价", "row": 3, "col": 2 },
+    { "id": "can", "kind": "decision", "row": 4, "col": 2 },
+    { "id": "reason", "text": "说明不能评价的原因", "row": 4, "col": 3 },
+    { "id": "refuse_end", "kind": "final", "row": 5, "col": 3 },
+    { "id": "choose", "text": "选定评价档次\n可附一句意见", "row": 5, "col": 1 },
+    { "id": "submit", "text": "提交评价", "row": 6, "col": 1 },
+    { "id": "save", "text": "保存评价\n此后不能修改", "row": 7, "col": 2 },
+    { "id": "end", "kind": "final", "row": 8, "col": 2 }
+  ],
+  "edges": [
+    { "from": "start", "to": "pick" },
+    { "from": "pick", "to": "check" },
+    { "from": "check", "to": "can" },
+    { "from": "can", "to": "choose", "label": "[可以评价]" },
+    { "from": "can", "to": "reason", "label": "[不能评价]" },
+    { "from": "reason", "to": "refuse_end" },
+    { "from": "choose", "to": "submit" },
+    { "from": "submit", "to": "save" },
+    { "from": "save", "to": "end" }
+  ]
+}

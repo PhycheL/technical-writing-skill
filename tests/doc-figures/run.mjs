@@ -30,7 +30,13 @@
  *            现有样例的框和标签都在视口里，截图不变（第六节）
  *   改动 14：render-figures.mjs 认以“-”开头的文件名关键字，前面加 -- 也认；参数写错时退出码 2、打印用法，旧脚本抛栈；
  *            --per-sheet 只认 4、5、6，旧脚本 4.5 也放过（第十三节）
+ *   改动 15：shot.mjs 的 annotate 多一种标签放法 label_side 'inside'，标签放在框内的一个角，label_corner 选哪个角（缺省左上角），
+ *            写错报错；别的放法不变，现有样例的截图不变（第六节）
+ *   改动 16：甘特图的进度节点在菱形旁的标签、图例、说明栏三处统一用 display_id（没写时用 id）；旧脚本前两处用 id。新旧逐字节比
+ *            的输入去掉 display_id，两边输出相同；样例去掉两个脚本都不读的 end_month 和任务上的 node（第五节）
+ *   改动 17：gen-layers.mjs 的 limits 可以写在单张图里，逐项盖过外层的；只影响自检，页面不变（第四节）
  *
+ * 部署图的运行环境画成 UML 的关键字 «executionEnvironment»；定义里写 executionEnvironment，旧写法 execution environment 照样认（第十节）。
  * 技能里有三个 UML 样例照规定改过内容（见 CHANGED_SAMPLE_MAP），不再与原样例相同，改查它们能生成、自检没有问题；
  * 新旧对比仍用原样例作输入。
  *
@@ -926,6 +932,54 @@ console.log('\n四、层次框图');
     );
     if (ok) expectDiff(9, '--split 时合并页面与某张图的单图页面同路径：报错、退出码 2，不写任何文件');
   }
+
+  // 改动 17：limits 可以写在单张图里，逐项盖过外层的，只管这一张。tool-a 17 个框、tool-b 19 个框，各 3 层；
+  // tool-b 有一个 5 个字的框名“指标库维护”
+  {
+    const base = JSON.parse(fs.readFileSync(path.join(FIXTURES, 'layers-multi.json'), 'utf8'));
+    const variant_list = [
+      {
+        name: '只在外层写 limits（atoms 18～22）：两张图都照它，17 个框的 tool-a 报',
+        patch: (d) => { d.limits = { atoms: [18, 22] }; },
+        expect: { 数据整理工具: ['原子框数 17，约定 18～22'], 指标分析工具: ['框名字数不在 6～10 之间：指标库维护'] },
+      },
+      {
+        name: 'tool-a 自己写 atoms 10～17、name_length 5～10：tool-a 不报；tool-b 仍照外层和缺省，字数照报',
+        patch: (d) => { d.limits = { atoms: [18, 22] }; d.diagrams[0].limits = { atoms: [10, 17], name_length: [5, 10] }; },
+        expect: { 数据整理工具: [], 指标分析工具: ['框名字数不在 6～10 之间：指标库维护'] },
+      },
+      {
+        name: 'tool-b 自己只写 layers 4～4：只这一项盖过，原子框数仍照外层的 18～22（19 个不报），tool-a 照外层报',
+        patch: (d) => { d.limits = { atoms: [18, 22] }; d.diagrams[1].limits = { layers: [4, 4] }; },
+        expect: { 数据整理工具: ['原子框数 17，约定 18～22'], 指标分析工具: ['层数 3，约定 4～4', '框名字数不在 6～10 之间：指标库维护'] },
+      },
+    ];
+    const plain_page = path.join(NEW_ROOT, 'limits', 'plain.html');
+    run(path.join(NEW, 'gen-layers.mjs'), [path.join(FIXTURES, 'layers-multi.json'), plain_page], NEW_ENV);
+    variant_list.forEach((item, index) => {
+      const definition = JSON.parse(JSON.stringify(base));
+      item.patch(definition);
+      const file = path.join(IN_ROOT, `layers-limits-${index}.json`);
+      fs.writeFileSync(file, JSON.stringify(definition, null, 2));
+      const page = path.join(NEW_ROOT, 'limits', `page-${index}.html`);
+      const result = run(path.join(NEW, 'gen-layers.mjs'), [file, page], NEW_ENV);
+      // 每张图那一行下面紧跟的“需留意”
+      const notice = {};
+      let current = null;
+      for (const line of result.stdout.split('\n')) {
+        const head = line.match(/^(\S+)：\d+ 层/);
+        if (head) [current, notice[head[1]]] = [head[1], []];
+        else if (current && line.startsWith('  需留意：')) notice[current].push(line.replace('  需留意：', ''));
+        else current = null;
+      }
+      check(
+        `层次框图的 limits（改动 17）：${item.name}；页面与不写 limits 的相同`,
+        result.status === 0 && JSON.stringify(notice) === JSON.stringify(item.expect) && sameFile(page, plain_page),
+        JSON.stringify(notice),
+      );
+    });
+    expectDiff(17, 'gen-layers.mjs 的 limits 可以写在单张图里，逐项盖过外层的、只管这一张；旧脚本只认外层的 limits，几张图共用一个范围。limits 只影响自检，页面不变');
+  }
 }
 
 // ---------- 五、组成图与甘特图：生成（含自检与截图）、压平 ----------
@@ -942,9 +996,12 @@ console.log('\n五、组成图与甘特图');
   const schedule_asset = path.join(ASSETS, 'schedule-example.json');
   {
     // 改动 12：技能里的样例照真实公历周次排。2026 年 9 月起六个月各有 4、5、4、5、4、4 个星期四，共 26 周
+    // 改动 16：样例去掉了出图和投标的进度检查都不读的 end_month 和任务上的 node
     const [asset, ref] = [schedule_asset, schedule_ref].map((file) => JSON.parse(fs.readFileSync(file, 'utf8')));
-    const SLOT_KEY_LIST = ['slot', 'start_slot', 'end_slot', 'time_range', 'weeks_per_month', 'total_slots'];
+    const SLOT_KEY_LIST = ['slot', 'start_slot', 'end_slot', 'time_range', 'weeks_per_month', 'total_slots', 'end_month', 'node'];
     const strip = (data) => JSON.stringify(data, (key, value) => (SLOT_KEY_LIST.includes(key) ? undefined : value));
+    const unread_list = ['end_month' in asset ? 'end_month' : '', ...asset.phases.flatMap((phase) => phase.tasks).filter((task) => 'node' in task).map((task) => `任务 ${task.wbs} 的 node`)].filter(Boolean);
+    check('样例 schedule-example.json 不写两个脚本都不读的字段（end_month、任务上的 node）（改动 16）', !unread_list.length, unread_list.join('、'));
     const week_list = [4, 5, 4, 5, 4, 4];
     const slotWeek = (slot) => {
       let month_index = 0;
@@ -968,15 +1025,23 @@ console.log('\n五、组成图与甘特图');
       if (!task || node.slot !== task.end_slot || node.month !== `${at.year} 年 ${at.month} 月`) bad_list.push(node.id);
     }
     check(
-      '样例 schedule-example.json 照真实公历周次排（改动 12）：不写 weeks_per_month、total_slots，时槽和起止时间按各月 4、5、4、5、4、4 周重排，进度节点在任务末端，别的字段与原样例相同',
+      '样例 schedule-example.json 照真实公历周次排（改动 12）：不写 weeks_per_month、total_slots，时槽和起止时间按各月 4、5、4、5、4、4 周重排，进度节点在任务末端，别的字段与原样例相同（end_month、任务上的 node 见改动 16）',
       !('weeks_per_month' in asset) && !('total_slots' in asset) && strip(asset) === strip(ref) && bad_list.length === 0,
       bad_list.length ? `对不上：${bad_list.join('、')}` : '',
     );
   }
 
+  // 改动 16：进度节点在菱形旁的标签、图例、说明栏三处统一用 display_id（没写时用 id）；旧脚本前两处用 id（“节点1”）、说明栏用
+  // display_id（“节点 1”）。新旧逐字节比的输入去掉 display_id，三处在两个脚本里都是 id，输出照样逐字节相同；写法统一另查
+  const schedule_same = path.join(IN_ROOT, 'schedule-no-display-id.json');
+  {
+    const data = JSON.parse(fs.readFileSync(schedule_ref, 'utf8'));
+    for (const node of data.nodes) delete node.display_id;
+    fs.writeFileSync(schedule_same, JSON.stringify(data, null, 2));
+  }
   const case_list = [
     { key: 'composition', old_script: path.join(OLD.figure, 'gen-composition.mjs'), new_script: path.join(NEW, 'gen-composition.mjs'), input: composition_ref, asset: composition_asset },
-    { key: 'gantt', old_script: OLD.gantt, new_script: path.join(NEW, 'gen_gantt.mjs'), input: schedule_ref, asset: schedule_asset },
+    { key: 'gantt', old_script: OLD.gantt, new_script: path.join(NEW, 'gen_gantt.mjs'), input: schedule_same, asset: schedule_asset },
   ];
   for (const item of case_list) {
     const [dir_old, dir_new] = [path.join(OLD_ROOT, item.key), path.join(NEW_ROOT, item.key)];
@@ -994,6 +1059,32 @@ console.log('\n五、组成图与甘特图');
     compareDir(`${item.key} 静态 SVG`, svg_old, svg_new, '.html');
     const asset_run = run(item.new_script, [item.asset, path.join(dir_new, 'asset', html_name)], NEW_ENV);
     check(`${item.key} 用技能里的样例出图，自检没有告警`, asset_run.status === 0 && fs.existsSync(path.join(dir_new, 'asset', `${item.key}.png`)), lastLine(asset_run));
+  }
+
+  // 改动 16：原样例写了 display_id（“节点 1”）和不同的 id（“节点1”）。新脚本三处都写 display_id；旧脚本菱形旁的标签、图例写 id
+  {
+    const ref_data = JSON.parse(fs.readFileSync(schedule_ref, 'utf8'));
+    const [display_list, id_list] = [ref_data.nodes.map((node) => node.display_id), ref_data.nodes.map((node) => node.id)];
+    const [html_old, html_new] = [[OLD.gantt, OLD_ROOT, OLD_ENV], [path.join(NEW, 'gen_gantt.mjs'), NEW_ROOT, NEW_ENV]].map(([script, root, env]) => {
+      const file = path.join(root, 'gantt-label', 'gantt.html');
+      run(script, [schedule_ref, file, '--no-png'], env);
+      return fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : '';
+    });
+    // 三处：菱形旁的标签“节点 1(10月)”、图例“（节点 1～节点 3）”、说明栏“节点 1（2026 年 10 月）：”
+    const places = (html, name_list) => ({
+      pill: name_list.every((name) => html.includes(`>${name}(`)),
+      legend: html.includes(`（${name_list[0]}～${name_list.at(-1)}）`),
+      panel: name_list.every((name) => html.includes(`>${name}（`)),
+    });
+    const [new_display, new_id, old_display, old_id] = [places(html_new, display_list), places(html_new, id_list), places(html_old, display_list), places(html_old, id_list)];
+    const ok = check(
+      '甘特图的进度节点三处写法统一（改动 16）：菱形旁的标签、图例、说明栏都写 display_id，不再写 id',
+      Object.values(new_display).every(Boolean) && !Object.values(new_id).some(Boolean),
+      `新：display_id ${JSON.stringify(new_display)}，id ${JSON.stringify(new_id)}`,
+    );
+    if (ok && old_id.pill && old_id.legend && old_display.panel) {
+      expectDiff(16, `甘特图的进度节点在菱形旁的标签、图例、说明栏三处统一用 display_id（没写时用 id），旧脚本前两处用 id（“${id_list[0]}”）、说明栏用 display_id（“${display_list[0]}”）；样例去掉两个脚本都不读的 end_month 和任务上的 node。新旧逐字节比的输入去掉了 display_id，输出照样相同`);
+    }
   }
 
   // 改动 12：每月几周。两个字段都不写时按真实公历周次算（2026 年 53 周、2027 年 52 周）；写了 month_weeks、weeks_per_month 照写的；
@@ -1121,6 +1212,56 @@ console.log('\n六、截图标注');
       old_frame && old_menu && old_bottom ? `菜单区框左边 ${old_frame.x}、标签左边 ${old_menu.x}，底边标签下沿 ${old_bottom.bottom}` : '没有量到');
     check('贴边的框：截得出整个视口', fs.existsSync(edge_png) && pngSize(edge_png).join('×') === `${width * 2}×${height * 2}`, fs.existsSync(edge_png) ? pngSize(edge_png).join('×') : '没有截图');
     expectDiff(13, 'shot.mjs 的框和标签都限在视口以内：框越出视口的那一条边收回来，框线整条看得见；标签照收回来的框放，左右越出的横着挪，越出顶边的基线挪到 14（与放在上方的标签相同），越出底边的往上挪。旧脚本只让放在上方的标签不越出顶边。现有样例的框和标签都在视口里，截图逐字节不变');
+  }
+
+  // 改动 15：label_side 'inside' 把标签放进框内，不写 label_corner 时在左上角。顶栏、左侧导航、工作区首尾相接、占满视口，padding 0；
+  // 上面的样例截图、贴边的框照旧（新旧逐字节相同、位置是定下的数），说明别的放法不动
+  const inside_png = path.join(NEW_ROOT, 'shot', 'inside.png');
+  const inside_run = run(path.join(FIXTURES, 'shot-inside-driver.mjs'), [path.join(NEW, 'shot.mjs'), inside_png], NEW_ENV);
+  const inside = edgeOf(inside_run);
+  const inside_ok = check('框内的标签：标得出、量得出三个框和三个标签', Boolean(inside) && inside.frame_list.length === 3 && inside.label_list.length === 3, inside ? `${inside.frame_list.length} 个框、${inside.label_list.length} 个标签` : lastLine(inside_run));
+  if (inside_ok) {
+    // 框线宽 2、一半在 rect 里面：标签的外框在框线以内（离 rect 至少 1 像素），x 离框的左边 6，基线离框的上边 18
+    const bad_list = inside.label_list.filter((label, index) => {
+      const frame = inside.frame_list[index];
+      return !(label.x >= frame.x + 1 && label.right <= frame.right - 1 && label.y >= frame.y + 1 && label.bottom <= frame.bottom - 1
+        && Math.abs(label.attr_x - (frame.x + 6)) < 0.5 && Math.abs(label.attr_y - (frame.y + 18)) < 0.5);
+    });
+    check(
+      '框内的标签：每个标签都在自己的框线以内，左边离框 6 像素、基线离框的上边 18 像素，不压到相邻的区域',
+      !bad_list.length,
+      bad_list.map((label) => `${label.text}（${label.x}～${label.right}，${label.y}～${label.bottom}）`).join('、') || inside.label_list.map((label) => `${label.text} ${label.attr_x},${label.attr_y}`).join('；'),
+    );
+    check('框内的标签：截得出整个视口', fs.existsSync(inside_png) && pngSize(inside_png).join('×') === `${inside.width * 2}×${inside.height * 2}`, fs.existsSync(inside_png) ? pngSize(inside_png).join('×') : '没有截图');
+  }
+
+  // 改动 15 续：label_corner 选框内的哪个角。四块互不相接的区域各写一个角，第五块不写（与左上角相同）；
+  // 靠左的 x 离框的左边 6、text-anchor 是 start，靠右的 x 离框的右边 6、text-anchor 是 end；
+  // 靠上的基线离框的上边 18，靠下的基线离框的下边 8。写错的角报错
+  const corner_png = path.join(NEW_ROOT, 'shot', 'inside-corners.png');
+  const corner_run = run(path.join(FIXTURES, 'shot-inside-driver.mjs'), [path.join(NEW, 'shot.mjs'), corner_png, '--corners'], NEW_ENV);
+  const corner = edgeOf(corner_run);
+  const corner_ok = check('框内标签的四个角：标得出、量得出五个框和五个标签', Boolean(corner) && corner.frame_list.length === 5 && corner.label_list.length === 5, corner ? `${corner.frame_list.length} 个框、${corner.label_list.length} 个标签` : lastLine(corner_run));
+  if (corner_ok) {
+    const near = (a, b) => Math.abs(a - b) < 0.5;
+    const place_list = corner.label_list.map((label, index) => {
+      const frame = corner.frame_list[index];
+      const [vertical, horizontal] = (label.corner || 'top-left').split('-');
+      const inside_frame = label.x >= frame.x + 1 && label.right <= frame.right - 1 && label.y >= frame.y + 1 && label.bottom <= frame.bottom - 1;
+      const across = horizontal === 'right' ? label.anchor === 'end' && near(label.attr_x, frame.right - 6) : label.anchor === 'start' && near(label.attr_x, frame.x + 6);
+      const down = vertical === 'bottom' ? near(label.attr_y, frame.bottom - 8) : near(label.attr_y, frame.y + 18);
+      return { label, ok: inside_frame && across && down };
+    });
+    const bad_list = place_list.filter(({ ok }) => !ok).map(({ label }) => `${label.text}（${label.corner || '不写'}：${label.anchor} ${label.attr_x},${label.attr_y}，外框 ${label.x}～${label.right}，${label.y}～${label.bottom}）`);
+    check('框内标签的四个角：左上、右上、左下、右下各在自己的角上，都在框线以内；不写 label_corner 的与左上角相同', !bad_list.length, bad_list.join('、') || '都对');
+    check(
+      '框内标签的四个角：写错的 label_corner 报错，写明能取的四个值',
+      typeof corner.bad_corner === 'string' && corner.bad_corner.includes('label_corner 只能是 top-left、top-right、bottom-left、bottom-right'),
+      String(corner.bad_corner),
+    );
+    if (bad_list.length === 0) {
+      expectDiff(15, 'shot.mjs 的 annotate 多一种标签放法 label_side \'inside\'：标签放在框内的一个角，由 label_corner 选（top-left 缺省、top-right、bottom-left、bottom-right），区域互相贴着、贴着视口的边时用；旧脚本没有这一种（当作放在上方）。别的放法不变，现有样例的截图逐字节相同');
+    }
   }
 }
 
@@ -1253,8 +1394,8 @@ const COUNTER = path.join(FIXTURES, 'counterexamples');
   const figure_list = [
     { name: 'usecase-old-sample', file: path.join(FIXTURES, 'usecase-old-sample.json'), size: '871×966', count: { ellipse: 13, rect: 1, rect_dashed: 0, polyline: 25, polyline_dashed: 4, cylinder: 0, text: 18 } },
     { name: 'usecase-form-version', file: path.join(ASSETS, 'usecase-form-version.json'), size: '715×670', count: { ellipse: 11, rect: 1, rect_dashed: 0, polyline: 22, polyline_dashed: 2, cylinder: 0, text: 14 } },
-    { name: 'deployment-old-sample', file: path.join(FIXTURES, 'deployment-old-sample.json'), size: '604×704', count: { ellipse: 0, rect: 13, rect_dashed: 0, polyline: 9, polyline_dashed: 1, cylinder: 2, text: 21 } },
-    { name: 'deployment-form-version', file: path.join(ASSETS, 'deployment-form-version.json'), size: '677×372', count: { ellipse: 0, rect: 9, rect_dashed: 1, polyline: 4, polyline_dashed: 2, cylinder: 1, text: 14 } },
+    { name: 'deployment-old-sample', file: path.join(FIXTURES, 'deployment-old-sample.json'), size: '602×704', count: { ellipse: 0, rect: 13, rect_dashed: 0, polyline: 9, polyline_dashed: 1, cylinder: 2, text: 21 } },
+    { name: 'deployment-form-version', file: path.join(ASSETS, 'deployment-form-version.json'), size: '675×372', count: { ellipse: 0, rect: 9, rect_dashed: 1, polyline: 4, polyline_dashed: 2, cylinder: 1, text: 14 } },
   ];
   // 审计报告里改对以后该画出来的反例，及另加的几张：参与者在用例正上方、参与者之间的泛化、圆柱带说明
   const drawn_list = ['u-fan-4', 'd-receiver', 'd-through-5', 'u-top-auto', 'u-actor-gen', 'd-full'];
@@ -1343,7 +1484,7 @@ const COUNTER = path.join(FIXTURES, 'counterexamples');
     { name: 'include-four', expect: ['“common”的左边（left）接了 4 条线：edges[1]（a0 → common）、edges[2]（a1 → common）、edges[3]（a2 → common）、edges[4]（a3 → common）', '带箭头的线相邻两条至少要隔 11 像素，这一侧排不下：把其中几条的 to_side 改成 "top" 或 "bottom"'] },
     { name: 'generalize-five', expect: ['“common”的左边（left）接了 5 条线：edges[1]（a0 → common）、edges[2]（a1 → common）、edges[3]（a2 → common）、edges[4]（a3 → common）、edges[5]（a4 → common）', '至少要隔 16 像素，这一侧排不下：把其中几条的 to_side 改成 "top" 或 "bottom"'] },
     { name: 'u-top-normal', expect: ['edges[0]（a → b）的 from_side 为 right、to_side 为 top，只能从上边穿过系统边界“借阅系统”的名称：名称固定居中，改用别的侧'] },
-    { name: 'd-group-in-env', expect: ['错误：groups[1].members：“env”（groups[1].stereotype 为 execution environment）里放了运行节点“srv”（groups[0].stereotype 为 device）：两个运行节点相套时只能是设备（device）里放执行环境（execution environment）'] },
+    { name: 'd-group-in-env', expect: ['错误：groups[1].members：“env”（groups[1].stereotype 为 execution environment）里放了运行节点“srv”（groups[0].stereotype 为 device）：两个运行节点相套时只能是设备（device）里放执行环境（executionEnvironment）'] },
     { name: 'd-host-in-env', expect: ['错误：groups[0].members：“vm”（groups[0].stereotype 为 execution environment）里放了运行节点“srv”（nodes[0].stereotype 为 device）'] },
     { name: 'd-cycle', expect: ['错误：groups[0].members：分组互相包含，成了环：“env”包含“srv”，“srv”包含“env”'] },
     { name: 'actor-stereo', expect: ['错误：nodes[0].stereotype：取值 "sysetm" 不对（可选：system、device）'] },
@@ -1411,7 +1552,7 @@ const COUNTER = path.join(FIXTURES, 'counterexamples');
   const [usecase, deployment] = ['usecase-form-version', 'deployment-form-version'].map((name) => fs.readFileSync(path.join(ASSETS, `${name}.json`), 'utf8'));
   const nodeOf = (definition, id) => definition.nodes.find((node) => node.id === id);
   const groupOf = (definition, id) => definition.groups.find((group) => group.id === id);
-  const nest_text = '两个运行节点相套时只能是设备（device）里放执行环境（execution environment）';
+  const nest_text = '两个运行节点相套时只能是设备（device）里放执行环境（executionEnvironment）';
   const case_list = [
     { name: 'usecase-13', base: usecase, expect: '用例 13 个，超过 12 个', change: (d) => [1, 2, 3, 4, 5, 6].forEach((n) => d.nodes.push({ id: `more_${n}`, text: `用例${n}`, row: 5 + n, col: 2 })) },
     { name: 'usecase-no-boundary', base: usecase, expect: '缺少“boundary”', change: (d) => delete d.boundary },
@@ -1422,12 +1563,13 @@ const COUNTER = path.join(FIXTURES, 'counterexamples');
     { name: 'usecase-label', base: usecase, expect: '没有“label”这个字段', change: (d) => (d.edges[0].label = '使用') },
     { name: 'deployment-edge-frame', base: deployment, expect: '“app_host”是框', change: (d) => d.edges.push({ from: 'page', to: 'app_host' }) },
     { name: 'deployment-outside', base: deployment, expect: '“log”不在运行节点里', change: (d) => d.nodes.push({ id: 'log', text: '日志服务', row: 3, col: 1 }) },
-    { name: 'deployment-env-in-env', base: deployment, expect: `groups[1].members：“browser”（groups[1].stereotype 为 execution environment）里放了运行节点“plugin”（groups[5].stereotype 为 execution environment）：${nest_text}`, change: (d) => {
+    // plugin 用旧写法 execution environment：照样认作执行环境，报错里照定义的原文写
+    { name: 'deployment-env-in-env', base: deployment, expect: `groups[1].members：“browser”（groups[1].stereotype 为 executionEnvironment）里放了运行节点“plugin”（groups[5].stereotype 为 execution environment）：${nest_text}`, change: (d) => {
       d.groups.push({ id: 'plugin', stereotype: 'execution environment', title: '插件环境', members: ['page'] });
       groupOf(d, 'browser').members = ['plugin'];
     } },
-    { name: 'deployment-node-in-env', base: deployment, expect: `groups[1].members：“browser”（groups[1].stereotype 为 execution environment）里放了运行节点“tool”（nodes[5].stereotype 为 execution environment）：${nest_text}`, change: (d) => {
-      d.nodes.push({ id: 'tool', kind: 'node', stereotype: 'execution environment', text: '插件', row: 2, col: 1 });
+    { name: 'deployment-node-in-env', base: deployment, expect: `groups[1].members：“browser”（groups[1].stereotype 为 executionEnvironment）里放了运行节点“tool”（nodes[5].stereotype 为 executionEnvironment）：${nest_text}`, change: (d) => {
+      d.nodes.push({ id: 'tool', kind: 'node', stereotype: 'executionEnvironment', text: '插件', row: 2, col: 1 });
       groupOf(d, 'browser').members.push('tool');
     } },
     { name: 'deployment-device-in-device', base: deployment, expect: `groups[0].members：“pc”（groups[0].stereotype 为 device）里放了运行节点“card”（nodes[5].stereotype 为 device）：${nest_text}`, change: (d) => {
@@ -1440,8 +1582,8 @@ const COUNTER = path.join(FIXTURES, 'counterexamples');
       d.nodes.push({ id: 'fill_svc', text: '填报服务', row: 3, col: 3 });
       groupOf(d, 'fill_sys').members.push('fill_svc');
     } },
-    { name: 'deployment-stereotype', base: deployment, expect: '取值 "server" 不对（可选：device、execution environment）', change: (d) => (groupOf(d, 'pc').stereotype = 'server') },
-    { name: 'deployment-node-stereotype', base: deployment, expect: '缺少“stereotype”（可选：device、execution environment）', change: (d) => delete nodeOf(d, 'fill_host').stereotype },
+    { name: 'deployment-stereotype', base: deployment, expect: '取值 "server" 不对（可选：device、executionEnvironment）', change: (d) => (groupOf(d, 'pc').stereotype = 'server') },
+    { name: 'deployment-node-stereotype', base: deployment, expect: '缺少“stereotype”（可选：device、executionEnvironment）', change: (d) => delete nodeOf(d, 'fill_host').stereotype },
     { name: 'deployment-env-node-in-device', base: deployment, allowed: true, change: (d) => {
       d.nodes.push({ id: 'vm', kind: 'node', stereotype: 'execution environment', text: '虚拟机', row: 2, col: 1 });
       groupOf(d, 'pc').members.push('vm');
@@ -1463,6 +1605,26 @@ const COUNTER = path.join(FIXTURES, 'counterexamples');
     if (item.allowed) check(`${item.name}：设备里放执行环境的 node，照常生成`, result.status === 0 && html_made, line);
     else if (item.warn) check(`${item.name}：报“需留意”，照常生成`, result.status === 0 && html_made && output.includes(item.expect), line);
     else check(`${item.name}：报错，不生成`, result.status === 1 && !html_made && output.includes(item.expect), line);
+  }
+
+  // 运行环境的构造型画成 UML 的关键字 «executionEnvironment»。样例写 executionEnvironment；把它换成旧写法 execution environment，
+  // 照样生成，页面逐字节相同
+  {
+    const form_list = [['new-form', deployment], ['old-form', deployment.replaceAll('"executionEnvironment"', '"execution environment"')]];
+    const html_list = form_list.map(([dir, text]) => {
+      const file = path.join(IN_ROOT, dir, 'deployment-form-version.json');
+      fs.mkdirSync(path.dirname(file), { recursive: true });
+      fs.writeFileSync(file, text);
+      const result = run(path.join(NEW, 'gen-figure.mjs'), [file, path.join(NEW_ROOT, dir)], NEW_ENV);
+      const html_file = path.join(NEW_ROOT, dir, 'deployment-form-version.html');
+      return result.status === 0 && fs.existsSync(html_file) ? fs.readFileSync(html_file, 'utf8') : '';
+    });
+    check(
+      '部署图的执行环境画成 «executionEnvironment»；定义里写旧写法 execution environment 的照样生成，页面相同',
+      form_list[1][1].includes('"execution environment"') && Boolean(html_list[0]) && html_list[0] === html_list[1]
+        && html_list[0].includes('«executionEnvironment»') && !html_list[0].includes('«execution environment»'),
+      html_list.map((html) => (html ? `${html.length} 字` : '没有生成')).join('，'),
+    );
   }
 }
 
@@ -1820,7 +1982,7 @@ console.log('\n十三、改动 14：以“-”开头的文件名关键字');
 
 const fail_list = result_list.filter(({ ok }) => !ok);
 console.log('\n与旧脚本的差别，按改动归类：');
-for (const change of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]) {
+for (const change of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17]) {
   for (const { what } of diff_list.filter((item) => item.change === change)) console.log(`  改动 ${change}：${what}`);
 }
 console.log(`样例：${Object.keys(CHANGED_SAMPLE_MAP).length} 个 UML 样例照规定改过内容，查的是能生成、自检没有问题：${Object.keys(CHANGED_SAMPLE_MAP).join('、')}`);

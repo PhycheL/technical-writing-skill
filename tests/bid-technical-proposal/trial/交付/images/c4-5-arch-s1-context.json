@@ -1,0 +1,115 @@
+{
+  "type": "component",
+  "title": "访客预约分系统服务交互关系图",
+  "nodes": [
+    {
+      "id": "host",
+      "kind": "actor",
+      "text": "被访人\n电脑浏览器",
+      "row": 1,
+      "col": 1
+    },
+    {
+      "id": "visitor",
+      "kind": "actor",
+      "text": "访客\n手机浏览器",
+      "row": 2,
+      "col": 1
+    },
+    {
+      "id": "other",
+      "kind": "external",
+      "text": "园区其他业务系统",
+      "row": 3,
+      "col": 1
+    },
+    {
+      "id": "svc",
+      "stereotype": "service",
+      "text": "访客预约服务",
+      "row": 2,
+      "col": 2
+    },
+    {
+      "id": "db",
+      "kind": "database",
+      "text": "预约记录库",
+      "row": 2,
+      "col": 3
+    },
+    {
+      "id": "auth",
+      "kind": "external",
+      "text": "园区统一身份认证平台",
+      "row": 1,
+      "col": 3
+    },
+    {
+      "id": "sms",
+      "kind": "external",
+      "text": "园区短信平台",
+      "row": 3,
+      "col": 3
+    },
+    {
+      "id": "gate",
+      "stereotype": "service",
+      "text": "门禁核验服务",
+      "row": 4,
+      "col": 2
+    }
+  ],
+  "groups": [
+    {
+      "id": "own",
+      "title": "访客预约分系统",
+      "members": [
+        "svc",
+        "db"
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "from": "host",
+      "to": "svc",
+      "label": "发起邀约\n确认或拒绝预约",
+      "to_side": "top"
+    },
+    {
+      "from": "visitor",
+      "to": "svc",
+      "label": "自助预约\n打开访客码页面"
+    },
+    {
+      "from": "other",
+      "to": "svc",
+      "label": "访客预约接口",
+      "to_side": "left",
+      "label_seg": 1
+    },
+    {
+      "from": "gate",
+      "to": "svc",
+      "label": "访客码校验接口\n当天预约查询\n当天有效访客码获取"
+    },
+    {
+      "from": "svc",
+      "to": "auth",
+      "label": "登录认证\n员工身份查询",
+      "from_side": "top"
+    },
+    {
+      "from": "svc",
+      "to": "sms",
+      "label": "短信发送",
+      "from_side": "bottom"
+    },
+    {
+      "from": "svc",
+      "to": "db",
+      "label": "读写",
+      "arrow": "both"
+    }
+  ]
+}

@@ -1,0 +1,126 @@
+/* 园区访客管理系统界面原型的公共样式：朴素的管理系统样式，一种主色（蓝）。
+   红色只用于必填标记和“不通过”“核验未通过”这类失败的提示。 */
+:root {
+  --primary: #2a5a9e;
+  --primary-light: #edf2f9;
+  --primary-line: #c5d4ea;
+  --text: #1f2329;
+  --text-2: #4e5969;
+  --text-3: #86909c;
+  --line: #d6dbe2;
+  --line-2: #e9ecf0;
+  --bg: #f2f3f5;
+  --danger: #c23a2f;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+::-webkit-scrollbar { display: none; }
+body {
+  font: 14px/1.5 "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
+  color: var(--text);
+  background: var(--bg);
+  -webkit-font-smoothing: antialiased;
+}
+b { font-weight: 600; }
+i { font-style: normal; }
+
+/* 电脑页面：页头和主内容区同宽（1056）居中；截图加左右各 12 的边，宽 1080，2 倍像素下 2160，
+   不超过检查的上限 2200 */
+.topbar { height: 52px; background: var(--primary); color: #fff; }
+.topbar-inner {
+  width: 1056px; height: 52px; margin: 0 auto;
+  display: flex; align-items: center; justify-content: space-between;
+}
+.sysname { font-size: 17px; font-weight: 600; letter-spacing: 1px; }
+.account { display: flex; align-items: center; gap: 8px; }
+.avatar {
+  width: 26px; height: 26px; border-radius: 50%;
+  background: rgba(255, 255, 255, .24); position: relative; overflow: hidden;
+}
+.avatar::before {
+  content: ""; position: absolute; left: 9px; top: 5px;
+  width: 8px; height: 8px; border-radius: 50%; background: #fff;
+}
+.avatar::after {
+  content: ""; position: absolute; left: 6px; top: 15px;
+  width: 14px; height: 10px; border-radius: 7px 7px 0 0; background: #fff;
+}
+
+main { width: 1056px; margin: 20px auto 0; }
+.page-head {
+  display: flex; align-items: center; justify-content: space-between;
+  margin-bottom: 14px;
+}
+.page-title { font-size: 18px; font-weight: 600; margin: 0; }
+
+.panel { background: #fff; border: 1px solid var(--line); border-radius: 4px; }
+.panel + .panel { margin-top: 16px; }
+.panel-hd {
+  height: 46px; padding: 0 20px;
+  display: flex; align-items: center; justify-content: space-between;
+  border-bottom: 1px solid var(--line-2);
+  font-size: 15px; font-weight: 600;
+}
+.panel-bd { padding: 20px; }
+.cols { display: flex; gap: 16px; align-items: flex-start; }
+.cols > .panel + .panel { margin-top: 0; }
+
+/* 表单 */
+.form .row { display: flex; align-items: center; margin-bottom: 16px; }
+.form .row:last-child { margin-bottom: 0; }
+.lbl { width: 92px; flex: none; text-align: right; padding-right: 12px; color: var(--text-2); }
+.req { color: var(--danger); margin-right: 3px; }
+.ipt {
+  height: 34px; padding: 0 11px; flex: 1;
+  display: flex; align-items: center;
+  border: 1px solid var(--line); border-radius: 4px; background: #fff;
+  color: var(--text); white-space: nowrap;
+}
+.ipt.ro { background: #f7f8fa; color: var(--text-2); }
+.ipt.empty { color: var(--text-3); }
+.ipt.date { flex: none; width: 150px; }
+.ipt.time { flex: none; width: 90px; }
+.ipt + .ipt { margin-left: 10px; }
+.sep { margin: 0 10px; color: var(--text-2); }
+.select { position: relative; padding-right: 30px; }
+.select::after {
+  content: ""; position: absolute; right: 12px; top: 13px;
+  border: 5px solid transparent; border-top: 6px solid var(--text-3); border-bottom: 0;
+}
+.hint {
+  flex: 1; padding: 8px 12px; border-radius: 4px;
+  background: var(--primary-light); border: 1px solid var(--primary-line);
+  color: var(--text-2);
+}
+
+/* 按钮 */
+.actions { display: flex; gap: 10px; }
+.btn {
+  height: 34px; padding: 0 20px; border-radius: 4px;
+  border: 1px solid var(--line); background: #fff; color: var(--text);
+  font: inherit; display: inline-flex; align-items: center; justify-content: center;
+}
+.btn.primary { background: var(--primary); border-color: var(--primary); color: #fff; }
+
+/* 表格与状态 */
+table.grid { width: 100%; border-collapse: collapse; }
+.grid th, .grid td {
+  height: 42px; padding: 0 16px; text-align: left; white-space: nowrap;
+  border-bottom: 1px solid var(--line-2);
+}
+.grid th { background: #f7f8fa; color: var(--text-2); font-weight: 500; }
+.grid tr:last-child td { border-bottom: 0; }
+.tag {
+  display: inline-block; padding: 0 8px; line-height: 22px; border-radius: 3px;
+  font-size: 12px; border: 1px solid transparent; white-space: nowrap;
+}
+.tag.ok { background: var(--primary-light); color: var(--primary); border-color: var(--primary-line); }
+.tag.wait { background: #fff; color: var(--text-2); border-color: var(--line); }
+.fail { color: var(--danger); }
+.minor { color: var(--text-3); margin-left: 8px; }
+
+/* 键值对 */
+.kv { display: grid; grid-template-columns: 76px 1fr 76px 1fr; gap: 14px 12px; margin: 0; }
+.kv dt { color: var(--text-3); text-align: right; }
+.kv dd { margin: 0; white-space: nowrap; }

@@ -1,0 +1,29 @@
+{
+  "type": "sequence",
+  "title": "当天有效访客码下发与补传时序图",
+  "autonumber": true,
+  "participants": [
+    { "id": "device", "name": "门禁设备", "stereotype": "device" },
+    { "id": "svc", "name": "门禁核验服务" },
+    { "id": "booking", "name": "访客预约服务" },
+    { "id": "db", "name": "通行记录库", "kind": "database" }
+  ],
+  "messages": [
+    { "from": "svc", "to": "booking", "text": "调用当天有效\n访客码获取" },
+    { "from": "booking", "to": "svc", "text": "访客码与来访时段\n的清单", "kind": "return" },
+    { "fragment": "loop", "guard": "每台登记过的门禁设备", "messages": [
+      { "from": "svc", "to": "device", "text": "下发当天有效访客码\n与来访时段，对齐时间" },
+      { "from": "device", "to": "svc", "text": "接收结果", "kind": "return" }
+    ] },
+    { "from": "device", "to": "svc", "text": "网络恢复或系统恢复后\n补传离线核验的记录" },
+    { "fragment": "loop", "guard": "每一条补传的记录", "messages": [
+      { "from": "svc", "to": "svc", "text": "核对这条是否已收过" },
+      { "fragment": "opt", "guard": "没有收过", "messages": [
+        { "from": "svc", "to": "booking", "text": "调用访客码校验接口\n访客码、核验时刻" },
+        { "from": "booking", "to": "svc", "text": "访客与被访人", "kind": "return" },
+        { "from": "svc", "to": "db", "text": "新增通行记录\n核验方式为离线核验" }
+      ] }
+    ] },
+    { "from": "svc", "to": "device", "text": "逐条的接收结果", "kind": "return" }
+  ]
+}

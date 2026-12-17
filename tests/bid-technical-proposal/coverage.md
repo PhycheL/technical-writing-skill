@@ -489,3 +489,67 @@
 | bid、sub 参考文件各节 | 53 | 53 | 0 |
 | 旧脚本与资源 | 15 | 14 | 1（实测页数的两个脚本） |
 | 归 ⑧ 的检查 | 12 | 12 | 0 |
+
+## 11 照试写记录改的（工作包 ⑭）
+
+试写小样在 `trial/`，记录逐条的处理写在 `trial/试写记录.md` 末尾的“处理结果”。这里按任务书的 37 条列去处；“记录 N”是试写记录的条号。
+
+### 11.1 脚本和配置
+
+| 条 | 记录 | 落在 | 测试 |
+|---|---|---|---|
+| 1 同名标题时 `_target` 取哪一处 | 46 | bid_checks.py `_target`、`_children`；checks.md 第 2 节 BD08、BD09 参数后一段 | run.py 四：同名照样找对；同名又认不出时报出各处的行 |
+| 2 缺省禁用词“门禁”换成“质量门禁” | 2 | bid.json `scopes.requirements.words` | run.py 四：“门禁设备”不报、“质量门禁”报；三：小样的项目配置不再放行 |
+| 3 BD12 对照表对照原文 | 33 | bid_checks.py `check_response_table`；bid.json BD12；checks.md 第 2 节；subsystem.md 2.4 第 3 条；SKILL.md 第 3 步第 4 条；`tests/doc-output/compare/configs/` 两份叠加配置关掉 | run.py 四：多列全系统条款、漏一句、一句只剩前半句或后半句都报 |
+| 4 进度数据的三个字段和任务上的 `node` | 16 | check_schedule.py（去掉 `slot_labels`、`allow_non_critical_node`，`node` 对不上报错）；schedule.md 第 4 节 | run.py 四：`node` 写错报错，`allow_overlap` 不再提醒 |
+| 5 打开 R03（`prefix`） | 40 | bid.json R03；checks.md 第 1 节第 6 条；writing.md 第 1 节“行文 12.2”；叠加配置关掉 | run.py 四：章名、节名写错报，只写节号不报 |
+| 6 成对说法写进 `words.order_pairs` | 27 | checks.md 第 3 节第 1 条（连同例子）；baselines.md 第 1 节第 5 条 | run.py 四：冒号接同一对不报，写反了报 |
+
+### 11.2 说法对不上的
+
+| 条 | 记录 | 落在 |
+|---|---|---|
+| 7 全系统要求在哪里承接 | 21 | writing.md 第 1 节“行文 3.7”；subsystem.md 2.4 第 2 条 |
+| 8 总体层次框图与分系统图的分工 | 9、48 | overall.md 第 2 节第 2 条；subsystem.md 2.2 第 1 条；figures.md 第 1 节第 2 条 |
+| 9 对着相邻分系统核对接口输出 | 32 | baselines.md 第 2 节第 5 条；briefs.md 第 2 节第 2 条 |
+| 10 接缝审阅 | 47 | briefs.md 第 5 节 |
+| 11 引用别的分稿写临时号 | 49 | briefs.md 第 1 节第 5 条、第 4 节 |
+| 12 任务书里不带组织的条目号 | 39 | briefs.md 开头、第 1 节第 2 条（5）、第 3 节开头、第 4 节第 2 条 |
+| 13 引用别章的图表只写图表号 | 29 | writing.md 第 1 节“行文 12.2” |
+| 14 属于整节的内容放在节首 | 25 | writing.md 第 1 节“行文 7.5”“行文 11.2”；overall.md 第 2 节第 2 条、第 4 节开头、第 5 节第 1 条；schedule.md 第 2 节（章首导语、第 7 条） |
+| 15 不停时先写一个、审阅分批 | 7、20 | SKILL.md 第 5 步第 2 条、第 6 步第 2 条 |
+| 16 定稿的总图审出问题时 | 38 | SKILL.md 第 6 步第 3 条 |
+
+### 11.3 说不清的
+
+| 条 | 记录 | 落在 |
+|---|---|---|
+| 17 没有标准时的 1.3 | 4 | framework.md 第 6 节第 3 条 |
+| 18 质量特性设计的节名 | 5 | framework.md 第 2 节第 2 条 |
+| 19 几章交给同一个写作者 | 6 | baselines.md 第 3 节第 4 条 |
+| 20 界面原型的张数 | 10 | subsystem.md 4.3 第 1 条；SKILL.md 第 4 步；baselines.md 第 3 节第 2 条；figures.md 第 1 节 |
+| 21 画面说法的对应由谁记 | 12 | subsystem.md 4.3 第 2 条（2） |
+| 22 术语表、先用后讲、1.2 的章节号 | 17 | framework.md 第 6 节第 2、4 条 |
+| 23 子节号按节名说；黑盒不标构造型 | 18 | requirements.md 2.1～2.3、2.4 第 1 条；baselines.md 第 1 节第 3 条；briefs.md 第 5 节第 3 项；figures.md 第 1 节第 1 条 |
+| 24 缺省框架的名称照用 | 22 | writing.md 第 3 节第 5 条 |
+| 25 运行环境写一处；不重叠只论证一次 | 23 | requirements.md 2.2 第 2 条、第 3 节第 1 条 |
+| 26 条目标题字数只管上限 | 24 | writing.md 第 1 节“标题 3.2 字数” |
+| 27 对照表列举项、分号、对应小节 | 28 | subsystem.md 2.4 第 1 条 |
+| 28 “（N）”之后不接游离段 | 30 | writing.md 第 2 节第 2 条 |
+| 29 分系统里一件事只讲一处；共用约定；未知的外部接口名 | 35、42 | subsystem.md 2.1 第 2 条、2.3 第 3 条和第 4 条（3）、第 3 节第 3 条、4.1 第 4 条；overall.md 第 2 节第 2 条；writing.md 第 1 节“行文 7.5” |
+| 30 设计原则的编号；可行性分析不套骨架 | 37 | writing.md 第 1 节“行文 7.4”；overall.md 第 4 节第 3 条 |
+| 31 “供某某调用”“向某某下发” | 41 | subsystem.md 2.3 第 4 条（2）；baselines.md 第 2 节第 5 条 |
+| 32 协同活动图的泳道、拆图 | 36、45 | overall.md 第 2 节第 3 条 |
+| 33 系统定位不限段数；三个数 | 50 | subsystem.md 2.1；writing.md 第 2 节第 7 条 |
+| 34 收尾挪的是哪个图目录 | 51 | SKILL.md 第 10 步第 1 条 |
+| 35 WBS 收进术语表 | 15 | schedule.md 第 2 节第 3 条 |
+| 36 总图的文件名不带短名 | 26 | figures.md 第 2 节、第 3 节第 3 条 |
+| 37 原型的颜色、截图宽度指向共用技能 | 13、14 | subsystem.md 4.3 第 2 条 |
+
+另跟着共用技能改的：subsystem.md 4.3 第 2 条里 prototype.md 第 2 节的节名“画面上的文字”改成“画面上的内容”。
+
+### 11.4 样稿和小样
+
+- 样稿 `sample/`：照 R03 改了第 1 章读法一段、第 2 章两处“2.1.1 节”、4.1.2.2 的“4.1.3 节”；部署图 `deploy-c3-local` 改名 `deploy-c3`，定义里的执行环境改写 `executionEnvironment`；借阅分系统的对照表补上第（3）条整句的一行；第 5 章章末一段挪进导语；进度数据去掉 `end_month`。`sample/expected/` 由 `run.py --update` 改写。
+- 小样 `trial/`：照新规定改的地方见“处理结果”（审计后又改了两处：2.3.3 的两个半句合回整句；两个服务共用的接口约定挪进 3.2.2.3、两处系统定位删去逐项的接口）；删去能重新生成的 HTML、PNG 和 `交付/vsdx/`；`交付/` 由 `run.py --update` 生成；原型截图脚本按自己的位置找画图技能，也可以用 `--shot` 指明。
+- `run.py`：第三部分“试写小样”从出图重跑到转 Word；第四部分加了用试写原话的一组正反例；`--trial run/only/skip` 开关；样稿和小样自检部署图的关键字是 `deploy-`。

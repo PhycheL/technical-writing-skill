@@ -61,16 +61,24 @@ async function resolveRect(target) {
   return target;
 }
 
+/** 框内标签放在哪个角（label_corner），只在 label_side 为 'inside' 时起作用 */
+const CORNER_LIST = ['top-left', 'top-right', 'bottom-left', 'bottom-right'];
+
 /**
  * 在页面最上层叠加标注：红框（可带红字标签）与箭头。框和标签都限在视口以内。重复调用会先清掉上一次的标注。
+ * 标签放在框外的上下左右，或用 label_side 'inside' 放进框内的一个角（区域互相贴着、贴着视口的边时用），
+ * 哪个角由 label_corner 定，缺省左上角；那个角上有要看的字时换一个角。
  * 返回前等两帧，让标注画稳。
  * @param {any} page Playwright 页面
- * @param {{ boxes?: Array<{ target: any, label?: string, label_side?: 'top'|'bottom'|'left'|'right', padding?: number }>, arrows?: Array<{ from: any, to: any }> }} spec 标注
+ * @param {{ boxes?: Array<{ target: any, label?: string, label_side?: 'top'|'bottom'|'left'|'right'|'inside', label_corner?: 'top-left'|'top-right'|'bottom-left'|'bottom-right', padding?: number }>, arrows?: Array<{ from: any, to: any }> }} spec 标注
  * @returns {Promise<void>}
  */
 export async function annotate(page, { boxes = [], arrows = [] } = {}) {
   const box_list = [];
   for (const box of boxes) {
+    if (box.label_corner !== undefined && !CORNER_LIST.includes(box.label_corner)) {
+      throw new Error(`label_corner 只能是 ${CORNER_LIST.join('、')}，现在是 ${JSON.stringify(box.label_corner)}`);
+    }
     const rect = await resolveRect(box.target);
     const pad = box.padding ?? 4;
     box_list.push({
@@ -80,6 +88,7 @@ export async function annotate(page, { boxes = [], arrows = [] } = {}) {
       height: rect.height + pad * 2,
       label: box.label ?? '',
       label_side: box.label_side ?? 'top',
+      label_corner: box.label_corner ?? 'top-left',
     });
   }
   const arrow_list = [];
@@ -92,6 +101,10 @@ export async function annotate(page, { boxes = [], arrows = [] } = {}) {
       const ns = 'http://www.w3.org/2000/svg';
       /** 标签基线离视口顶边至少这么远，14 号字的上沿才在视口里 */
       const LABEL_TOP = 14;
+      /** 放在框内的标签：离框的左边或右边这么远；靠上的基线离框的上边、靠下的基线离框的下边各这么远，字与框线隔开几个像素 */
+      const INSIDE_X = 6;
+      const INSIDE_Y = 18;
+      const INSIDE_BOTTOM = 8;
       /** 框线宽 2，一半在框外：框的边离视口的边至少这么远，框线才整条在视口里 */
       const FRAME_MARGIN = 1;
       /** 框越出视口的那一条边收回视口里，没越出的边不动 */
@@ -172,6 +185,15 @@ export async function annotate(page, { boxes = [], arrows = [] } = {}) {
           text.setAttribute('text-anchor', 'end');
         } else if (side === 'right') {
           [x, y] = [b.x + b.width + 6, b.y + b.height / 2 + 5];
+        } else if (side === 'inside') {
+          const [vertical, horizontal] = b.label_corner.split('-');
+          y = vertical === 'bottom' ? b.y + b.height - INSIDE_BOTTOM : b.y + INSIDE_Y;
+          if (horizontal === 'right') {
+            x = b.x + b.width - INSIDE_X;
+            text.setAttribute('text-anchor', 'end');
+          } else {
+            x = b.x + INSIDE_X;
+          }
         } else {
           [x, y] = [b.x, Math.max(LABEL_TOP, b.y - 6)];
         }

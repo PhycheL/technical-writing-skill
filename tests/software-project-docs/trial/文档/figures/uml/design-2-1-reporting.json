@@ -1,0 +1,30 @@
+{
+  "type": "component",
+  "title": "报修服务模块组成",
+  "nodes": [
+    { "id": "reporter", "kind": "actor", "text": "报修人", "row": 3, "col": 1 },
+    { "id": "browser", "text": "浏览器端", "row": 3, "col": 2 },
+    { "id": "device", "stereotype": "service", "text": "设备信息服务", "row": 1, "col": 3 },
+    { "id": "report", "text": "报修登记", "row": 2, "col": 3 },
+    { "id": "query", "text": "报修查询", "row": 3, "col": 3 },
+    { "id": "eval", "text": "维修评价", "row": 4, "col": 3 },
+    { "id": "asset", "kind": "external", "text": "资产管理系统", "row": 1, "col": 4 },
+    { "id": "db", "kind": "database", "text": "关系数据库", "row": 3, "col": 4 }
+  ],
+  "groups": [
+    { "id": "order_svc", "title": "报修单服务", "stereotype": "service", "members": ["report", "query", "eval"] }
+  ],
+  "edges": [
+    { "from": "reporter", "to": "browser" },
+    { "from": "browser", "to": "device", "label": "查询设备清单", "label_seg": 2 },
+    { "from": "browser", "to": "report", "label": "提交报修", "label_seg": 2 },
+    { "from": "browser", "to": "query", "label": "查询、撤销" },
+    { "from": "browser", "to": "eval", "label": "提交评价", "label_seg": 2 },
+    { "from": "report", "to": "device", "label": "读取设备信息" },
+    { "from": "device", "to": "asset", "label": "读取设备清单" },
+    { "from": "device", "to": "db", "label": "保存清单副本" },
+    { "from": "report", "to": "db", "label": "保存报修单" },
+    { "from": "query", "to": "db", "label": "读取、撤销" },
+    { "from": "eval", "to": "db", "label": "保存评价" }
+  ]
+}

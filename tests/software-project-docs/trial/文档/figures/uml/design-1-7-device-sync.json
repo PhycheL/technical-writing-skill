@@ -1,0 +1,33 @@
+{
+  "type": "sequence",
+  "title": "设备清单读取",
+  "autonumber": true,
+  "participants": [
+    { "id": "device", "name": "设备信息服务", "stereotype": "service" },
+    { "id": "asset", "name": "资产管理系统", "stereotype": "system" },
+    { "id": "db", "name": "关系数据库", "kind": "database" }
+  ],
+  "messages": [
+    { "from": "device", "to": "device", "text": "按周期发起读取" },
+    { "from": "device", "to": "asset", "text": "查询设备清单" },
+    {
+      "fragment": "alt",
+      "branches": [
+        {
+          "guard": "读取成功",
+          "messages": [
+            { "from": "asset", "to": "device", "text": "编号、名称、\n类别、存放位置", "kind": "return" },
+            { "from": "device", "to": "db", "text": "整体替换副本" }
+          ]
+        },
+        {
+          "guard": "读取失败",
+          "messages": [
+            { "from": "device", "to": "device", "text": "保留原有的副本" },
+            { "from": "device", "to": "device", "text": "记下读取失败" }
+          ]
+        }
+      ]
+    }
+  ]
+}
