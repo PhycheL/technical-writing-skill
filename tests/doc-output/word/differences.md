@@ -16,6 +16,8 @@ run_word.py 读“缺省版式：与旧生成脚本逐部件比较”一节表�
 |---|---|---|
 | D1 | 旧输出带着模板里的 `word/stylesWithEffects.xml`，连同它的内容类型和关系；新输出没有 | 旧脚本删这个关系时把关系类型写错了（`.../officeDocument/2007/relationships/stylesWithEffects`），没删掉。它是 Word 2010 的样式副本，Word 2013 以后不读，留着只会和改过的样式对不上。两种版式都删 |
 | D2 | `word/_rels/document.xml.rels` 里关系的编号不同，正文里引用这些编号的 `r:id`、`r:embed` 跟着不同 | D1 的连带结果：删掉的 rId4 空出来，后加的页脚、图片、嵌入对象从它开始编号。比较时把编号换成关系指向的部件 |
+| D3 | 样式里段落属性的次序：正文、Body Text、文档名、标题 1～6、前置标题、表注、图注、图段落、公式段落、表格文字、表头文字和列表各样式，旧输出把 `w:jc` 写在 `w:ind` 前面，新输出 `w:ind` 在前 | 规范的 `CT_PPrBase` 是有次序的序列，`ind` 在 `jc` 前；旧次序 Word 打得开，但不合规范。目录样式本来就是 `ind` 在前。比较时把旧输出里紧挨着的 `w:jc`、`w:ind` 对调 |
+| D4 | 图框表的表格属性：旧输出的次序是 `tblLook`、`tblW`、`tblLayout`、`tblBorders`、`tblCellMar`，新输出是 `tblW`、`tblBorders`、`tblLayout`、`tblCellMar`、`tblLook` | 规范的 `CT_TblPrBase` 规定这个次序。旧脚本删掉 python-docx 建表时带的几项后追加在末尾，都排到了建表时带的 `tblLook` 后面；数据表本来就是规定的次序。比较时把旧输出的图框表按新次序排 |
 
 ## 缺省版式：样稿里看不出的差别
 

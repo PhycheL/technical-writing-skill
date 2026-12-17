@@ -37,6 +37,8 @@
    预警，行号与 check.py 的 M13 相同；两个代码块之间只有空行时预警；行内代码仍报排不了；word.unsupported 为 error 时
    有代码块照常生成；改坏的代码块检查报得出（文字、换行、样式各项、段落上直接设的格式、xml:space、西文字体的 hAnsi）；
    导出的工具照样排；samples/code-block/ 的样张与现在的脚本生成的逐部件相同（不同时用 to_word.py 重新生成样张）。
+八 元素次序：上面各部分生成的文档（旧脚本的输出、改坏的副本除外）和代码块样张，正文、样式、编号、页脚里 w:pPr、w:tblPr
+   的子元素按 wml.xsd 规定的次序（CT_PPrBase、CT_TblPrBase，次序表抄在本文件里）。
 
 运行要求（缺了就打印安装办法、退出码 2，不悄悄跳过）：
 - 生成用的虚拟环境：系统临时目录下的 doc-output-word/venv，装 python-docx 1.2.0 和 latex2mathml：
@@ -236,6 +238,13 @@ def check_only(md, *args):
 
 TIME_RE = re.compile(rb'<dcterms:(created|modified)\b[^>]*>[^<]*</dcterms:\1>')
 RID_RE = re.compile(rb'(r:(?:id|embed|link|pict))="(rId\d+)"')
+# D3：旧脚本在样式的段落属性里把 w:jc 写在 w:ind 前面
+OLD_JC_IND_RE = re.compile(rb'(<w:jc w:val="[^"]*"/>)(<w:ind [^>]*/>)')
+# D4：旧脚本图框表的表格属性是 tblLook、tblW、tblLayout、tblBorders、tblCellMar
+OLD_FIGURE_TBLPR_RE = re.compile(rb'<w:tblPr>(<w:tblLook [^>]*/>)(<w:tblW [^>]*/>)(<w:tblLayout [^>]*/>)'
+                                 rb'(<w:tblBorders>(?:<w:\w+ [^>]*/>)*</w:tblBorders>)'
+                                 rb'(<w:tblCellMar>(?:<w:\w+ [^>]*/>)*</w:tblCellMar>)</w:tblPr>')
+DEFAULT_DIFFS = {'D1', 'D2', 'D3', 'D4'}
 
 
 def read_parts(path):
@@ -249,7 +258,8 @@ def rel_map(parts):
 
 
 def normalize(parts, applied):
-    """按 differences.md“缺省版式”表归一：D1 去掉 stylesWithEffects，D2 关系编号换成关系的目标。"""
+    """按 differences.md“缺省版式”表归一：D1 去掉 stylesWithEffects，D2 关系编号换成关系的目标，
+    D3、D4 把旧次序排成规范的次序（样式里 w:ind 在 w:jc 前；图框表的 tblLook 在最后）。现在的输出没有旧次序，不受影响。"""
     parts = dict(parts)
     parts['docProps/core.xml'] = TIME_RE.sub(b'', parts['docProps/core.xml'])
     swe = 'word/stylesWithEffects.xml'
@@ -259,6 +269,11 @@ def normalize(parts, applied):
         parts['[Content_Types].xml'] = re.sub(rb'<Override PartName="/word/stylesWithEffects\.xml"[^>]*/>', b'',
                                               parts['[Content_Types].xml'])
         parts[RELS] = re.sub(rb'<Relationship [^>]*Target="stylesWithEffects\.xml"[^>]*/>', b'', parts[RELS])
+    for key, part, pattern, repl in (('D3', 'word/styles.xml', OLD_JC_IND_RE, rb'\2\1'),
+                                     ('D4', 'word/document.xml', OLD_FIGURE_TBLPR_RE, rb'<w:tblPr>\2\4\3\5\1</w:tblPr>')):
+        parts[part], n = pattern.subn(repl, parts[part])
+        if n:
+            applied.add(key)
     rels = rel_map(parts)
     parts[RELS] = '\n'.join(sorted(f'{t} {g}' for t, g in rels.values())).encode()
     for name in list(parts):
@@ -319,8 +334,8 @@ def section_default(f, work, figs):
         f.check(not diffs, f'逐部件相同（按差别表归一后）：{label}', '；'.join(diffs[:6]))
         docs.append((label, old_md, new_md, ['--config', BID_CONFIG, *project, *extra]))
     listed = difference_ids('缺省版式：与旧生成脚本逐部件比较')
-    f.check(listed == {'D1', 'D2'}, 'differences.md 的缺省版式表列的就是归一用到的两条', f'表里是 {sorted(listed)}')
-    f.check(applied == {'D1', 'D2'}, '差别表的每一条都真的出现', f'出现的是 {sorted(applied)}')
+    f.check(listed == DEFAULT_DIFFS, 'differences.md 的缺省版式表列的就是归一用到的四条', f'表里是 {sorted(listed)}')
+    f.check(applied == DEFAULT_DIFFS, '差别表的每一条都真的出现', f'出现的是 {sorted(applied)}')
     # 旧的检查脚本查新文档也通过
     old_check = OLD_BID / 'word' / 'check_docx.py'
     for label, _, new_md, args in docs:
@@ -1503,6 +1518,68 @@ def section_code(f, work, figs):
             '样张有标题、几段正文、一个六七行带缩进的代码块、一张表', str(rows))
 
 
+# ---------------------------------------------------------------- 八 元素次序
+
+# 子元素的次序照 wml.xsd（ISO/IEC 29500-4:2016）抄，每个子元素至多出现一次。w:pPr 是 CT_PPrBase，后面接正文段落
+# 的 CT_PPr（rPr、sectPr、pPrChange）和样式、编号里的 CT_PPrGeneral（pPrChange）扩展的几个；w:tblPr 是 CT_TblPrBase，
+# 后面接 CT_TblPr 扩展的 tblPrChange
+CHILD_ORDER = {
+    'pPr': ('pStyle', 'keepNext', 'keepLines', 'pageBreakBefore', 'framePr', 'widowControl', 'numPr',
+            'suppressLineNumbers', 'pBdr', 'shd', 'tabs', 'suppressAutoHyphens', 'kinsoku', 'wordWrap',
+            'overflowPunct', 'topLinePunct', 'autoSpaceDE', 'autoSpaceDN', 'bidi', 'adjustRightInd', 'snapToGrid',
+            'spacing', 'ind', 'contextualSpacing', 'mirrorIndents', 'suppressOverlap', 'jc', 'textDirection',
+            'textAlignment', 'textboxTightWrap', 'outlineLvl', 'divId', 'cnfStyle', 'rPr', 'sectPr', 'pPrChange'),
+    'tblPr': ('tblStyle', 'tblpPr', 'tblOverlap', 'bidiVisual', 'tblStyleRowBandSize', 'tblStyleColBandSize', 'tblW',
+              'jc', 'tblCellSpacing', 'tblInd', 'tblBorders', 'shd', 'tblLayout', 'tblCellMar', 'tblLook',
+              'tblCaption', 'tblDescription', 'tblPrChange'),
+}
+ORDER_PARTS_RE = re.compile(r'word/(document|styles|numbering|footer\d*|header\d*)\.xml')
+
+
+def generated_docs(work):
+    """测试生成的文档：工作目录里的 .docx，除去旧脚本的输出（-old 结尾的目录里）、改坏的副本（“改”开头）和打不开的。"""
+    docs = []
+    for path in sorted(work.rglob('*.docx')):
+        if path.name.startswith('改') or any(d.endswith('-old') for d in path.relative_to(work).parts[:-1]):
+            continue
+        if zipfile.is_zipfile(path):
+            docs.append(path)
+    return docs
+
+
+def order_problems(docx, counts):
+    """正文、样式、编号、页眉页脚里，子元素不按次序或不在次序表里的 w:pPr、w:tblPr：[(容器, 部件, 子元素)]。
+    counts 按容器累计查过的个数。"""
+    problems = []
+    for name, data in read_parts(docx).items():
+        if not ORDER_PARTS_RE.fullmatch(name):
+            continue
+        root = ET.fromstring(data)
+        for container, order in CHILD_ORDER.items():
+            for el in root.iter(W_NS + container):
+                counts[container] += 1
+                tags = [child.tag.replace(W_NS, 'w:') for child in el]
+                idx = [order.index(t[2:]) if t.startswith('w:') and t[2:] in order else -1 for t in tags]
+                if -1 in idx or any(a >= b for a, b in zip(idx, idx[1:])):
+                    problems.append((container, name, ' '.join(tags)))
+    return problems
+
+
+def section_order(f, work):
+    print('\n八 元素次序')
+    docs = generated_docs(work) + [SAMPLE_MD.with_suffix('.docx')]
+    counts = {container: 0 for container in CHILD_ORDER}
+    found = {container: [] for container in CHILD_ORDER}
+    for docx in docs:
+        for container, part, tags in order_problems(docx, counts):
+            found[container].append(f'{docx.parent.name}/{docx.name} {part}：{tags}')
+    f.check(len(docs) > 1 and all(counts.values()),
+            f'查了测试生成的 {len(docs) - 1} 份文档和代码块样张，里面有 w:pPr 和 w:tblPr', str(counts))
+    for container, base in (('pPr', 'CT_PPrBase'), ('tblPr', 'CT_TblPrBase')):
+        f.check(not found[container], f'w:{container} 的子元素都按 {base} 规定的次序',
+                f'{len(found[container])} 处，如 ' + '；'.join(list(dict.fromkeys(found[container]))[:3]))
+
+
 def write_json(path, data):
     path.write_text(json.dumps(data, ensure_ascii=False), encoding='utf-8')
     return path
@@ -1542,6 +1619,7 @@ def main():
         section_tampered(f, work, figs)
         section_doc_commands(f, work, figs)
         section_code(f, work, figs)
+        section_order(f, work)
     finally:
         if args.keep:
             print(f'\n临时目录保留在 {work}')

@@ -128,7 +128,10 @@ def set_style(styles, style_id: str, name: str, ppr_inner: str, rpr: str | None,
 
 
 def setup_styles(document, L: Layout, content_w_twips: int, code: bool = False) -> None:
-    """建各段落样式。code 为真（文档里有代码块）时才建“代码”样式，没有代码块的文档样式表不变。"""
+    """建各段落样式。code 为真（文档里有代码块）时才建“代码”样式，没有代码块的文档样式表不变。
+
+    段落属性按 CT_PPrBase 规定的次序写（如 spacing、ind、jc、outlineLvl），次序不对时 Word 打得开，但不合规范。
+    """
     w = L.w
     cs = L.char_spacing
     styles = document.styles.element
@@ -162,7 +165,7 @@ def setup_styles(document, L: Layout, content_w_twips: int, code: bool = False) 
     zero_ind_xml = ind_xml(L)
     set_style(
         styles, 'Normal', 'Normal',
-        f'{body_sp_xml}<w:jc w:val="{body_cfg["align"]}"/>{zero_ind_xml}',
+        f'{body_sp_xml}{zero_ind_xml}<w:jc w:val="{body_cfg["align"]}"/>',
         rpr_xml(body_cfg['east_asia'], latin, body_cfg['size_pt'], body_cfg['bold'], char_spacing=cs),
         based_on=None,
     )
@@ -176,7 +179,7 @@ def setup_styles(document, L: Layout, content_w_twips: int, code: bool = False) 
         first=round(float(body_cfg.get('first_line_indent_chars', 2.0)) * size * 20),
         first_chars=round(float(body_cfg.get('first_line_indent_chars', 2.0)) * 100),
     )
-    body_ppr_xml = f'{body_sp_xml}<w:jc w:val="{body_cfg["align"]}"/>{body_ind}'
+    body_ppr_xml = f'{body_sp_xml}{body_ind}<w:jc w:val="{body_cfg["align"]}"/>'
     set_style(styles, 'BodyText', 'Body Text', body_ppr_xml, None)
 
     # 文档名
@@ -184,7 +187,7 @@ def setup_styles(document, L: Layout, content_w_twips: int, code: bool = False) 
     set_style(
         styles, 'Title', 'Title',
         f'{line_spacing_xml(L, t_cfg["space_before_pt"], t_cfg["space_after_pt"], t_cfg.get("line_multiple"))}'
-        f'<w:jc w:val="{t_cfg["align"]}"/>{zero_ind_xml}',
+        f'{zero_ind_xml}<w:jc w:val="{t_cfg["align"]}"/>',
         rpr_xml(t_cfg['east_asia'], latin, t_cfg['size_pt'], t_cfg['bold'], char_spacing=cs),
     )
 
@@ -198,7 +201,7 @@ def setup_styles(document, L: Layout, content_w_twips: int, code: bool = False) 
             f'heading {lvl}',
             f'<w:keepNext/><w:keepLines/>{pb_xml}'
             f'{line_spacing_xml(L, h_cfg["space_before_pt"], h_cfg["space_after_pt"])}'
-            f'<w:jc w:val="left"/>{zero_ind_xml}<w:outlineLvl w:val="{lvl - 1}"/>',
+            f'{zero_ind_xml}<w:jc w:val="left"/><w:outlineLvl w:val="{lvl - 1}"/>',
             rpr_xml(h_cfg['east_asia'], latin, h_cfg['size_pt'], h_cfg['bold'], char_spacing=cs),
             builtin=True,
         )
@@ -208,7 +211,7 @@ def setup_styles(document, L: Layout, content_w_twips: int, code: bool = False) 
     set_style(
         styles, 'TOCHeading', 'TOC Heading',
         f'<w:keepNext/><w:keepLines/>{line_spacing_xml(L, fh["space_before_pt"], fh["space_after_pt"])}'
-        f'<w:jc w:val="center"/>{zero_ind_xml}<w:outlineLvl w:val="9"/>',
+        f'{zero_ind_xml}<w:jc w:val="center"/><w:outlineLvl w:val="9"/>',
         rpr_xml(fh['east_asia'], latin, fh['size_pt'], fh['bold'], char_spacing=cs),
         based_on='Normal',
     )
@@ -235,20 +238,20 @@ def setup_styles(document, L: Layout, content_w_twips: int, code: bool = False) 
         set_style(
             styles, 'Caption', 'caption',
             f'{line_spacing_xml(L, fc_cfg["space_before_pt"], fc_cfg["space_after_pt"], fc_cfg.get("line_multiple"))}'
-            f'<w:jc w:val="{fc_cfg["align"]}"/>{partial_zero}',
+            f'{partial_zero}<w:jc w:val="{fc_cfg["align"]}"/>',
             rpr_xml(fc_cfg['east_asia'], latin, fc_cfg['size_pt'], fc_cfg['bold'], char_spacing=cs),
         )
     else:
         set_style(
             styles, 'TableCaption', '表题',
             f'<w:keepNext/>{line_spacing_xml(L, tc_cfg["space_before_pt"], tc_cfg["space_after_pt"], tc_cfg.get("line_multiple"))}'
-            f'<w:jc w:val="{tc_cfg["align"]}"/>{partial_zero}',
+            f'{partial_zero}<w:jc w:val="{tc_cfg["align"]}"/>',
             rpr_xml(tc_cfg['east_asia'], latin, tc_cfg['size_pt'], tc_cfg['bold'], char_spacing=cs),
         )
         set_style(
             styles, 'FigureCaption', '图题',
             f'{line_spacing_xml(L, fc_cfg["space_before_pt"], fc_cfg["space_after_pt"], fc_cfg.get("line_multiple"))}'
-            f'<w:jc w:val="{fc_cfg["align"]}"/>{partial_zero}',
+            f'{partial_zero}<w:jc w:val="{fc_cfg["align"]}"/>',
             rpr_xml(fc_cfg['east_asia'], latin, fc_cfg['size_pt'], fc_cfg['bold'], char_spacing=cs),
         )
 
@@ -259,7 +262,7 @@ def setup_styles(document, L: Layout, content_w_twips: int, code: bool = False) 
         styles, style_id, style_name,
         f'<w:keepNext/><w:spacing w:before="{pt_to_twips(fig_cfg["space_before_pt"])}" '
         f'w:after="{pt_to_twips(fig_cfg["space_after_pt"])}" w:line="240" w:lineRule="auto"/>'
-        f'<w:jc w:val="center"/>{partial_zero}',
+        f'{partial_zero}<w:jc w:val="center"/>',
         None,
     )
 
@@ -267,7 +270,7 @@ def setup_styles(document, L: Layout, content_w_twips: int, code: bool = False) 
     set_style(
         styles, 'MathBlock', '公式段落',
         '<w:spacing w:before="60" w:after="60" w:line="240" w:lineRule="auto"/>'
-        f'<w:jc w:val="center"/>{partial_zero}',
+        f'{partial_zero}<w:jc w:val="center"/>',
         None,
     )
 
@@ -299,12 +302,12 @@ def setup_styles(document, L: Layout, content_w_twips: int, code: bool = False) 
     )
     set_style(
         styles, 'TableText', '表格文字',
-        f'{tbl_ls}<w:jc w:val="{tbl_cfg["body_align"]}"/>{partial_zero}',
+        f'{tbl_ls}{partial_zero}<w:jc w:val="{tbl_cfg["body_align"]}"/>',
         rpr_xml(tbl_cfg['body_east_asia'], latin, tbl_cfg['body_size_pt'], False, char_spacing=cs),
     )
     set_style(
         styles, 'TableHeading', '表头文字',
-        f'<w:keepNext/>{tbl_ls}<w:jc w:val="{tbl_cfg["header_align"]}"/>{partial_zero}',
+        f'<w:keepNext/>{tbl_ls}{partial_zero}<w:jc w:val="{tbl_cfg["header_align"]}"/>',
         rpr_xml(tbl_cfg['header_east_asia'], latin, tbl_cfg['header_size_pt'], tbl_cfg['header_bold'], char_spacing=cs),
         based_on='TableText',
     )
@@ -1011,23 +1014,27 @@ class DocxBuilder:
                 el = tbl_pr.find(qn(old_tag))
                 if el is not None:
                     tbl_pr.remove(el)
-            tbl_pr.append(parse_xml(f'<w:tblW {NS_DECL} w:w="{self.content_w}" w:type="dxa"/>'))
-            tbl_pr.append(parse_xml(f'<w:tblLayout {NS_DECL} w:type="fixed"/>'))
             if ft_cfg.get('show_borders', False):
                 b_sz = round(float(ft_cfg.get('border_size_pt', 0.5)) * 8)
                 b_col = ft_cfg.get('border_color', '000000')
                 b_attr = f'w:val="single" w:sz="{b_sz}" w:space="0" w:color="{b_col}"'
             else:
                 b_attr = 'w:val="none" w:sz="0" w:space="0" w:color="auto"'
-            tbl_pr.append(parse_xml(
+            # 按 CT_TblPrBase 规定的次序：tblW、tblBorders、tblLayout、tblCellMar，都在建表时带的 tblLook 前面
+            look = tbl_pr.find(qn('w:tblLook'))
+            for xml in (
+                f'<w:tblW {NS_DECL} w:w="{self.content_w}" w:type="dxa"/>',
                 f'<w:tblBorders {NS_DECL}>'
                 + ''.join(f'<w:{s} {b_attr}/>' for s in ('top', 'left', 'bottom', 'right', 'insideH', 'insideV'))
-                + '</w:tblBorders>'
-            ))
-            tbl_pr.append(parse_xml(
+                + '</w:tblBorders>',
+                f'<w:tblLayout {NS_DECL} w:type="fixed"/>',
                 f'<w:tblCellMar {NS_DECL}><w:top w:w="40" w:type="dxa"/><w:left w:w="60" w:type="dxa"/>'
-                '<w:bottom w:w="40" w:type="dxa"/><w:right w:w="60" w:type="dxa"/></w:tblCellMar>'
-            ))
+                '<w:bottom w:w="40" w:type="dxa"/><w:right w:w="60" w:type="dxa"/></w:tblCellMar>',
+            ):
+                if look is not None:
+                    look.addprevious(parse_xml(xml))
+                else:
+                    tbl_pr.append(parse_xml(xml))
             tbl._tbl.tblGrid.gridCol_lst[0].w = Twips(self.content_w)
             for row in tbl.rows:
                 tr_pr = row._tr.get_or_add_trPr()
