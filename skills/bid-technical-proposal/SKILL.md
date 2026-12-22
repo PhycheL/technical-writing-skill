@@ -87,7 +87,7 @@ description: 投标技术方案：投标文件的技术部分，一本书分章�
    python3 <出稿工具>/scripts/check.py parts/04-1-预约分系统.md --config <本技能>/config/bid.json --project 项目配置.json --part
    ```
 
-   只交这一章的（走法“只写或重写某一章”），给这一章统一编号。这一章是一份分稿的，给分稿编号：`python3 <出稿工具>/scripts/renumber.py parts/03-总体技术方案设计.md --config <本技能>/config/bid.json --project 项目配置.json --part`。是几份分稿合成的（第 4 章：章标题和导语在合稿清单里，分系统各一份，大的按层分成几份），各分稿不分别编号，每份都从这一章的第一个号编起，号会重；写一份只含这一章的合稿清单，合成一个文件，编号一次做完，再检查它（清单的写法见 framework.md 第 5 节第 4 条）：
+   只交这一章的（走法“只写或重写某一章”），给这一章统一编号。这一章是一份分稿的，给分稿编号：`python3 <出稿工具>/scripts/renumber.py parts/03-总体技术方案设计.md --config <本技能>/config/bid.json --project 项目配置.json --part`。是几份分稿合成的（第 4 章：章标题在合稿清单里，分系统各一份，大的按层分成几份），各分稿不分别编号，每份都从这一章的第一个号编起，号会重；写一份只含这一章的合稿清单，合成一个文件，编号一次做完，再检查它（清单的写法见 framework.md 第 5 节第 4 条）：
 
    ```
    python3 <出稿工具>/scripts/assemble.py --manifest 本章合稿清单.json --out 交付目录/04-分系统设计方案.md --config <本技能>/config/bid.json --project 项目配置.json

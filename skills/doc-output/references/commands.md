@@ -81,7 +81,7 @@ python3 <出稿工具>/scripts/assemble.py (--manifest <清单.json> | <分稿1.
   "sections": [
     {"file": "chapters/01-概述.md"},
     {"file": "chapters/02-需求分析.md", "name": "需求分析"},
-    {"heading": "## 3 分系统设计", "intro": "本章说明各分系统的设计。"},
+    {"heading": "## 3 分系统设计", "intro": "各分系统共用统一身份认证与日志服务。"},
     {"file": "chapters/03-1-甲分系统.md", "heading_shift": 1}
   ]
 }

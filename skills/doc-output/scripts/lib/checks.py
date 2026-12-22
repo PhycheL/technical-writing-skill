@@ -781,10 +781,16 @@ def check_words(ctx, i, raw, text, is_heading, is_image, is_row):
                 if m:
                     ctx.add('V01', i, f'命中禁用写法“{m.group(0)}”（{pattern}）', raw.strip())
     for cid, key, label, flags in (('V02', 'patterns', '设计留白', 0), ('V04', 'patterns', '英文咨询黑话', re.I),
-                                   ('V05', 'patterns', '节尾预告', 0)):
+                                   ('V05', 'patterns', '章节自我介绍或预告', 0)):
         if level(cid) != 'off':
+            if cid == 'V05' and (is_heading or is_row):
+                continue
+            target = text
+            if cid == 'V05':
+                words = words or ctx.words_at(i)
+                target = mask_allow(text, words['allow'])
             for pattern in ctx.params(cid, i)[key]:
-                m = re.search(pattern, text, flags)
+                m = re.search(pattern, target, flags)
                 if m:
                     ctx.add(cid, i, f'有{label}“{m.group(0)}”', raw.strip())
                     break
