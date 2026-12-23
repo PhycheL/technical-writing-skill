@@ -557,6 +557,58 @@ def check_response_table(ctx):
                 ctx.issue(header_line, f'{where}里的这一句，对照表里没有哪一行承接：“{sentence}”', sentence)
 
 
+# ---------------------------------------------------------------- BD13 父标题直接接子标题中间夹纯文字短段
+
+def check_parent_heading_intro(ctx):
+    """检查上级标题紧接下级标题时，中间夹着纯文字短段（无图表）：防范换主语绕过 V05 的节首介绍或过渡废话。"""
+    doc = ctx.doc
+    heads = [h for h in doc.doc_headings if not h.front]
+    image_lines = {img.line for img in doc.images if not img.front}
+    for pos in range(len(heads) - 1):
+        h = heads[pos]
+        nxt = heads[pos + 1]
+        if nxt.level <= h.level:
+            continue
+        if doc.skip_content[h.line] or ctx.level_at(h.line) == 'off':
+            continue
+        p = ctx.params_at(h.line)
+        if h.text in p['exempt_titles']:
+            continue
+        has_visual = False
+        paragraphs = []
+        current = []
+        for i in range(h.line + 1, nxt.line):
+            if doc.skip_content[i]:
+                continue
+            if i in image_lines or doc.table_row[i]:
+                has_visual = True
+                break
+            text = ctx.lines[i].strip()
+            if text:
+                current.append((i, text))
+            elif current:
+                paragraphs.append(current)
+                current = []
+        if has_visual:
+            continue
+        if current:
+            paragraphs.append(current)
+        if not paragraphs:
+            continue
+        para_count = len(paragraphs)
+        total_chars = sum(len(re.sub(r'\s+', '', text)) for para in paragraphs for _, text in para)
+        if para_count <= p['max_paragraphs'] and total_chars <= p['max_chars']:
+            first_line, first_text = paragraphs[0][0]
+            excerpt = first_text if len(first_text) <= 40 else first_text[:40] + '……'
+            ctx.issue(
+                first_line,
+                f'父标题“{h.title}”直接接下级标题“{nxt.title}”，中间夹有 {para_count} 段纯文字（共 {total_chars} 字，无图表）：'
+                '核对是否属于多余的节首介绍、过渡废话或目录复述，无整节共用内容时应删去直入子节；'
+                '确属必要整节说明的，在项目配置 BD13.exempt_titles 中显式放行',
+                excerpt,
+            )
+
+
 def register(api):
     api.add_check('BD01', check_clause_reporting, '正文不报招标条款号', params={'patterns': CLAUSE_PATTERNS})
     api.add_check('BD02', check_schedule_holidays, '进度安排不写节假日',
@@ -576,3 +628,5 @@ def register(api):
                   params={'prefixes': ['ui-'], 'suffix': '（原型）'})
     api.add_check('BD12', check_response_table, '技术要求响应对照表的原文照抄原文、逐句不漏',
                   params={'heading': '技术要求响应对照', 'column': '原文'})
+    api.add_check('BD13', check_parent_heading_intro, '父标题直接接子标题中间夹纯文字短段（无图表）',
+                  params={'max_paragraphs': 2, 'max_chars': 350, 'exempt_titles': []})
