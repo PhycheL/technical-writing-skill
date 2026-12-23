@@ -1135,7 +1135,8 @@ class Checker:
         if (obj.get(W + 'dxaOrig'), obj.get(W + 'dyaOrig')) != (str(round(page_w * 1440)), str(round(page_h * 1440))):
             self.err(f'{where}：原始尺寸 {obj.get(W + "dxaOrig")}x{obj.get(W + "dyaOrig")} twips '
                      f'与 Visio 页面 {page_w}x{page_h} 英寸不符')
-        want = visio_display_style(page_w, page_h, L.max_figure_w_in, L.max_figure_h_in)
+        want = visio_display_style(page_w, page_h, L.max_figure_w_in, L.max_figure_h_in,
+                                   L.max_scale_for(img_path.name))
         if shape.get('style') != want:
             self.err(f'{where}：显示尺寸为“{shape.get("style")}”，按 Visio 页面和配置算应为“{want}”')
 
@@ -1158,7 +1159,8 @@ class Checker:
         except (LayoutError, OSError) as e:
             self.err(f'{where}：读不了 {img_path.name}：{e}')
             return
-        want = png_display_emu(px_w, px_h, L.max_figure_w_in, L.max_figure_h_in)
+        want = png_display_emu(px_w, px_h, L.max_figure_w_in, L.max_figure_h_in,
+                               L.max_scale_for(img_path.name))
         for label, el in (('wp:extent', extent), ('a:ext', ext)):
             got = (int(el.get('cx', -1)), int(el.get('cy', -1))) if el is not None else None
             if got != want:

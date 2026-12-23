@@ -85,6 +85,7 @@ class Layout:
         fig = w['figure']
         self.max_figure_w_in = max(1.0, (self.content_w - int(fig['width_reserve_twips'])) / 1440.0)
         self.max_figure_h_in = float(fig['max_height_cm']) / 2.54
+        self.figure_max_scale = float(fig['max_scale'])
         refs = w['page_refs']
         self.page_refs = bool(refs['enabled'])
 
@@ -130,6 +131,10 @@ class Layout:
     def is_exempt(self, name: str) -> bool:
         return any(name.startswith(p) for p in self.exempt_prefixes if p)
 
+    def max_scale_for(self, name: str) -> float:
+        """一张图在 Word 里允许的最大缩放比：免转截图保持 1.0，其余工程图取 word.figure.max_scale。"""
+        return 1.0 if self.is_exempt(name) else self.figure_max_scale
+
 
 def read_png_size(png_path: Path) -> tuple:
     header = Path(png_path).read_bytes()[:24]
@@ -166,23 +171,24 @@ def read_visio_page(vsdx_path: Path) -> tuple:
 
 # ---------------------------------------------------------------- 图的显示尺寸（生成和检查共用）
 
-def png_display_inches(px_w: int, px_h: int, max_w_in: float, max_h_in: float) -> tuple:
-    """只嵌 PNG 的图显示多大（英寸）：按 192 DPI 折成原大，不超过版心宽和最大图高。"""
+def png_display_inches(px_w: int, px_h: int, max_w_in: float, max_h_in: float, max_scale: float = 1.0) -> tuple:
+    """只嵌 PNG 的图显示多大（英寸）：按 192 DPI 折成原大，缩放比不超过 max_scale、版心宽和最大图高。"""
     nat_w = px_w / SCREENSHOT_DPI
     nat_h = px_h / SCREENSHOT_DPI
-    scale = min(1.0, max_w_in / nat_w, max_h_in / nat_h)
+    scale = min(max_scale, max_w_in / nat_w, max_h_in / nat_h)
     return nat_w * scale, nat_h * scale
 
 
-def png_display_emu(px_w: int, px_h: int, max_w_in: float, max_h_in: float) -> tuple:
+def png_display_emu(px_w: int, px_h: int, max_w_in: float, max_h_in: float, max_scale: float = 1.0) -> tuple:
     """写进文档的宽高（EMU），与 python-docx 的 Inches() 取整相同。"""
-    disp_w, disp_h = png_display_inches(px_w, px_h, max_w_in, max_h_in)
+    disp_w, disp_h = png_display_inches(px_w, px_h, max_w_in, max_h_in, max_scale)
     return int(disp_w * EMU_PER_INCH), int(disp_h * EMU_PER_INCH)
 
 
-def visio_display_style(page_w: float, page_h: float, max_w_in: float, max_h_in: float) -> str:
-    """Visio 对象的显示尺寸（v:shape 的 style）：原大，超出版心宽或最大图高时等比缩小；太小的放大到上限。"""
-    scale = min(1.0, max_w_in / page_w, max_h_in / page_h)
+def visio_display_style(page_w: float, page_h: float, max_w_in: float, max_h_in: float,
+                        max_scale: float = 1.0) -> str:
+    """Visio 对象的显示尺寸（v:shape 的 style）：不超过 max_scale 原大，超出版心宽或最大图高时等比缩小；太小的放大到上限。"""
+    scale = min(max_scale, max_w_in / page_w, max_h_in / page_h)
     if page_w * scale < 0.2 or page_h * scale < 0.2:
         scale = min(max_w_in / page_w, max_h_in / page_h)
     return f'width:{page_w * 72 * scale:.2f}pt;height:{page_h * 72 * scale:.2f}pt'

@@ -259,6 +259,7 @@
 | `figure.embed_mode` | 缺 `.vsdx` 的图：`"auto"` 嵌 PNG；`"visio"` 报错不生成；`"png"` 一律嵌 PNG。命令行 `--embed-mode` 盖过它 | | `"auto"` |
 | `figure.space_before_pt`、`space_after_pt` | 图所在段落的段前、段后 | 数 | 3.0、3.0 |
 | `figure.max_height_cm`、`width_reserve_twips` | 图最高多少；最宽为版心宽减 `width_reserve_twips` | 数、整数 | 21.0、200 |
+| `figure.max_scale` | 非免转工程图在 Word 中的最大缩放比（免转截图保持 1.0），用于防止元素少、画布窄的图按原大显示字号过大 | 数，(0, 1] | 1.0 |
 | `figure.aspect_tolerance`、`aspect_mismatch` | 预览图与 Visio 页面宽高比的容差（0.03 即 3%）；超了 `"warning"` 预警，`"error"` 报错不生成 | | 0.03、`"warning"` |
 | `figure_table.enabled` | 图和图注放进 1 列 2 行的图框表；`false` 时是图段落加图注段落 | 真假 | `true` |
 | `figure_table.show_borders`、`border_color`、`border_size_pt` | 图框表的框线 | | `false`、`"000000"`、0.5 |

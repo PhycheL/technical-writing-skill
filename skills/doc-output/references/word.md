@@ -99,7 +99,7 @@
 - 文件名以 `figures.source.exempt_prefixes` 里的前缀开头的图（界面原型这类截图）只嵌 PNG。
 - 其余图缺 `.vsdx` 时按 `word.figure.embed_mode`（`--embed-mode` 优先）：`auto` 嵌 PNG；`visio` 报错，这一份不生成；`png` 一律嵌 PNG，有 `.vsdx` 也不用。
 - 预览图与 Visio 页面的宽高比相差超过 `word.figure.aspect_tolerance` 时，按 `aspect_mismatch` 预警，或报错不生成。两者覆盖的范围不同，双击编辑后图会变形：重新出图，再转 Visio。
-- 大小：按 Visio 页面原大（只嵌 PNG 的按 192 dpi 折原大）等比缩小到版心宽减 `word.figure.width_reserve_twips`、高不超过 `word.figure.max_height_cm`，不放大。
+- 大小：按 Visio 页面原大（只嵌 PNG 的按 192 dpi 折原大）等比缩小到版心宽减 `word.figure.width_reserve_twips`、高不超过 `word.figure.max_height_cm`，且非免转工程图缩放比不超过 `word.figure.max_scale`（免转截图保持上限 1.0），不放大。
 - 放法：`word.figure_table.enabled` 为真时，图和图注放在 1 列 2 行的图框表里，框线缺省不显示；为假时是图段落加图注段落。图和图注总在同一页。
 
 ## 6 版式

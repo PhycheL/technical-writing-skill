@@ -145,7 +145,7 @@ DEFAULTS = {
         },
         'figure': {
             'embed_mode': 'auto', 'space_before_pt': 3.0, 'space_after_pt': 3.0,
-            'max_height_cm': 21.0, 'width_reserve_twips': 200,
+            'max_height_cm': 21.0, 'width_reserve_twips': 200, 'max_scale': 1.0,
             'aspect_tolerance': 0.03, 'aspect_mismatch': 'warning',
         },
         'figure_table': {'enabled': True, 'show_borders': False, 'border_color': '000000', 'border_size_pt': 0.5},
@@ -701,6 +701,9 @@ def validate(cfg, registry):
                            f'页边距上 {page["margin_top_cm"]}、下 {page["margin_bottom_cm"]}、'
                            f'左 {page["margin_left_cm"]}、右 {page["margin_right_cm"]} cm，'
                            f'版心 {width:g}x{height:g} cm')
+    max_scale = float(cfg['word']['figure']['max_scale'])
+    if not 0 < max_scale <= 1.0:
+        _fail('word.figure.max_scale', f'要在 (0, 1] 之间，现在是 {cfg["word"]["figure"]["max_scale"]}')
 
 
 # ---------------------------------------------------------------- 合并后的配置

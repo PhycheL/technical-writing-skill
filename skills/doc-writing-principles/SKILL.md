@@ -11,7 +11,7 @@ description: 写作原则：正式技术文档正文怎样行文、章节标题�
 
 | 文件 | 管什么 | 谁读 |
 |---|---|---|
-| [references/prose.md](references/prose.md) | 怎样行文，13 组 75 条：从读者和写到哪一层，到用词、句段、图、表、引用和数字 | 写正文的人，审正文的人 |
+| [references/prose.md](references/prose.md) | 怎样行文，13 组 77 条：从读者和写到哪一层，到用词、句段、图、表、引用和数字 | 写正文的人，审正文的人 |
 | [references/headings.md](references/headings.md) | 标题怎样命名，5 组 12 条 | 写正文的人，起标题的人，审稿的人 |
 | [references/organizing.md](references/organizing.md) | 长文档怎样组织写作，10 组 38 条：定框架和共用的口径，分工和任务书，审阅、裁决、合稿、出稿和汇报 | 组织整份文档的人 |
 

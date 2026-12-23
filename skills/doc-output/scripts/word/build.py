@@ -951,9 +951,10 @@ class DocxBuilder:
                 raise BuildError(message)
             self.warnings.append(message)
 
-    def _build_visio_ole_xml(self, png_path: Path, vsdx_path: Path, max_w_in: float, max_h_in: float) -> str:
+    def _build_visio_ole_xml(self, png_path: Path, vsdx_path: Path, max_w_in: float, max_h_in: float,
+                             max_scale: float = 1.0) -> str:
         page_w, page_h = read_visio_page(vsdx_path)
-        size_style = visio_display_style(page_w, page_h, max_w_in, max_h_in)
+        size_style = visio_display_style(page_w, page_h, max_w_in, max_h_in, max_scale)
         self.ole_count += 1
         n = self.ole_count
         image_rid, _ = self.document.part.get_or_add_image(str(png_path))
@@ -1058,12 +1059,13 @@ class DocxBuilder:
             p_cap = self.document.add_paragraph(style=cap_style)
             p_cap.add_run(block['caption'])
 
+        max_scale = self.L.max_scale_for(img_path.name)
         if vsdx_path is not None:
-            ole_xml = self._build_visio_ole_xml(img_path, vsdx_path, max_w_in, max_h_in)
+            ole_xml = self._build_visio_ole_xml(img_path, vsdx_path, max_w_in, max_h_in, max_scale)
             p_img.add_run()._r.append(parse_xml(ole_xml))
         else:
-            # 2 倍截图按 192 DPI 折成英寸，不超过版心宽和最大图高
-            cx, cy = png_display_emu(px_w, px_h, max_w_in, max_h_in)
+            # 2 倍截图按 192 DPI 折成英寸，缩放比不超过 max_scale、版心宽和最大图高
+            cx, cy = png_display_emu(px_w, px_h, max_w_in, max_h_in, max_scale)
             p_img.add_run().add_picture(str(img_path), width=Emu(cx), height=Emu(cy))
             self.png_count += 1
         return p_cap._p
